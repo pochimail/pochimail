@@ -5,12 +5,13 @@ import {
 import { UNSURE_BELOW } from "@pochimail/kernel/confidence";
 import { FREE_MAIL_HOSTS } from "@pochimail/kernel/free-mail";
 import { NOT_HANDLED } from "../shared/handled-sql.ts";
+import { NOT_OWN_CLEANABLE } from "../shared/own-mail-sql.ts";
 
 const FREE_MAIL = [...FREE_MAIL_HOSTS].map((host) => `'${host}'`).join(", ");
 export const GROUP_KEY = `CASE WHEN sd.domain IS NULL OR sd.domain IN (${FREE_MAIL})
   THEN 's:' || m.sender_hash ELSE 'd:' || sd.domain END`;
 export const FROM_DECIDED = `FROM message m
-  JOIN derived d ON d.workspace_id = m.workspace_id AND d.message_id = m.id
+  JOIN derived d ON d.workspace_id = m.workspace_id AND d.message_id = m.id AND ${NOT_OWN_CLEANABLE}
   LEFT JOIN sender_domain sd ON sd.workspace_id = m.workspace_id AND sd.account_id = m.account_id
     AND sd.sender_hash = m.sender_hash`;
 

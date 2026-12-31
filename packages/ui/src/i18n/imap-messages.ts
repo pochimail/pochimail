@@ -15,11 +15,11 @@ export const imapMessages = {
       params: [],
     },
     "connect.imap.steps.yahoo": {
-      text: "On your Yahoo Account Security page, under External connections, choose Create app password.",
+      text: "On your Yahoo Account Security page, under External connections, choose Create app password. Not every account offers it.",
       params: [],
     },
     "connect.imap.steps.fastmail": {
-      text: "In Fastmail settings, open Privacy & Security, then Manage app passwords and access.",
+      text: "In Fastmail settings, open Privacy & Security, then Manage app passwords and access. The Basic plan has no app passwords.",
       params: [],
     },
     "connect.imap.steps.paste": { text: "Create one and paste it below.", params: [] },
@@ -31,6 +31,14 @@ export const imapMessages = {
       text: "Use your password, or an app password with two-factor sign-in.",
       params: [],
     },
+    "connect.imap.useGmail": { text: "For a Gmail address, go back and choose Gmail.", params: [] },
+    "connect.imap.useOutlook": {
+      text: "For an Outlook address, go back and choose Outlook.",
+      params: [],
+    },
+    "connect.imap.noOutlook": { text: "I can’t connect Outlook addresses yet.", params: [] },
+    "connect.imap.openPage": { text: "Open {site}", params: ["site"] },
+    "connect.imap.openFailed": { text: "I couldn’t open your browser.", params: [] },
     "connect.imap.offline": {
       text: "I couldn’t connect securely to the server. Check your connection and try again.",
       params: [],
@@ -73,11 +81,11 @@ export const imapMessages = {
       params: [],
     },
     "connect.imap.steps.yahoo": {
-      text: "Sur la page Sécurité du compte Yahoo, sous Connexions externes, choisissez Créer un mot de passe d’application.",
+      text: "Sur la page Sécurité du compte Yahoo, sous Connexions externes, choisissez Créer un mot de passe d’application. Tous les comptes ne le proposent pas.",
       params: [],
     },
     "connect.imap.steps.fastmail": {
-      text: "Dans les réglages Fastmail, ouvrez Privacy & Security, puis Manage app passwords and access.",
+      text: "Dans les réglages Fastmail, ouvrez Privacy & Security, puis Manage app passwords and access. L’offre Basic n’a pas de mots de passe d’application.",
       params: [],
     },
     "connect.imap.steps.paste": { text: "Créez-en un et collez-le ci-dessous.", params: [] },
@@ -89,6 +97,20 @@ export const imapMessages = {
       text: "Utilisez votre mot de passe, ou un mot de passe d’application avec la double authentification.",
       params: [],
     },
+    "connect.imap.useGmail": {
+      text: "Pour une adresse Gmail, revenez en arrière et choisissez Gmail.",
+      params: [],
+    },
+    "connect.imap.useOutlook": {
+      text: "Pour une adresse Outlook, revenez en arrière et choisissez Outlook.",
+      params: [],
+    },
+    "connect.imap.noOutlook": {
+      text: "Je ne peux pas encore connecter les adresses Outlook.",
+      params: [],
+    },
+    "connect.imap.openPage": { text: "Ouvrir {site}", params: ["site"] },
+    "connect.imap.openFailed": { text: "Je n’ai pas pu ouvrir votre navigateur.", params: [] },
     "connect.imap.offline": {
       text: "Je n’ai pas pu établir de connexion sécurisée avec le serveur. Vérifiez votre connexion, puis réessayez.",
       params: [],
@@ -131,11 +153,11 @@ export const imapMessages = {
       params: [],
     },
     "connect.imap.steps.yahoo": {
-      text: "YahooのAccount Securityページで、「External connections」の「Create app password」を選びます。",
+      text: "YahooのAccount Securityページで、「External connections」の「Create app password」を選びます。この項目がないアカウントもあります。",
       params: [],
     },
     "connect.imap.steps.fastmail": {
-      text: "Fastmailの設定で「Privacy & Security」の「Manage app passwords and access」を開きます。",
+      text: "Fastmailの設定で「Privacy & Security」の「Manage app passwords and access」を開きます。Basicプランではアプリパスワードを作成できません。",
       params: [],
     },
     "connect.imap.steps.paste": { text: "パスワードを作成して、下に貼り付けます。", params: [] },
@@ -147,6 +169,17 @@ export const imapMessages = {
       text: "通常のパスワードを使います。2段階認証の場合はアプリ用パスワードを使います。",
       params: [],
     },
+    "connect.imap.useGmail": {
+      text: "Gmailのアドレスは、戻って「Gmail」を選んでください。",
+      params: [],
+    },
+    "connect.imap.useOutlook": {
+      text: "Outlookのアドレスは、戻って「Outlook」を選んでください。",
+      params: [],
+    },
+    "connect.imap.noOutlook": { text: "Outlookのアドレスには、まだ対応していません。", params: [] },
+    "connect.imap.openPage": { text: "{site}を開く", params: ["site"] },
+    "connect.imap.openFailed": { text: "ブラウザを開けませんでした。", params: [] },
     "connect.imap.offline": {
       text: "サーバーに安全に接続できませんでした。接続を確認して、もう一度お試しください。",
       params: [],

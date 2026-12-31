@@ -1,11 +1,21 @@
 import { z } from "zod";
+import { MAIL_SERVICES } from "#shared/mail-services.ts";
 import type { Transport } from "./transport.ts";
 
 type BrowserTransport = Pick<Transport, "post" | "onMessage">;
 
 const SIGN_IN_HOSTS = ["accounts.google.com", "login.microsoftonline.com"] as const;
 
-export const isSignInUrl = (raw: string): boolean => {
+const PASSWORD_PAGES: readonly string[] = Object.values(MAIL_SERVICES).flatMap(
+  (service) => service.passwordPage ?? [],
+);
+
+export const isPasswordPage = (raw: string): boolean => PASSWORD_PAGES.includes(raw);
+
+/** Where Outlook on the web shows a message: work or school accounts, then personal ones. */
+const OUTLOOK_HOSTS = ["outlook.office365.com", "outlook.office.com", "outlook.live.com"] as const;
+
+const isPageOn = (hosts: readonly string[], raw: string): boolean => {
   let url: URL;
   try {
     url = new URL(raw);
@@ -17,9 +27,13 @@ export const isSignInUrl = (raw: string): boolean => {
     url.port === "" &&
     url.username === "" &&
     url.password === "" &&
-    (SIGN_IN_HOSTS as readonly string[]).includes(url.hostname)
+    hosts.includes(url.hostname)
   );
 };
+
+export const isSignInUrl = (raw: string): boolean => isPageOn(SIGN_IN_HOSTS, raw);
+
+export const isOutlookPage = (raw: string): boolean => isPageOn(OUTLOOK_HOSTS, raw);
 
 const requestSchema = z.object({
   id: z.number().int().nonnegative(),
@@ -42,7 +56,7 @@ export const serveOpenBrowser = (
     const { id, url } = request.data;
     const answer = (opened: boolean): void =>
       transport.post({ id, type: "open-browser", ok: opened });
-    if (!isSignInUrl(url)) {
+    if (!isSignInUrl(url) && !isPasswordPage(url) && !isOutlookPage(url)) {
       answer(false);
       return;
     }

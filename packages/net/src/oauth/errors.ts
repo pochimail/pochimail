@@ -6,7 +6,7 @@ export class SignInCancelled extends DomainError {
   }
 }
 
-const INVALID_CALLBACK_REASONS = ["provider-error", "missing-code"] as const;
+const INVALID_CALLBACK_REASONS = ["provider-error", "admin-approval", "missing-code"] as const;
 type InvalidCallbackReason = (typeof INVALID_CALLBACK_REASONS)[number];
 
 export class InvalidCallback extends DomainError {

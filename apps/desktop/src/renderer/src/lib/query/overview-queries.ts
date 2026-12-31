@@ -11,21 +11,37 @@ export const connectionsQuery = (
   kind: ConnectionKind,
   closed: boolean,
   accountId?: string,
+  narrowed: {
+    readonly mark?: "change" | "close";
+    readonly search?: string;
+    readonly unopened?: string[];
+  } = {},
 ) =>
   infiniteQueryOptions({
-    queryKey: queryKeys.connections(kind, closed, accountId),
-    queryFn: ({ pageParam }) =>
-      client.call("connections.list", {
+    queryKey: queryKeys.connections(kind, closed, accountId, narrowed),
+    // The kind travels with the page, so a list kept while the next loads is never shown as another's.
+    queryFn: async ({ pageParam }) => ({
+      ...(await client.call("connections.list", {
         ...scopeInput(accountId),
+        ...narrowed,
         kind,
         closed,
         offset: pageParam,
-      }),
+      })),
+      kind,
+    }),
     initialPageParam: 0,
     getNextPageParam: (last, pages) => {
       const read = pages.reduce((sum, page) => sum + page.connections.length, 0);
-      return read < last.counts[kind] - (closed ? 0 : last.closed) ? read : undefined;
+      return last.more ? read : undefined;
     },
+  });
+
+/** What each company sent. Read once and kept: a search or a filter does not change it. */
+export const connectionCountsQuery = (client: RpcClient, accountId?: string) =>
+  queryOptions({
+    queryKey: queryKeys.connectionCounts(accountId),
+    queryFn: () => client.call("connections.counts", scopeInput(accountId)),
   });
 
 export const connectionHistoryQuery = (client: RpcClient, domain: string, accountId?: string) =>

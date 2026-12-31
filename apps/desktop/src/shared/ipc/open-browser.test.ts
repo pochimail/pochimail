@@ -1,5 +1,10 @@
 import { expect, it } from "vitest";
-import { createBrowserOpener, isSignInUrl, serveOpenBrowser } from "./open-browser.ts";
+import {
+  createBrowserOpener,
+  isOutlookPage,
+  isSignInUrl,
+  serveOpenBrowser,
+} from "./open-browser.ts";
 
 const connected = () => {
   let serve: (data: unknown) => void = () => undefined;
@@ -28,6 +33,14 @@ it("only provider consent URLs on https are accepted (guards a compromised worke
   expect(isSignInUrl("https://user:pass@accounts.google.com/")).toBe(false);
   expect(isSignInUrl("file:///etc/passwd")).toBe(false);
   expect(isSignInUrl("not a url")).toBe(false);
+});
+
+it("only Outlook on the web is accepted for an email (guards a link from elsewhere being opened)", () => {
+  expect(isOutlookPage("https://outlook.office365.com/owa/?ItemID=a")).toBe(true);
+  expect(isOutlookPage("https://outlook.live.com/owa/?ItemID=a")).toBe(true);
+  expect(isOutlookPage("http://outlook.live.com/owa/")).toBe(false);
+  expect(isOutlookPage("https://outlook.live.com.evil.example/owa/")).toBe(false);
+  expect(isOutlookPage("https://user@outlook.office.com/")).toBe(false);
 });
 
 it("opens an accepted consent URL and reports success (guards a sign-in page that never opens)", async () => {
@@ -67,4 +80,22 @@ it("gives up when main never answers (guards a worker waiting forever)", async (
   await expect(
     createBrowserOpener(transportB, 10)("https://accounts.google.com/o/oauth2/v2/auth"),
   ).rejects.toThrow();
+});
+
+// Guards: a button that opens nothing, or a compromised worker reaching any other page of a provider.
+it("opens a provider's app-password page and nothing else on its site", async () => {
+  const { transportA, transportB } = connected();
+  const opened: string[] = [];
+  serveOpenBrowser(transportA, async (url) => {
+    opened.push(url);
+  });
+  const openBrowser = createBrowserOpener(transportB);
+  await openBrowser("https://account.apple.com/");
+  await openBrowser("https://login.yahoo.com/account/security");
+  await expect(openBrowser("https://login.yahoo.com/account/security?next=x")).rejects.toThrow();
+  await expect(openBrowser("https://account.apple.com/sign-in")).rejects.toThrow();
+  expect(opened).toEqual([
+    "https://account.apple.com/",
+    "https://login.yahoo.com/account/security",
+  ]);
 });

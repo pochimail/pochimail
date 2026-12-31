@@ -1,8 +1,7 @@
 // Guards: a plan that moves mail it should not, keeps asking after it must stop, or miscounts what it did.
 import { describe, expect, it, vi } from "vitest";
 import type { RpcClient } from "#shared/ipc/client.ts";
-import { planRunner } from "./plan-runner.ts";
-import type { SectionRow } from "./section-plan.ts";
+import { planRunner, type SectionRow } from "./plan-runner.ts";
 
 interface Script {
   readonly answers?: readonly object[];
@@ -117,7 +116,10 @@ describe("planRunner", () => {
     });
     await runner.bulk("a1", "unsubscribe", ["out"]);
     expect(of("review.senders").map((input) => input.cursor)).toEqual([undefined, "next"]);
-    expect(of("cleanup.apply")).toMatchObject([{ kind: "unsubscribe", messageIds: ["r1", "r5"] }]);
+    expect(of("cleanup.apply")).toMatchObject([
+      { kind: "unsubscribe", messageIds: ["r1"] },
+      { kind: "unsubscribe", messageIds: ["r5"] },
+    ]);
     expect(runner.tally).toMatchObject({ unsubscribed: 2, moved: 0, batchIds: [] });
     expect(moved).toEqual([]);
   });

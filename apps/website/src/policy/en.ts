@@ -87,7 +87,8 @@ export const policyEn: Policy = [
       {
         ul: [
           "**Server:** the app connects from your computer straight to your provider’s IMAP server, over an encrypted (TLS) connection, and sends the password to that server only. For providers it knows, the server name comes from a list built into the app; otherwise you type the server and port. No lookup service is asked.",
-          "**Reading:** your inbox. When it shows senders, carries out an action or undoes one, it also looks in your other mail folders, such as Archive and Trash.",
+          "**App password page:** for Yahoo Mail and iCloud Mail, a button can open the provider’s page in your browser. Nothing about your account is sent with it.",
+          "**Reading:** your inbox and your Sent folder. When it shows senders, carries out an action or undoes one, it also looks in your other mail folders, such as Archive and Trash.",
           "**Changing:** only what you approve: moving email to the Archive or Trash folder, creating an Archive folder if there is none, and adding labels if the server supports them (if it does not, no label is added and no folder is created for it). As with Gmail, after you approve unsubscribing from a sender it may archive that sender’s email on its own, and you can undo it. It never deletes email permanently, never moves it to the Trash on its own and never sends email from your mailbox.",
         ],
       },
@@ -101,7 +102,7 @@ export const policyEn: Policy = [
     title: "Outlook.com",
     blocks: [
       {
-        p: "Outlook.com accounts need Pochimail 1.1.0 or later. You sign in on Microsoft's page in your own browser, so Pochimail never sees your password. It asks for `Mail.ReadWrite` (read and organize your mail), `User.Read` (your address), `openid` and `offline_access` (stay connected). It does not ask to send mail.",
+        p: "Outlook.com accounts need Pochimail 1.1.0 or later. You sign in on Microsoft's page in your own browser, so Pochimail never sees your password. It asks for `Mail.ReadWrite` (read and organize your mail), `User.Read` (your address), `openid` and `offline_access` (stay connected). It does not ask to send mail. Work or school accounts may need an administrator to approve Pochimail.",
       },
       {
         ul: [
@@ -121,7 +122,7 @@ export const policyEn: Policy = [
       { p: "Pochimail keeps what it found and what it did, not your mail:" },
       {
         ul: [
-          "**Stored:** the address of each account you connect, message and thread ids (the provider’s, or for IMAP a hash computed from each message), the category and the reason for it, signal types and dates, sizes, whether you starred or flagged a message (or Gmail or your mail server marked it important), the labels Pochimail set, a keyed hash of each sender (not the address) and whether you have replied to them, the domain of each sender (such as example.com) and whether it writes from an account address, the type, size and kind of attachments, the kind of account email a message is, if it is one, the domain of each company you marked (Keep, Change address, Close or “Not mine”) with that mark, summary reports (counts, sizes, categories), the log of every action with how to undo it, sync positions, your settings, and where you saved documents.",
+          "**Stored:** the address of each account you connect, message and thread ids (the provider’s, or for IMAP a hash computed from each message), the category and the reason for it, signal types and dates, sizes, whether you starred or flagged a message (or Gmail or your mail server marked it important), whether it is still in the inbox or in the trash, the labels Pochimail set, a keyed hash of each sender (not the address) and whether you have replied to them, the domain of each sender (such as example.com) and whether it writes from an account address, the type, size and kind of attachments, the kind of account email a message is, if it is one, the domain of each company you marked (Keep, Change address, Close or “Not mine”) with that mark, summary reports (counts, sizes, categories), the log of every action with how to undo it, sync positions, your settings, and where you saved documents.",
           "**Never stored:** subjects, snippets, message text, names and addresses in clear text, attachment names, unsubscribe links.",
         ],
       },

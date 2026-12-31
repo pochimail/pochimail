@@ -31,15 +31,26 @@ export type ShelvedConnection = Connection & {
   readonly mark: ConnectionMark | null;
 };
 
+const plain = (text: string) => text.toLowerCase().replaceAll(/[^\p{L}\p{N}]/gu, "");
+
 export interface ConnectionPage {
   readonly counts: Readonly<Record<ConnectionKind, number>>;
   readonly closed: number;
+  /** How many of the listed kind carry each mark the list can be narrowed to. */
+  readonly marked: Readonly<Record<"change" | "close", number>>;
   readonly connections: readonly ShelvedConnection[];
+  /** Whether a further page follows this one. */
+  readonly more: boolean;
 }
 
 export interface ConnectionPageQuery {
   readonly kind: ConnectionKind;
   readonly closed: boolean;
+  readonly mark?: "change" | "close";
+  /** Part of a company's domain; spaces and punctuation do not count. */
+  readonly search?: string;
+  /** Companies with newsletters never opened; they lead the list. */
+  readonly unopened?: ReadonlySet<string>;
   readonly offset: number;
   readonly now: Date;
 }
@@ -61,31 +72,49 @@ export class ListConnections {
         found.value.filter((each) => each.kind === kind).length,
       ]),
     ) as Record<ConnectionKind, number>;
-    const ofKind = found.value.filter((each) => each.kind === q.kind);
-    const shown = ofKind.filter((each) => q.closed || !each.closed);
     const { connections, connectionMarks } = this.deps.uow.reads;
+    const marks = await connectionMarks.list(workspaceId, accountIds);
+    if (!marks.ok) return marks;
+    const markOf = (domain: string) =>
+      CONNECTION_MARKS.findLast((mark) =>
+        marks.value.some((m) => m.domain === domain && m.mark === mark),
+      ) ?? null;
+    const ofKind = found.value
+      .filter((each) => each.kind === q.kind)
+      .map((each) => ({ ...each, mark: markOf(each.domain) }));
+    const visible = ofKind.filter((each) => q.closed || !each.closed);
+    const marked = {
+      change: visible.filter((each) => each.mark === "change").length,
+      close: visible.filter((each) => each.mark === "close").length,
+    };
+    // A mark no listed company has any more would leave nothing to show, and no way to pick it off.
+    const mark = q.mark !== undefined && marked[q.mark] > 0 ? q.mark : undefined;
+    const search = plain(q.search ?? "");
+    const matching = ofKind.filter(
+      (each) => (mark === undefined || each.mark === mark) && plain(each.domain).includes(search),
+    );
+    const shown = matching.filter((each) => q.closed || !each.closed);
     const last = await connections.lastEmails(
       workspaceId,
       accountIds,
       q.kind === "subscriptions" ? shown.map(({ domain }) => domain) : [],
     );
     if (!last.ok) return last;
-    const marks = await connectionMarks.list(workspaceId, accountIds);
-    if (!marks.ok) return marks;
     return ok({
       counts,
-      closed: ofKind.filter((each) => each.closed).length,
+      closed: matching.filter((each) => each.closed).length,
+      marked,
       connections: shown
         .map((each) => ({
           ...each,
-          shelf: shelfOf(each, last.value.get(each.domain) ?? "", q.now),
-          mark:
-            CONNECTION_MARKS.findLast((mark) =>
-              marks.value.some((m) => m.domain === each.domain && m.mark === mark),
-            ) ?? null,
+          shelf:
+            !each.closed && q.unopened?.has(each.domain)
+              ? "unread"
+              : shelfOf(each, last.value.get(each.domain) ?? "", q.now),
         }))
         .toSorted(byShelfThenNewest)
         .slice(q.offset, q.offset + CONNECTION_PAGE_SIZE),
+      more: q.offset + CONNECTION_PAGE_SIZE < shown.length,
     });
   }
 

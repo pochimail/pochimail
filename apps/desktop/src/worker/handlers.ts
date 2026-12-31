@@ -15,10 +15,10 @@ import type { SyncResult, SyncRunner } from "@pochimail/workflows/use-cases/sync
 import type { EventOf, OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import type { ManageSettings } from "./common/manage-settings.ts";
+import { unwrapOrThrow } from "./common/unwrap-or-throw.ts";
 
 interface HandlerDeps {
   readonly workspaceId: WorkspaceId;
-  readonly now: () => Date;
   readonly listAccounts: ListAccounts;
   /** The name of an account's IMAP provider, when the app knows it. */
   readonly serviceOf: (account: Account) => string | undefined;
@@ -70,11 +70,6 @@ const failureReason = (code: string): FailureReason => {
   if (code === "operation.cancelled") return "cancelled";
   if (code.startsWith("provider.")) return "provider-error";
   return "unknown";
-};
-
-const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: Error }): T => {
-  if (!result.ok) throw result.error;
-  return result.value;
 };
 
 export interface WorkerHandlers extends Handlers {
@@ -203,12 +198,6 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
       },
       "scan.resume": ({ jobId }) => {
         unwrapOrThrow(deps.scans.resume(jobId));
-      },
-      "scan.cancel": ({ jobId }) => {
-        const live = deps.scans.live().find((job) => job.jobId === jobId);
-        unwrapOrThrow(deps.scans.cancel(jobId));
-        if (live !== undefined)
-          emitAppEvent({ type: "ScanCancelled", accountId: live.accountId, jobId });
       },
     },
     subscriptions: {

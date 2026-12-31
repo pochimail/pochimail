@@ -31,6 +31,8 @@ export interface RuntimeHarness {
   readonly events: readonly AppEvent[];
   readonly scopes: readonly OsScopeMessage[];
   readonly oauth: FakeOAuthServer;
+  /** Web pages the app asked the system browser to show, sign-in aside. */
+  readonly opened: readonly string[];
   readonly secrets: ReturnType<typeof createInMemorySecretStore>;
   mailbox(address: string): FakeGmailServer;
   fill(address: string, count: number): void;
@@ -91,6 +93,7 @@ export const startRuntimeHarness = async (
   const key = randomBytes(32);
   const oauth = await startFakeOAuthServer();
   servers.push(oauth);
+  const opened: string[] = [];
   const secrets = createInMemorySecretStore();
 
   const mailboxes = new Map<string, FakeGmailServer>();
@@ -170,6 +173,11 @@ export const startRuntimeHarness = async (
       }),
       chooseFolder: async () => pickedFolder,
       openBrowser: async (url) => {
+        // Only the fake sign-in server is visited; any other page is just noted.
+        if (!url.startsWith(oauth.authorizeUrl)) {
+          opened.push(url);
+          return;
+        }
         const held = consent;
         const answer = async () => {
           await held?.wait();
@@ -236,6 +244,7 @@ export const startRuntimeHarness = async (
     scopes,
     events,
     oauth,
+    opened,
     secrets,
     mailbox,
     fill: (address, count) => {

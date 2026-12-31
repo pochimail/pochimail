@@ -36,17 +36,24 @@ function remove(folder: FakeImapFolder, matches: (message: FakeImapMessage) => b
   return lines;
 }
 
-/** MOVE and COPY; `undefined` when the destination does not exist. */
+/** MOVE and COPY with their UIDPLUS answer; `undefined` when the destination does not exist. */
 export function transfer(
   source: FakeImapFolder,
   set: string,
   destination: FakeImapFolder | undefined,
   move: boolean,
-): string[] | undefined {
+  uidValidity: number,
+): { untagged: string[]; copied: string } | undefined {
   if (!destination) return undefined;
   const chosen = selected(source, set);
+  const first = destination.uidNext;
   for (const message of chosen) append(destination, message);
-  return move ? remove(source, (message) => chosen.includes(message)) : [];
+  const from = chosen.map((m) => m.uid).join(",");
+  const to = chosen.map((_, index) => first + index).join(",");
+  return {
+    untagged: move ? remove(source, (message) => chosen.includes(message)) : [],
+    copied: chosen.length > 0 ? `[COPYUID ${uidValidity} ${from} ${to}] ` : "",
+  };
 }
 
 export function store(folder: FakeImapFolder, set: string, operation: string, flags: string[]) {

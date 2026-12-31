@@ -1,13 +1,20 @@
-import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import type { RpcClient } from "#shared/ipc/client.ts";
-import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
+import type { OutputOf } from "#shared/ipc/contract.ts";
+import type { CleanupType, Decision } from "./cleanup-types.ts";
+
+/** A row of Clean up's sender lists: what a move acts on. */
+export type SectionRow = OutputOf<"review.senders">["items"][number];
+
+export const rowKey = (row: Pick<SectionRow, "accountId" | "senderKey">): string =>
+  `${row.accountId}|${row.senderKey}`;
 
 export interface PlanOutcome {
   readonly moved: number;
   /** Approved, but waiting for the connection. */
   readonly waiting: number;
   readonly unsubscribed: number;
-  readonly notUnsubscribed: number;
+  /** The senders asked to unsubscribe who were not. */
+  readonly notUnsubscribed: readonly SectionRow[];
   readonly kept: number;
   readonly left: number;
   readonly batchIds: readonly string[];
@@ -21,7 +28,7 @@ type Tally = {
   moved: number;
   waiting: number;
   unsubscribed: number;
-  notUnsubscribed: number;
+  notUnsubscribed: SectionRow[];
   finalUnsubscribes: number;
   kept: number;
   left: number;
@@ -40,7 +47,7 @@ export function planRunner(
     moved: 0,
     waiting: 0,
     unsubscribed: 0,
-    notUnsubscribed: 0,
+    notUnsubscribed: [],
     finalUnsubscribes: 0,
     kept: 0,
     left: 0,
@@ -63,7 +70,6 @@ export function planRunner(
       ...(includeProtected ? { includeProtected: true as const } : {}),
     });
     if (kind === "unsubscribe") {
-      tally.notUnsubscribed += answer.refused + answer.failed + answer.queued;
       tally.unsubscribed += answer.applied;
       if (answer.applied > 0) tally.finalUnsubscribes += 1;
     } else {
@@ -91,8 +97,19 @@ export function planRunner(
     }
   };
   const unsubscribe = async (accountId: string, rows: readonly SectionRow[]) => {
-    const ids = rows.filter((row) => row.canUnsubscribe && !row.kept).map((row) => row.messageId);
-    if (ids.length > 0) await apply(accountId, "unsubscribe", ids);
+    const asked = rows.filter((row) => row.canUnsubscribe && !row.kept);
+    let answered = 0;
+    try {
+      // One sender at a time: the answer counts senders, it does not say which.
+      for (const row of asked) {
+        const answer = await apply(accountId, "unsubscribe", [row.messageId]);
+        if (answer.applied === 0) tally.notUnsubscribed.push(row);
+        answered += 1;
+      }
+    } finally {
+      // A call that threw leaves its sender and those after it still subscribed, as far as we know.
+      tally.notUnsubscribed.push(...asked.slice(answered));
+    }
   };
   const sureSenders = async (accountId: string, except: readonly string[]) => {
     const rows: SectionRow[] = [];

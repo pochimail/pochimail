@@ -171,7 +171,7 @@ async function collect(
     const rows = await rowsOf(facts, request, page.value.items, now);
     if (!rows.ok) return rows;
     for (const row of rows.value) {
-      if (row.message.senderHash === "") continue;
+      if (row.message.senderHash === "" || row.message.own) continue;
       bySender.set(row.message.senderHash, [...(bySender.get(row.message.senderHash) ?? []), row]);
     }
     cursor = page.value.nextCursor ?? undefined;

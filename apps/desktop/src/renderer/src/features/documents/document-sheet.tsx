@@ -93,8 +93,8 @@ export function DocumentSheet({
             )}
             <div className="flex flex-wrap justify-end gap-2">
               {openEmail !== null && (
-                <Button variant="secondary" onClick={openEmail}>
-                  {t("section.panel.gmail")}
+                <Button variant="secondary" onClick={openEmail.open}>
+                  {t(openEmail.label)}
                   <Icon name="ext" className="size-4" />
                 </Button>
               )}

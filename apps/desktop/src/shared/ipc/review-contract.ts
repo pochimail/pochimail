@@ -72,14 +72,6 @@ export const reviewQueries = {
       asOf: z.string().max(40),
     }),
   },
-  "review.summary": {
-    input: z.object({ accountIds: z.array(accountId).max(100) }),
-    output: z.object({
-      types: z.array(
-        z.object({ type: emailTypeSchema, senders: count, emails: count, canUnsubscribe: count }),
-      ),
-    }),
-  },
   "review.section": {
     input: z.object({
       accountIds: z.array(accountId).max(100),

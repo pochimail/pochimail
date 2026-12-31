@@ -1,5 +1,6 @@
 import { NotFound, StorageError } from "@pochimail/kernel/errors";
 import type { EventEnvelope } from "@pochimail/kernel/event";
+import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import { fakeSenderHash } from "@pochimail/kernel/testing/fake-sender-hash";
 import type { IncomingMessage, Message } from "../model/message.ts";
@@ -7,6 +8,7 @@ import type { SenderStats } from "../model/sender-stats.ts";
 import type { Thread } from "../model/thread.ts";
 import type { SyncCursor } from "../ports/mail-reader.ts";
 import type { MailboxUnitOfWork } from "../ports/unit-of-work.ts";
+import { placeWrites } from "./in-memory-places.ts";
 
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const byText = (a: string, b: string) => {
@@ -96,6 +98,13 @@ export function createInMemoryMailbox(): InMemoryMailbox {
         const end = start + items.length;
         return ok({ items, nextCursor: end < rows.length ? String(end) : null });
       },
+      listSenderKeys: async (ws: string, ids: readonly MessageId[]) =>
+        ok(
+          ids.flatMap((id) => {
+            const m = data().messages.get(`${ws}/${id}`);
+            return m ? [{ id, accountId: m.accountId, senderHash: m.senderHash }] : [];
+          }),
+        ),
       latestSequence: async (ws: string, accountId: string) =>
         ok(
           Math.max(
@@ -213,6 +222,7 @@ export function createInMemoryMailbox(): InMemoryMailbox {
                     draft.messages.set(key, { ...m, flagged: false });
                 return ok(undefined);
               },
+              ...placeWrites(() => draft.messages),
               setCategory: async (ws: string, id: string, category: string) => {
                 const before = draft.messages.get(`${ws}/${id}`);
                 if (!before) return err(new NotFound("Message"));

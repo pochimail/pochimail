@@ -2,7 +2,7 @@
 
 import { toast } from "@pochimail/ui/components/sonner";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { App } from "#renderer/app/app.tsx";
 import { createAppRouter } from "#renderer/router.tsx";
 import { createRpcClient } from "#shared/ipc/client.ts";
@@ -12,8 +12,10 @@ import { fromDomPort } from "#shared/ipc/transport.ts";
 import { silentLogger } from "#test-support/silent-logger.ts";
 
 afterEach(() => {
+  led.length = 0;
   toast.dismiss();
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 type Connections = OutputOf<"connections.list">["connections"];
@@ -45,7 +47,45 @@ const summary = {
   unopenedNewsletters: 24,
 };
 
-const open = (connections: Connections, sent: Sent = [], reading = false) => {
+type Files = OutputOf<"documents.files">["files"];
+type Senders = OutputOf<"review.senders">["items"];
+/** The companies each list read was asked to lead with. */
+const led: (readonly string[] | undefined)[] = [];
+
+const sender = (
+  senderKey: string,
+  messageId: string,
+  over: Partial<Senders[number]> = {},
+): Senders[number] => ({
+  accountId: "g",
+  senderKey,
+  domain: "bank.example",
+  senders: 1,
+  messageId,
+  emails: 2,
+  firstAt: "2026-01-03T00:00:00.000Z",
+  lastAt: "2026-02-03T00:00:00.000Z",
+  sizeBytes: 100,
+  protectedMail: false,
+  hasProtected: false,
+  suspicious: false,
+  kept: false,
+  canUnsubscribe: true,
+  opened: 0,
+  confidence: "sure",
+  actionableEmails: 2,
+  actionableBytes: 100,
+  ...over,
+});
+
+const open = (
+  connections: Connections,
+  sent: Sent = [],
+  reading = false,
+  files: Files = [],
+  failures: { next: number } = { next: 0 },
+  senders: Senders = [],
+) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
@@ -56,8 +96,13 @@ const open = (connections: Connections, sent: Sent = [], reading = false) => {
         { id: "g", provider: "google" as const, displayName: "a@example.test" },
         { id: "m", provider: "microsoft" as const, displayName: "b@example.test" },
       ],
-      "scan.status": () =>
-        reading ? [{ accountId: "g", jobId: "job", status: "running" as const, processed: 0 }] : [],
+      // Answers after the accounts do, as a busy worker can.
+      "scan.status": async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        return reading
+          ? [{ accountId: "g", jobId: "job", status: "running" as const, processed: 0 }]
+          : [];
+      },
       "digest.get": () => ({
         ready: true,
         itemCount: 0,
@@ -66,12 +111,24 @@ const open = (connections: Connections, sent: Sent = [], reading = false) => {
         unsubscribed: 0,
         ...(reading ? {} : { generatedAt: "2026-12-04T12:00:00Z" }),
       }),
+      "accounts.openEmail": (input) => {
+        sent.push(input as never);
+        return { opened: true };
+      },
       "review.senderNames": () => ({ status: "ok" as const, names: [] }),
-      "connections.list": ({ kind, closed }) => {
-        const listed = kind === "accounts" ? connections : [];
+      "connections.list": ({ kind, closed, mark, search, unopened }) => {
+        led.push(unopened);
+        const listed = (kind === "accounts" ? connections : []).filter(
+          (each) => (!mark || each.mark === mark) && each.domain.includes(search ?? ""),
+        );
         return {
           counts: { accounts: connections.length, subscriptions: 0, orders: 0 },
           closed: listed.filter((each) => each.closed).length,
+          more: false,
+          marked: {
+            change: connections.filter((each) => each.mark === "change").length,
+            close: connections.filter((each) => each.mark === "close").length,
+          },
           connections: listed.filter((each) => closed || !each.closed),
         };
       },
@@ -82,6 +139,33 @@ const open = (connections: Connections, sent: Sent = [], reading = false) => {
       "connections.restoreMarks": (input) => {
         sent.push(input);
         return {};
+      },
+      "documents.files": ({ domain, offset = 0, limit = 50 }) => {
+        if (offset > 0 && failures.next-- > 0) throw new Error("unreadable");
+        const from = files.filter((file) => file.domain === domain);
+        const end = offset + limit;
+        return { files: from.slice(offset, end), nextOffset: end < from.length ? end : null };
+      },
+      "connections.counts": () => ({
+        companies:
+          senders.length === 0 ? [] : [{ domain: "bank.example", newsletters: 4, documents: 0 }],
+      }),
+      "review.senders": () => ({
+        total: senders.length,
+        items: senders,
+        nextCursor: null,
+        asOf: "2026-12-04T12:00:00.000Z",
+      }),
+      "review.senderMessages": (input) => {
+        sent.push(input as never);
+        return { messageIds: ["old1", "old2"], more: false };
+      },
+      "cleanup.apply": (input) => {
+        sent.push(input as never);
+        // The second sender's list is refused.
+        const refused = input.kind === "unsubscribe" && input.messageIds[0] === "n2";
+        const applied = refused ? 0 : input.messageIds.length;
+        return { batchId: "batch_1", applied, queued: 0, refused: 0, failed: refused ? 1 : 0 };
       },
       "connections.history": () => ({
         proofs: connections.slice(0, 1).map(({ proof }) => proof),
@@ -116,25 +200,153 @@ describe("connections page", () => {
   // Guards: a card without its proof, a closed account that cannot be brought up, or an open button on a provider with no web page for one email.
   it("shelves each company with its proof, keeping closed accounts behind a button", async () => {
     const router = open([connection("bank.example", "g"), connection("shop.example", "m", true)]);
-    await screen.findByText("Password reset, February 2026");
+    await screen.findByText("Password reset");
+    expect(screen.getByText("February 2026")).toBeTruthy();
     expect(
       screen.getByRole("heading", { name: "Account email in the last two years" }),
     ).toBeTruthy();
     expect(screen.queryByText("shop.example")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Show 1 closed account" }));
-    await screen.findByText("Account closed, February 2026");
+    await screen.findByText("Account closed");
     expect(router.state.location.search).toMatchObject({ closed: true });
   });
 
-  it("opens the email only for Gmail", async () => {
-    open([connection("shop.example", "m")]);
+  // Guards: a filter for a status nothing has, a filter or search that lists other companies, or a search that cannot be cleared.
+  it("narrows the list by status and by name", async () => {
+    const router = open([
+      connection("bank.example", "g"),
+      { ...connection("shop.example", "g"), mark: "close" },
+    ]);
+    await screen.findByRole("button", { name: "bank.example" });
+    expect(screen.queryByRole("button", { name: /^Change address/u })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^To close/u }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "bank.example" })).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    await screen.findByRole("button", { name: "bank.example" });
+    const search = screen.getByRole("searchbox");
+    search.focus();
+    fireEvent.change(search, { target: { value: "nothing" } });
+    await screen.findByText("No company matches.");
+    expect(document.activeElement).toBe(search);
+    expect(router.state.location.search).toMatchObject({ find: "nothing" });
+  });
+
+  it("opens the email in the web mail of its account", async () => {
+    const sent: Sent = [];
+    open([connection("shop.example", "m")], sent);
     const dialog = await openDetail("shop.example");
-    await within(dialog).findByText("Password reset");
-    expect(within(dialog).queryByRole("button", { name: /email in Gmail$/u })).toBeNull();
+    fireEvent.click(await within(dialog).findByRole("button", { name: /Open in Outlook$/u }));
+    expect(within(dialog).queryByRole("button", { name: /Open in Gmail$/u })).toBeNull();
+    await waitFor(() => expect(sent).toMatchObject([{ accountId: "m" }]));
     cleanup();
     open([connection("bank.example", "g")]);
     const gmail = await openDetail("bank.example");
-    expect(await within(gmail).findByRole("button", { name: /email in Gmail$/u })).toBeTruthy();
+    expect(await within(gmail).findByRole("button", { name: /Open in Gmail$/u })).toBeTruthy();
+  });
+
+  // Guards: a document or a company search opened in the wrong account, or offered where Gmail has none of its mail.
+  it("opens a company's documents and all its mail in Gmail", async () => {
+    const openGmailSearch = vi.fn(async () => undefined);
+    const openGmailMessage = vi.fn(async () => undefined);
+    const invoice = (domain: string): Files[number] => ({
+      id: "abc123/1",
+      accountId: "g",
+      domain,
+      kind: "invoice",
+      receivedAt: "2026-09-04T09:00:00.000Z",
+      saved: false,
+      path: null,
+    });
+    open([connection("bank.example", "g")], [], false, [invoice("bank.example")]);
+    const dialog = await openDetail("bank.example");
+    // Stubbed once the app is up: it reads other parts of the bridge as it starts.
+    vi.stubGlobal("pochimail", { openGmailSearch, openGmailMessage });
+    fireEvent.click(
+      await within(dialog).findByRole("button", { name: /^Invoice\s*September 2026/u }),
+    );
+    expect(openGmailMessage).toHaveBeenCalledWith({
+      account: "a@example.test",
+      messageId: "abc123",
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "See all in Gmail" }));
+    expect(openGmailSearch).toHaveBeenCalledWith({
+      account: "a@example.test",
+      domain: "bank.example",
+    });
+    cleanup();
+    vi.unstubAllGlobals();
+    open([connection("shop.example", "m")]);
+    const other = await openDetail("shop.example");
+    await within(other).findByText("Password reset");
+    expect(within(other).queryByRole("button", { name: "See all in Gmail" })).toBeNull();
+  });
+
+  // Guards: documents past the first few out of reach, a failed page with no way to ask again, or focus thrown out of the panel by "Show more".
+  it("lists the first documents, then the rest, with a retry and focus on the new rows", async () => {
+    const files: Files = Array.from({ length: 8 }, (_, index) => ({
+      id: `doc${index}/1`,
+      accountId: "g",
+      domain: "bank.example",
+      kind: "invoice",
+      receivedAt: `2026-0${8 - index}-04T09:00:00.000Z`,
+      saved: false,
+      path: null,
+    }));
+    open([connection("bank.example", "g")], [], false, files, { next: 1 });
+    const dialog = await openDetail("bank.example");
+    const rows = () => within(dialog).queryAllByRole("button", { name: /^Invoice/u });
+    await waitFor(() => expect(rows()).toHaveLength(5));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Show more" }));
+    const retry = await within(dialog).findByRole("button", { name: "Try again" });
+    await waitFor(() => expect(document.activeElement).toBe(retry));
+    fireEvent.click(retry);
+    await waitFor(() => expect(rows()).toHaveLength(8));
+    expect(document.activeElement).toBe(rows()[5]);
+  });
+
+  // Guards: a move before the confirm, a number that is not what gets archived, or a list left unsaid as not left.
+  it("unsubscribes and archives a company's newsletters once confirmed, naming a list it could not leave", async () => {
+    const sent: Sent = [];
+    open([connection("bank.example", "g")], sent, false, [], { next: 0 }, [
+      sender("s:one", "n1"),
+      sender("s:two", "n2"),
+    ]);
+    await screen.findByText("4 newsletters");
+    // The list is never read without the counts, so no company jumps to the top afterwards.
+    expect(led).toEqual([["bank.example"]]);
+    const dialog = await openDetail("bank.example");
+    const action = { name: "Unsubscribe and archive 4 emails" };
+    fireEvent.click(await within(dialog).findByRole("button", action));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(sent).toEqual([]);
+    const offered = within(dialog).getByRole("button", action);
+    expect(document.activeElement).toBe(offered);
+    fireEvent.click(offered);
+    expect(within(dialog).getByRole("alert").textContent).toContain("This part can’t be undone.");
+    fireEvent.click(within(dialog).getByRole("button", action));
+    await within(dialog).findByText("Not unsubscribed from: bank.example.");
+    expect(sent.filter((call) => "kind" in call && call.kind === "unsubscribe")).toHaveLength(2);
+    expect(within(dialog).getByRole("button", { name: "Undo" })).toBeTruthy();
+  });
+
+  // Guards: mail of an account Clean up is unsure of, or of a protected sender, counted or moved.
+  it("leaves an unsure account and a protected sender out of the number and the calls", async () => {
+    const sent: Sent = [];
+    open([connection("bank.example", "g")], sent, false, [], { next: 0 }, [
+      sender("s:one", "n1"),
+      sender("s:two", "n3", { accountId: "m" }),
+      sender("s:read", "n4", { accountId: "m", confidence: "call", opened: 1 }),
+      sender("s:safe", "n5", { accountId: "i", confidence: "protected", protectedMail: true }),
+    ]);
+    const dialog = await openDetail("bank.example");
+    const action = { name: "Unsubscribe and archive 2 emails" };
+    fireEvent.click(await within(dialog).findByRole("button", action));
+    fireEvent.click(within(dialog).getByRole("button", action));
+    await within(dialog).findByRole("button", { name: "Undo" });
+    const calls = JSON.stringify(sent);
+    expect(calls).toContain('"n1"');
+    for (const left of ["n3", "n4", "n5", "s:two", "s:read", "s:safe"])
+      expect(calls).not.toContain(left);
   });
 
   // Guards: a mark or "Not mine" without a way back, or a tab that is not kept in the address.
@@ -176,8 +388,9 @@ describe("connections page", () => {
           .getAllByRole("listitem")
           .map((item) => item.textContent)
           .slice(0, 4),
-      ).toEqual(["Emails52", "Opened0", "Last emailFebruary 2026", "Newsletters never opened24"]),
+      ).toEqual(["Emails52", "Opened0", "Last emailFebruary 2026", "StatusSet status"]),
     );
+    expect(within(done).getByText("24 newsletters, none opened")).toBeTruthy();
     expect(within(done).queryByText("Documents")).toBeNull();
     cleanup();
     open([connection("bank.example", "g")], [], true);

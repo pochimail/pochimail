@@ -3,7 +3,7 @@
 Status: Accepted (2026-11-17) · Amended by [0015](0015-bounded-context-packages-and-quality-gates.md) (ports and use cases live in domain packages) and [0021](0021-autonomy-as-accepted-rules.md) (autonomy is accepted senders)
 
 ## Decision
-- **Ports** are interfaces owned by the domain that needs them: `MailProvider`, repositories, `BlobStore`, `SecretStore`, classifier and model ports, `Exporter`, `JobQueue`, `EventBus`, `Scheduler`, `Notifier`, `Clock`, `Logger`, `PowerMonitor`, `Platform`.
+- **Ports** are interfaces owned by the domain that needs them: `MailProvider`, repositories, `BlobStore`, `SecretStore`, classifier and model ports, `JobQueue`, `EventBus`, `Scheduler`, `Notifier`, `Clock`, `Logger`, `PowerMonitor`, `Platform`.
 - **Entities** carry `workspaceId` and branded ids. Expected failures are `Result` values; exceptions are bugs.
 - **Central flow**: Suggestion → Approval (or autonomy policy) → Action (command, inverse, idempotency key) → ActionLog. Invariants (People protected, confidence threshold, Just look is read-only, deletion rules of [ADR 0012](0012-delete-moves-to-trash-with-approval.md)) live in one pure policy module, plus `authorize(command, ctx)`, which always allows in v1.
 - **Events** are a typed, zod-described, versioned union.

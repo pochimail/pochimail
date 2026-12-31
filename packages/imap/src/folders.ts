@@ -3,6 +3,7 @@ import { Offline, ProviderFailed } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { ImapConnection } from "@pochimail/net/egress/imap-connection";
+import type { UidHints } from "./hints.ts";
 import { messageIdOf } from "./mapping.ts";
 
 /** The parent of the folders that stand in for labels. */
@@ -28,6 +29,7 @@ export async function readFolders(connection: ImapConnection) {
   const folderName = (label: string) => label.replaceAll(delimiter, "-");
   return {
     archive: all.find((folder) => folder.specialUse === "\\Archive")?.path,
+    sent: all.find((folder) => folder.specialUse === "\\Sent")?.path,
     trash: all.find((folder) => folder.specialUse === "\\Trash")?.path,
     organized: organized.map((folder) => folder.path),
     labelled: (label: string) =>
@@ -38,47 +40,103 @@ export async function readFolders(connection: ImapConnection) {
   };
 }
 
-/**
- * Opens a folder and finds messages in it, newest first. Ids are hashes, so the server cannot
- * search for them: envelopes are read until every id is found. Older copies of one found are left.
- */
-export async function findUids(
+const ENVELOPE = { uid: true, internalDate: true, size: true, envelope: true };
+
+export interface Found {
+  readonly path: string;
+  readonly messages: Map<MessageId, number[]>;
+}
+
+/** The hinted UIDs of the open folder that still hold their message. */
+async function confirm(
   connection: ImapConnection,
   path: string,
-  ids: ReadonlySet<MessageId>,
-  readOnly = false,
+  expected: ReadonlyMap<number, MessageId>,
+  hints: UidHints,
 ): Promise<Map<MessageId, number[]>> {
-  const mailbox = await connection.mailboxOpen(path, { readOnly });
-  const found = new Map<MessageId, number[]>();
-  for (let last = mailbox.exists; last > 0 && found.size < ids.size; last -= SCAN_SIZE) {
-    const listed = await connection.fetchAll(`${Math.max(1, last - SCAN_SIZE + 1)}:${last}`, {
-      uid: true,
-      internalDate: true,
-      size: true,
-      envelope: true,
-    });
-    for (const message of listed) {
+  const uids = [...expected.keys()];
+  const messages = new Map<MessageId, number[]>();
+  for (let start = 0; start < uids.length; start += CHANGE_SIZE) {
+    const batch = uids.slice(start, start + CHANGE_SIZE);
+    for (const message of await connection.fetchAll(batch, ENVELOPE, { uid: true })) {
       const id = messageIdOf(message) as MessageId;
-      if (ids.has(id)) found.set(id, [...(found.get(id) ?? []), message.uid]);
+      if (expected.get(message.uid) === id) messages.set(id, [message.uid]);
     }
   }
-  return found;
+  for (const id of expected.values()) if (!messages.has(id)) hints.forget(path, id);
+  return messages;
 }
 
 /**
- * Opens each folder kept mail can be in and gives the UIDs found there with their ids, until
- * every id is found. The folder stays open while the caller reads.
+ * Finds messages in the open folder, newest first. Ids are hashes, so the server cannot search
+ * for them: envelopes are read until every id is found. Older copies of one found are left.
  */
-export async function* locate(connection: ImapConnection, ids: readonly string[]) {
-  const { archive, trash, organized } = await readFolders(connection);
-  const left = new Set(ids as readonly MessageId[]);
-  for (const path of ["INBOX", archive, ...organized, trash]) {
-    if (path === undefined || left.size === 0) continue;
-    const found = await findUids(connection, path, left, true);
-    for (const id of found.keys()) left.delete(id);
-    if (found.size > 0) yield new Map([...found].map(([id, uids]) => [uids[0] as number, id]));
+async function scan(
+  connection: ImapConnection,
+  path: string,
+  exists: number,
+  ids: ReadonlySet<MessageId>,
+  hints: UidHints,
+): Promise<Map<MessageId, number[]>> {
+  const messages = new Map<MessageId, number[]>();
+  for (let last = exists; last > 0 && messages.size < ids.size; last -= SCAN_SIZE) {
+    const range = `${Math.max(1, last - SCAN_SIZE + 1)}:${last}`;
+    for (const message of await connection.fetchAll(range, ENVELOPE)) {
+      const id = messageIdOf(message) as MessageId;
+      if (!ids.has(id)) continue;
+      hints.remember(path, id, message.uid);
+      messages.set(id, [...(messages.get(id) ?? []), message.uid]);
+    }
+  }
+  return messages;
+}
+
+/** One folder, looked at where the hints say or read through. */
+async function search(
+  connection: ImapConnection,
+  path: string,
+  ids: ReadonlySet<MessageId>,
+  hints: UidHints,
+  { hinted, readOnly }: { readonly hinted: boolean; readonly readOnly: boolean },
+): Promise<Map<MessageId, number[]>> {
+  const expected = hinted ? hints.at(path, ids) : undefined;
+  if (ids.size === 0 || expected?.size === 0) return new Map();
+  const mailbox = await connection.mailboxOpen(path, { readOnly });
+  return expected
+    ? confirm(connection, path, expected, hints)
+    : scan(connection, path, mailbox.exists, ids, hints);
+}
+
+/**
+ * Gives where the messages are, a folder at a time and each once: first where they were last
+ * seen, then by reading through the folders. The folder stays open while the caller reads.
+ */
+export async function* locate(
+  connection: ImapConnection,
+  paths: readonly (string | undefined)[],
+  ids: readonly MessageId[],
+  hints: UidHints,
+  readOnly = false,
+): AsyncGenerator<Found> {
+  const folders = paths.filter((path) => path !== undefined);
+  const left = new Set(ids);
+  for (const hinted of [true, false]) {
+    for (const path of folders) {
+      const messages = await search(connection, path, left, hints, { hinted, readOnly });
+      for (const id of messages.keys()) left.delete(id);
+      if (messages.size > 0) yield { path, messages };
+    }
   }
 }
+
+/** Every folder kept mail can be in. */
+export async function keptFolders(connection: ImapConnection) {
+  const { archive, sent, trash, organized } = await readFolders(connection);
+  return ["INBOX", archive, ...organized, sent, trash];
+}
+
+export const byUid = ({ messages }: Found): Map<number, MessageId> =>
+  new Map([...messages].map(([id, uids]) => [uids[0] as number, id]));
 
 /**
  * Moves out of the open folder. Without MOVE, `imapflow` copies, flags and expunges, and only
@@ -88,11 +146,11 @@ export async function moveUids(
   connection: ImapConnection,
   uids: number[],
   destination: string,
-): Promise<Result<void, MailProviderError>> {
+): Promise<Result<ReadonlyMap<number, number>, MailProviderError>> {
   if (!connection.capabilities.has("MOVE") && !connection.capabilities.has("UIDPLUS"))
     return err(new ProviderFailed("The mail server cannot move mail safely"));
   const moved = await connection.messageMove(uids, destination, { uid: true });
-  return moved ? ok(undefined) : refused(connection);
+  return moved ? ok(moved.uidMap ?? new Map()) : refused(connection);
 }
 
 /** Changes messages a batch at a time; `changed` hears of each one as its batch succeeds. */

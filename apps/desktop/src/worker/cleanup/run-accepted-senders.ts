@@ -28,7 +28,7 @@ export function wireAcceptedSenders(
   deps: ApplyProcedureDeps & {
     readonly bus: Pick<EventBus<DomainEvent>, "subscribe">;
     readonly settings: Pick<ManageSettings, "get">;
-    readonly scans: Pick<ScanRunner, "busy">;
+    readonly scans: Pick<ScanRunner, "busy" | "idle">;
     readonly signals: { refresh(accountId: AccountId): Promise<boolean> };
     readonly flush: () => Promise<void>;
     readonly ready: Promise<void>;
@@ -125,8 +125,12 @@ export function wireAcceptedSenders(
     return running;
   };
 
+  let afterScan: Promise<void> = Promise.resolve();
   const off = [
-    deps.bus.subscribe("ScanCompleted", () => void run()),
+    // A scan reports completion while its account still counts as busy. Not awaited: the scan waits for this handler.
+    deps.bus.subscribe("ScanCompleted", () => {
+      afterScan = scans.idle().then(run);
+    }),
     deps.bus.subscribe("SyncCompleted", () => void run()),
   ];
   const stopDaily = createTimerScheduler(deps.timer).every(DAY_MS, run);
@@ -134,6 +138,7 @@ export function wireAcceptedSenders(
 
   return {
     idle: async (): Promise<void> => {
+      await afterScan;
       await running;
     },
     stop: async (): Promise<void> => {

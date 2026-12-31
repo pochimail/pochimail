@@ -32,12 +32,13 @@ describe("incremental sync after the first scan, on the real database", () => {
     // Guards: mail that stops arriving once the first scan is done.
     const { kit, gmail } = await connected();
     expect(await kit.scanned()).toBe(3);
-    const lists = listCalls(gmail);
     gmail.add(mail(4, "box0"));
     await kit.advance(30_000);
     expect(await kit.scanned()).toBe(3);
     await kit.advance(60_000);
     expect(await kit.scanned()).toBe(4);
+    // The first poll also reads once where the stored mail is.
+    const lists = listCalls(gmail);
     gmail.add(mail(5, "box0"));
     await kit.advance(60_000);
     expect(await kit.scanned()).toBe(5);

@@ -69,7 +69,11 @@ export function ScanStatusProvider({ children }: { children: ReactNode }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: `key` is the stable identity of `accountIds`.
   useEffect(() => {
     const overview = throttled(() => {
-      void queryClient.invalidateQueries({ queryKey: queryRoots.overview });
+      // The question is slow to work out, so it waits for an account to finish.
+      void queryClient.invalidateQueries({
+        queryKey: queryRoots.overview,
+        predicate: ({ queryKey }) => queryKey[1] !== queryRoots.overviewAsk[1],
+      });
       void queryClient.invalidateQueries({ queryKey: queryRoots.scanStatus });
     }, OVERVIEW_EVERY_MS);
     const categories = throttled(() => {
@@ -84,8 +88,10 @@ export function ScanStatusProvider({ children }: { children: ReactNode }) {
           const seen = { event, at: Date.now() };
           setProgress((all) => ({ ...all, [accountId]: seen }));
           categories.request();
-          if (event.phase === "done") overview.now();
-          else overview.request();
+          if (event.phase === "done") {
+            overview.now();
+            void queryClient.invalidateQueries({ queryKey: queryRoots.overviewAsk });
+          } else overview.request();
         },
         (error) => logFailure("scan.progress", error),
       ),

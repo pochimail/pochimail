@@ -9,6 +9,7 @@ import { err, ok } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import { StoreMessages } from "@pochimail/mailbox/use-cases/store-messages";
+import { UpsertThreads } from "@pochimail/mailbox/use-cases/upsert-threads";
 import type { JobQueue } from "@pochimail/pipeline/job-queue";
 import { createPipeline } from "@pochimail/pipeline/job-runner";
 import type { CursorStore, Pipeline, Stage } from "@pochimail/pipeline/pipeline-types";
@@ -53,12 +54,17 @@ export function createScanPipeline(deps: ScanPipelineDeps): Pipeline {
     name: "sync",
     concurrency: 1,
     process: async (item) => {
-      const ids = await store.execute({
-        workspaceId,
-        accountId,
-        messages: item.messages.map(flagSuspicious),
-      });
-      return ids.ok ? ok({ ids: ids.value }) : err(ids.error as DomainError);
+      const messages = item.messages.map(flagSuspicious);
+      const ids = await store.execute({ workspaceId, accountId, messages });
+      if (!ids.ok) return err(ids.error as DomainError);
+      const stored = new Set(ids.value);
+      const threaded = await uow.run((tx) =>
+        new UpsertThreads().execute(
+          tx,
+          messages.filter((m) => stored.has(m.id)),
+        ),
+      );
+      return threaded.ok ? ok({ ids: ids.value }) : err(threaded.error as DomainError);
     },
   };
   return createPipeline<Fetched>({
@@ -76,7 +82,11 @@ export function createScanPipeline(deps: ScanPipelineDeps): Pipeline {
     source: async (cursor, signal) => {
       const fetched = await deps.provider.sync(decode(cursor), signal);
       if (!fetched.ok) return fetched;
-      const { messages, nextCursor, hasMore } = fetched.value;
+      const { messages, nextCursor, hasMore, removed = [] } = fetched.value;
+      const gone = await uow.run((tx) =>
+        tx.repositories.messages.markTrashed(workspaceId, accountId, removed),
+      );
+      if (!gone.ok) return gone;
       return ok({
         items: messages.length === 0 ? [] : [{ messages: messages.map(readAccountEvent) }],
         nextCursor: encode(nextCursor),

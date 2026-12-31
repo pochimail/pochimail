@@ -48,6 +48,15 @@ const queries = {
     input: z.object({ address: z.email().max(320) }),
     output: z.object({ provider: imapProvider.nullable() }),
   },
+  /** How an IMAP account signed in, to take its password again. Never the password. */
+  "accounts.imapServer": {
+    input: z.object({ accountId }),
+    output: z.object({
+      provider: imapProvider.nullable(),
+      /** Only for a server that is no known provider's. */
+      server: z.object({ host: z.string().max(253), port: z.int().min(1).max(65535) }).nullable(),
+    }),
+  },
   "scan.status": {
     input: z.object({ accountIds: z.array(accountId).max(100) }),
     output: z
@@ -101,6 +110,7 @@ export const CONNECT_FAILURES = [
   "not-configured",
   "no-address",
   "provider-failed",
+  "admin-approval",
   "storage-unavailable",
   "unknown",
 ] as const;
@@ -124,6 +134,15 @@ const mutations = {
       z.object({ status: z.literal("cancelled") }),
       z.object({ status: z.literal("failed"), reason: z.enum(CONNECT_FAILURES) }),
     ]),
+  },
+  /** Shows one message in the provider's web mail. Outlook only: it gives each message a link. */
+  "accounts.openEmail": {
+    input: z.object({ accountId, messageId: z.string().min(1).max(200) }),
+    output: z.object({ opened: z.boolean() }),
+  },
+  "accounts.openPasswordPage": {
+    input: z.object({ provider: z.enum(["icloud", "yahoo"]) }),
+    output: z.undefined(),
   },
   "accounts.connectImap": {
     input: z.object({
@@ -182,10 +201,6 @@ const mutations = {
     input: z.object({ jobId }),
     output: z.undefined(),
   },
-  "scan.cancel": {
-    input: z.object({ jobId }),
-    output: z.undefined(),
-  },
   ...syncMutations,
   ...modelsMutations,
   "settings.update": {
@@ -229,7 +244,6 @@ const subscriptions = {
         reason: z.enum(["offline", "rate-limited", "auth-expired", "model-unavailable", "unknown"]),
         resumeAt: z.number().int().nonnegative().optional(),
       }),
-      z.object({ type: z.literal("ScanCancelled"), accountId, jobId }),
       syncChangedEvent,
       z.object({ type: z.literal("DigestReady"), itemCount: z.number().int().nonnegative() }),
       z.object({ type: z.literal("Offline") }),

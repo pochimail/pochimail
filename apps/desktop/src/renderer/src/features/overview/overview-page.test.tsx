@@ -279,6 +279,8 @@ const setup = (
       "connections.list": () => ({
         counts: initial.connections ?? { accounts: 0, subscriptions: 0, orders: 0 },
         closed: 0,
+        more: false,
+        marked: { change: 0, close: 0 },
         connections: [],
         next: null,
       }),
@@ -412,7 +414,7 @@ describe("one screen", () => {
     expect(voice().getByRole("button", { name: "See who" })).toBeTruthy();
     const rows = (await planReady()).getAllByRole("listitem").map((row) => row.textContent ?? "");
     expect(rows).toHaveLength(4);
-    expect(rows[0]).toContain("1 sender mentions a deadline");
+    expect(rows[0]).toContain("1 sender has a recent unopened notice");
     expect(rows[1]).toContain("2 senders are people you have replied to");
     expect(rows[2]).toContain("Unsubscribe from 12 newsletters you never open");
     expect(rows[3]).toContain("Archive 120 alert emails");
@@ -428,7 +430,7 @@ describe("one screen", () => {
     const row = newsletters.closest("li") as HTMLElement;
     expect(row.textContent).toContain("Archive 300 newsletter emails you never open");
     expect(row.querySelector('[data-icon="archive"]')).not.toBeNull();
-    expect(rowButton("1 sender mentions a deadline").textContent).toBe("See deadlines");
+    expect(rowButton("1 sender has a recent unopened notice").textContent).toBe("See notices");
     expect(rowButton("Archive 120 alert emails").textContent).toBe("Review 1 sender");
   });
 
@@ -664,7 +666,7 @@ describe("one screen", () => {
     await screen.findByText(WAITING);
     const sheets: readonly (readonly [() => HTMLElement, string])[] = [
       [() => voice().getByRole("button", { name: "See who" }), "Waiting on you"],
-      [() => rowButton("1 sender mentions a deadline"), "Deadlines"],
+      [() => rowButton("1 sender has a recent unopened notice"), "Unopened notices"],
       [() => rowButton("2 senders are people you have replied to"), "Important people"],
     ];
     for (const [button, title] of sheets) {
@@ -1178,7 +1180,7 @@ describe("Pochi's question", () => {
   it("asks, acts only on the press, then says what it did and undoes the archive", async () => {
     const state = setup({ overviews: { all: sorted }, question });
     const user = userEvent.setup();
-    const press = await screen.findByRole("button", { name: "Unsubscribe and archive 25…" });
+    const press = await screen.findByRole("button", { name: "Unsubscribe and archive 25 emails…" });
     expect(voice().getByText("sunday.example: 25 emails, none opened")).toBeDefined();
     expect(state.pressed).toEqual([]);
 
@@ -1204,11 +1206,15 @@ describe("Pochi's question", () => {
     setup({ overviews: { all: sorted }, question, offline: true });
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("button", { name: "Unsubscribe and archive 25…" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Unsubscribe and archive 25 emails…" }),
+    );
     await confirmAnswer(user);
 
     await waitFor(() => expect(said()).toBe("You’re offline, so nothing changed."));
-    expect(voice().getByRole("button", { name: "Unsubscribe and archive 25…" })).toBeDefined();
+    expect(
+      voice().getByRole("button", { name: "Unsubscribe and archive 25 emails…" }),
+    ).toBeDefined();
   });
 
   it("offers archiving only without a way to unsubscribe, and Keep moves nothing", async () => {

@@ -37,7 +37,7 @@ export const overviewPlanMessages = {
       params: ["days"],
     },
     "overview.deadlines.title": {
-      text: "{count, plural, one {# sender mentions a deadline} other {# senders mention a deadline}}",
+      text: "{count, plural, one {# sender has a recent unopened notice} other {# senders have recent unopened notices}}",
       params: ["count"],
     },
     "overview.important.title": {
@@ -45,7 +45,7 @@ export const overviewPlanMessages = {
       params: ["count"],
     },
     "overview.see.waiting": { text: "See who", params: [] },
-    "overview.see.deadlines": { text: "See deadlines", params: [] },
+    "overview.see.deadlines": { text: "See notices", params: [] },
     "overview.see.important": { text: "See important emails", params: [] },
     "overview.see.promotions": { text: "Review promotions", params: [] },
     "overview.see.alerts": { text: "Review alerts", params: [] },
@@ -89,7 +89,7 @@ export const overviewPlanMessages = {
       params: ["days"],
     },
     "overview.deadlines.title": {
-      text: "{count, plural, one {# expéditeur mentionne une échéance} other {# expéditeurs mentionnent une échéance}}",
+      text: "{count, plural, one {# expéditeur a un avis récent non lu} other {# expéditeurs ont des avis récents non lus}}",
       params: ["count"],
     },
     "overview.important.title": {
@@ -97,7 +97,7 @@ export const overviewPlanMessages = {
       params: ["count"],
     },
     "overview.see.waiting": { text: "Voir qui", params: [] },
-    "overview.see.deadlines": { text: "Voir les échéances", params: [] },
+    "overview.see.deadlines": { text: "Voir les avis", params: [] },
     "overview.see.important": { text: "Voir les e-mails importants", params: [] },
     "overview.see.promotions": { text: "Voir les promotions", params: [] },
     "overview.see.alerts": { text: "Voir les alertes", params: [] },
@@ -141,7 +141,7 @@ export const overviewPlanMessages = {
       params: ["days"],
     },
     "overview.deadlines.title": {
-      text: "{count, plural, other {#件の送信元のメールに期限があります}}",
+      text: "{count, plural, other {#件の送信元に最近の未読のお知らせがあります}}",
       params: ["count"],
     },
     "overview.important.title": {
@@ -149,7 +149,7 @@ export const overviewPlanMessages = {
       params: ["count"],
     },
     "overview.see.waiting": { text: "相手を確認", params: [] },
-    "overview.see.deadlines": { text: "期限を見る", params: [] },
+    "overview.see.deadlines": { text: "お知らせを見る", params: [] },
     "overview.see.important": { text: "大切なメールを見る", params: [] },
     "overview.see.promotions": { text: "広告メールを見る", params: [] },
     "overview.see.alerts": { text: "通知メールを見る", params: [] },

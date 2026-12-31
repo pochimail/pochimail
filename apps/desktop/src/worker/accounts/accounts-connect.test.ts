@@ -6,7 +6,7 @@ import { ListAccounts } from "@pochimail/accounts/use-cases/list-accounts";
 import { RemoveAccount } from "@pochimail/accounts/use-cases/remove-account";
 import { StorageError } from "@pochimail/kernel/errors";
 import { WorkspaceId } from "@pochimail/kernel/ids";
-import { err, unwrap } from "@pochimail/kernel/result";
+import { err, ok, unwrap } from "@pochimail/kernel/result";
 import { createLogger } from "@pochimail/logger/logger";
 import { type OAuthProviderConfig, oauthProviderConfig } from "@pochimail/net/oauth/providers";
 import { createOAuthRevoker } from "@pochimail/net/oauth/revoke";
@@ -95,14 +95,17 @@ const setup = async (options: {
     configs: { google: { ...config, revokeUrl: server.revokeUrl } },
   });
   const procedures = createAccountProcedures({
+    openBrowser: async () => undefined,
     startScan: async (accountId) => {
       options.scans?.push(accountId);
       if (options.failScan) throw new Error("scan.start failed");
       return { jobId: "job_1" };
     },
     outlookAvailable: false,
+    outlookLink: async () => ok("https://outlook.live.com/owa/"),
     imap: {
       preset: () => ({ provider: null }),
+      server: async () => ({ provider: null, server: null }),
       connect: async () => ({ status: "cancelled" }),
     },
     revoke: (provider, token, signal) => revoker.revoke(provider, token, signal),

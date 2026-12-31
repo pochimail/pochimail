@@ -3,7 +3,7 @@ import { DialogFooter } from "@pochimail/ui/components/dialog";
 import { TextField } from "@pochimail/ui/components/text-field";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { type Connected, useConnectImap } from "#renderer/lib/use-connect-account.ts";
 import type { InputOf } from "#shared/ipc/contract.ts";
 import { MAIL_SERVICES } from "#shared/mail-services.ts";
@@ -17,26 +17,40 @@ const PROBLEMS: Record<"unreachable" | "storage-unavailable" | "unknown", Messag
 };
 
 type Provider = InputOf<"accounts.connectImap">["provider"];
+export type ImapServer = InputOf<"accounts.connectImap">["server"] & object;
 /** A provider picked by name, or any other one, whose server is typed. */
 export type ImapChoice = NonNullable<Provider> | "other";
+
+/** The typed server, starting from the one an account already uses. */
+function useServerFields(server: ImapServer | undefined) {
+  const [host, setHost] = useState(server?.host ?? "");
+  const [port, setPort] = useState(server === undefined ? TLS_PORT : String(server.port));
+  return { host, setHost, port, setPort };
+}
 
 /** Address and password; the server is asked only of a provider that was not picked by name. */
 export function ImapForm({
   choice,
   address: known = "",
+  server,
+  onAddressChange,
   onConnected,
   onBack,
+  children,
 }: {
   readonly choice: ImapChoice;
   readonly address?: string | undefined;
+  readonly server?: ImapServer | undefined;
+  readonly onAddressChange: (address: string) => void;
   readonly onConnected: (connected: Connected) => Promise<void>;
   readonly onBack: () => void;
+  /** Shown under the address, so that nothing moves the field being typed in. */
+  readonly children?: ReactNode;
 }) {
   const t = useT();
   const [address, setAddress] = useState(known);
   const [password, setPassword] = useState("");
-  const [host, setHost] = useState("");
-  const [port, setPort] = useState(TLS_PORT);
+  const { host, setHost, port, setPort } = useServerFields(server);
   const { connect, cancel } = useConnectImap(onConnected);
   const manual = choice === "other";
   const appPassword = choice !== "other" && choice !== "gmx";
@@ -80,8 +94,13 @@ export function ImapForm({
         autoComplete="email"
         required
         value={address}
-        onChange={(event) => setAddress(event.target.value.trim())}
+        onChange={(event) => {
+          const typed = event.target.value.trim();
+          setAddress(typed);
+          onAddressChange(typed);
+        }}
       />
+      {children}
       <TextField
         label={t(
           service?.label ?? (appPassword ? "connect.imap.appPassword" : "connect.imap.password"),

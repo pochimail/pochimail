@@ -27,7 +27,7 @@ afterEach(async () => {
 const messages = [1, 2, 3].map((n) => makeIncomingMessage(n, { hasListUnsubscribe: true }));
 const ids = messages.map((m) => imapId(`<${m.id}>`));
 
-const start = async (user = FAKE_IMAP_USER) => {
+const start = async (user = FAKE_IMAP_USER, address = user) => {
   const server = await startFakeImapServer({
     user,
     folders: { Archive: "\\Archive", Trash: "\\Trash" },
@@ -37,7 +37,7 @@ const start = async (user = FAKE_IMAP_USER) => {
   const harness = await startRuntimeHarness({ imapCa: server.endpoint.ca });
   const login = (password = FAKE_IMAP_PASSWORD) =>
     harness.client.call("accounts.connectImap", {
-      address: user,
+      address,
       password,
       server: { host: "127.0.0.1", port: server.endpoint.port },
     });
@@ -66,12 +66,42 @@ describe("an IMAP account in the app", () => {
     expect(harness.sql("SELECT * FROM account")).toEqual([]);
   });
 
+  // Guards: an iCloud account refused because its server only takes the name before the `@`.
+  it("signs in to iCloud with the short user name, then and later", async () => {
+    const { client, harness, connect, held } = await start("owner", "owner@icloud.com");
+    const accountId = await connect();
+    expect(await client.call("overview.get", { accountId })).toMatchObject({ scanned: 3 });
+    await client.call("cleanup.apply", {
+      accountId,
+      kind: "archive",
+      messageIds: ids.slice(0, 1),
+      confirmed: true,
+    });
+    await eventually(() => expect(held("Archive")).toBe(1));
+    expect(harness.logs.join()).not.toContain(FAKE_IMAP_PASSWORD);
+  });
+
+  // Guards: a second sign-in attempt with someone's password at a provider that never needs one.
+  it("tries no short name anywhere else", async () => {
+    const { login } = await start("owner", "owner@example.com");
+    expect(await login()).toEqual({ status: "failed", reason: "wrong-password" });
+  });
+
   it("names a Yahoo Mail account in the list", async () => {
     const { client, connect } = await start("owner@yahoo.com");
     const accountId = await connect();
     expect(await client.call("accounts.list")).toEqual([
       { id: accountId, provider: "imap", displayName: "owner@yahoo.com", service: "Yahoo Mail" },
     ]);
+  });
+
+  it("tells a reconnect the server it uses, never the password", async () => {
+    const { server, client, connect } = await start();
+    const accountId = await connect();
+    expect(await client.call("accounts.imapServer", { accountId })).toEqual({
+      provider: null,
+      server: { host: "127.0.0.1", port: server.endpoint.port },
+    });
   });
 
   it("knows which provider an address belongs to", async () => {

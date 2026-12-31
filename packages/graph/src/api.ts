@@ -90,4 +90,6 @@ export const batchSchema = z.object({
 
 export const categoriesSchema = z.object({ categories: z.array(z.string()) });
 
+export const webLinkSchema = z.object({ webLink: z.string() });
+
 export const headersSchema = messageSchema.pick({ internetMessageHeaders: true });

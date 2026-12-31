@@ -5,9 +5,10 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useState } from "react";
 import { openGmailSearch } from "#renderer/lib/open-gmail-search.ts";
 import { PanelHead } from "#renderer/lib/panel-head.tsx";
+import { ProtectedConfirm } from "#renderer/lib/protected-confirm.tsx";
 import { useMoving } from "#renderer/lib/query/review-queries.ts";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
-import { ProtectedConfirm } from "./protected-confirm.tsx";
+import { useOpenEmail } from "#renderer/lib/use-open-email.ts";
 import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
 import { SenderMore } from "./sender-more.tsx";
 import { useRowNames } from "./sender-names.ts";
@@ -45,6 +46,9 @@ function SenderPanel({
     row.confidence !== "protected" || accepted || (decision !== null && decision !== "keep");
   const offered = DECISIONS.filter((d) => d !== "unsubscribe" || (row.canUnsubscribe && !row.kept));
   const domain = row.domain;
+  const email = useOpenEmail()(row.accountId, row.messageId);
+  // Gmail has its own link below, to all of the domain's email.
+  const outlook = gmailAccount === undefined ? email : null;
   return (
     <section aria-label={name} className="flex min-w-0 flex-col gap-3">
       <PanelHead title={name} back={{ label: backTo, onBack: onClose }} />
@@ -88,6 +92,12 @@ function SenderPanel({
           onClick={() => unkeep.mutate({ row, name })}
         >
           {t("section.panel.unkeep")}
+        </Button>
+      )}
+      {outlook !== null && (
+        <Button variant="link" className="self-start px-0" onClick={outlook.open}>
+          {t(outlook.label)}
+          <Icon name="ext" className="size-4" />
         </Button>
       )}
       {gmailAccount !== undefined && domain !== null && row.senderKey.startsWith("d:") && (

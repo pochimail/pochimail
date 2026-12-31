@@ -156,10 +156,10 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
         case "COPY":
         case "MOVE": {
           const [set = "", path = ""] = words(rest);
-          const lines = transfer(open, set, folders.get(path), command === "MOVE");
+          const lines = transfer(open, set, folders.get(path), command === "MOVE", uidValidity);
           if (!lines) return send(`${tag} NO [TRYCREATE] no such folder`);
           if (fault === "lose-reply") return socket.destroy();
-          return send(...lines, `${tag} OK done`);
+          return send(...lines.untagged, `${tag} OK ${lines.copied}done`);
         }
         case "STORE": {
           const [, set = "", operation = "", flags = ""] =
@@ -213,10 +213,13 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
     add(
       source: IncomingMessage,
       body: Pick<FakeImapMessage, "text" | "html" | "fromName" | "structure"> = { text: "Hello" },
+      path = "INBOX",
     ) {
       modseq += 1;
       const flags = new Set(source.opened ? ["\\Seen"] : []);
-      append(inbox, { uid: 0, modseq, flags, source, ...body });
+      const folder = folders.get(path);
+      if (!folder) throw new Error(`No folder ${path}`);
+      append(folder, { uid: 0, modseq, flags, source, ...body });
       for (const socket of idling.keys()) socket.write(`* ${inbox.messages.length} EXISTS\r\n`);
     },
     /** Attaches a file to an INBOX message, by the id it was added with. */
@@ -246,10 +249,17 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
           m.modseq = modseq;
         }
     },
+    /** Another client files an INBOX message elsewhere. */
+    file(id: string, path: string) {
+      modseq += 1;
+      const uids = inbox.messages.filter((m) => m.source.id === id).map((m) => m.uid);
+      if (!transfer(inbox, uids.join(","), folders.get(path), true, uidValidity))
+        throw new Error(`No folder ${path}`);
+    },
     /** What a server does when it rebuilds a mailbox: same mail, new validity and UIDs. */
-    renumber() {
+    renumber(from = 100) {
       uidValidity += 1;
-      inbox.uidNext = 100;
+      inbox.uidNext = from;
       inbox.messages = inbox.messages.map((m) => ({ ...m, uid: inbox.uidNext++ }));
     },
     /** `after` lets that many of the same command through first. */

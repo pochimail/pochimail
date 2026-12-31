@@ -27,12 +27,6 @@ interface CatalogKind {
   readonly saved: number;
 }
 
-export interface DuplicateGroup {
-  readonly sha256: string;
-  readonly count: number;
-  readonly sizeBytes: number;
-}
-
 export const OTHER_TYPES = ["small-picture", ...BASE_KINDS] as const;
 export type OtherType = (typeof OTHER_TYPES)[number];
 
@@ -77,12 +71,12 @@ export interface AttachmentCatalog {
     accountIds: readonly AccountId[],
     domain?: string,
   ): AsyncResult<readonly CatalogKind[], StorageError>;
-  unreadCount(ws: WorkspaceId, accountIds: readonly AccountId[]): AsyncResult<number, StorageError>;
-  duplicates(
+  /** How many documents each company sent; companies with none are left out. */
+  countsByDomain(
     ws: WorkspaceId,
     accountIds: readonly AccountId[],
-    page: { readonly offset: number; readonly limit: number },
-  ): AsyncResult<readonly DuplicateGroup[], StorageError>;
+  ): AsyncResult<readonly { readonly domain: string; readonly count: number }[], StorageError>;
+  unreadCount(ws: WorkspaceId, accountIds: readonly AccountId[]): AsyncResult<number, StorageError>;
   otherTypes(
     ws: WorkspaceId,
     accountIds: readonly AccountId[],

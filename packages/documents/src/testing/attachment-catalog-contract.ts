@@ -77,6 +77,16 @@ const attachmentCatalogChecks: readonly Check<CatalogSetup>[] = [
       { kind: "payslip", count: 1, saved: 0 },
     ]);
   }),
+  check("counts documents per company (guards a company shown another's)", async (s) => {
+    const { ws, account } = s;
+    await seeded(s);
+    const counts = unwrap(await s.catalog.countsByDomain(ws, [account]));
+    expect([...counts].sort((a, b) => a.domain.localeCompare(b.domain))).toEqual([
+      { domain: "harbor.example", count: 3 },
+      { domain: "work.example", count: 1 },
+    ]);
+    expect(unwrap(await s.catalog.countsByDomain(ws, []))).toEqual([]);
+  }),
   check(
     "files filter by kind, id and saved state (guards saving something that is saved or of another kind)",
     async (s) => {

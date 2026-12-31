@@ -14,10 +14,9 @@ import { z } from "zod";
 import { decodeCursor, page } from "../shared/paging.ts";
 import type { RepositoryContext } from "../shared/repository-context.ts";
 import { CHUNK, find, guard, sqlHelpers } from "../shared/sql.ts";
-import { encodeReasons } from "../shared/suspicious-reasons.ts";
 import { countRow, text } from "../shared/values.ts";
 import { messageMarkWriter } from "./message-mark-writer.ts";
-import { MESSAGE_COLUMNS, messageOf } from "./message-row.ts";
+import { boundMessage, MESSAGE_COLUMNS, messageOf } from "./message-row.ts";
 import { newSenderDomainWriter } from "./new-sender-domain.ts";
 
 const categoryCountRow = z.object({ category: emailTypeSchema, value: z.number() });
@@ -32,10 +31,10 @@ export function createMessageRepository(db: Database, context: RepositoryContext
   const insertMessage = db.prepare(
     `INSERT INTO message (workspace_id, id, account_id, thread_id, sender_hash, received_at,
        has_list_unsubscribe, has_one_click_unsubscribe, opened, size, saved_count, saved_size, topic_ids,
-       suspicious_reason_code, suspicious_confidence, category, ingest_seq, account_event, flagged)
+       suspicious_reason_code, suspicious_confidence, category, ingest_seq, account_event, flagged, trashed, out_of_inbox)
      VALUES (@workspace_id, @id, @account_id, @thread_id, @sender_hash, @received_at,
        @has_list_unsubscribe, @has_one_click_unsubscribe, @opened, @size, @saved_count, @saved_size, @topic_ids,
-       @suspicious_reason_code, @suspicious_confidence, @category, @ingest_seq, @account_event, @flagged)`,
+       @suspicious_reason_code, @suspicious_confidence, @category, @ingest_seq, @account_event, @flagged, @trashed, @out_of_inbox)`,
   );
   const updateMessage = db.prepare(
     `UPDATE message SET account_id = @account_id, thread_id = @thread_id, sender_hash = @sender_hash,
@@ -43,7 +42,8 @@ export function createMessageRepository(db: Database, context: RepositoryContext
        has_one_click_unsubscribe = @has_one_click_unsubscribe, opened = @opened,
        size = @size, saved_count = @saved_count, saved_size = @saved_size,
        suspicious_reason_code = @suspicious_reason_code,
-       suspicious_confidence = @suspicious_confidence, account_event = @account_event, flagged = coalesce(@flagged, flagged)
+       suspicious_confidence = @suspicious_confidence, account_event = @account_event, flagged = coalesce(@flagged, flagged),
+       trashed = coalesce(@trashed, trashed), out_of_inbox = coalesce(@out_of_inbox, out_of_inbox)
      WHERE workspace_id = @workspace_id AND id = @id
        AND (account_id IS NOT @account_id OR thread_id IS NOT @thread_id
          OR sender_hash IS NOT @sender_hash OR received_at IS NOT @received_at
@@ -52,7 +52,9 @@ export function createMessageRepository(db: Database, context: RepositoryContext
          OR size IS NOT @size OR saved_count IS NOT @saved_count OR saved_size IS NOT @saved_size
          OR suspicious_reason_code IS NOT @suspicious_reason_code
          OR suspicious_confidence IS NOT @suspicious_confidence
-         OR account_event IS NOT @account_event OR flagged IS NOT coalesce(@flagged, flagged))`,
+         OR account_event IS NOT @account_event OR flagged IS NOT coalesce(@flagged, flagged)
+         OR trashed IS NOT coalesce(@trashed, trashed)
+         OR out_of_inbox IS NOT coalesce(@out_of_inbox, out_of_inbox))`,
   );
   const bumpSender = db.prepare(
     `INSERT INTO sender_stats (workspace_id, account_id, sender_hash, message_count, opened_count, replied_count, last_message_at)
@@ -112,26 +114,7 @@ export function createMessageRepository(db: Database, context: RepositoryContext
     for (const m of batch) {
       const hash = senderHasher.hash(m.accountId, m.from);
       cache.rememberMessage(m);
-      const bound = {
-        workspace_id: m.workspaceId,
-        id: m.id,
-        account_id: m.accountId,
-        thread_id: m.threadId,
-        sender_hash: hash,
-        received_at: m.receivedAt,
-        has_list_unsubscribe: m.hasListUnsubscribe ? 1 : 0,
-        has_one_click_unsubscribe: m.hasOneClickUnsubscribe ? 1 : 0,
-        opened: m.opened ? 1 : 0,
-        size: m.size ?? null,
-        saved_count: m.savedCount ?? null,
-        saved_size: m.savedSize ?? null,
-        topic_ids: JSON.stringify(m.topicIds),
-        suspicious_reason_code:
-          m.suspicious === undefined ? null : encodeReasons(m.suspicious.reasons),
-        suspicious_confidence: m.suspicious === undefined ? null : m.suspicious.confidence,
-        account_event: m.accountEvent ?? null,
-        flagged: m.flagged === undefined ? null : Number(m.flagged),
-      };
+      const bound = boundMessage(m, hash);
       const before = one(
         "SELECT account_id, sender_hash, received_at, opened FROM message WHERE workspace_id = ? AND id = ?",
         m.workspaceId,

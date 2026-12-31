@@ -11,11 +11,7 @@ import {
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import { PROTECTED_CATEGORIES } from "#worker/common/apply-procedure.ts";
-
-const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: Error }): T => {
-  if (!result.ok) throw result.error;
-  return result.value;
-};
+import { unwrapOrThrow } from "#worker/common/unwrap-or-throw.ts";
 
 export function createRetypeProcedure(deps: {
   readonly workspaceId: WorkspaceId;

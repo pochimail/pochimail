@@ -12,6 +12,8 @@ const sender = (accountId: string, day: number): WaitingSender => ({
   domain: `${accountId}-${day}.example`,
   emails: 1,
   firstAt: `2026-11-${String(day).padStart(2, "0")}T00:00:00.000Z`,
+  lastAt: `2026-11-${String(day).padStart(2, "0")}T00:00:00.000Z`,
+  messageId: `m${day}`,
 });
 
 describe("Waiting on you pages", () => {

@@ -87,7 +87,8 @@ export const policyFr: Policy = [
       {
         ul: [
           "**Serveur :** l’application se connecte depuis votre ordinateur directement au serveur IMAP de votre fournisseur, par une connexion chiffrée (TLS), et n’envoie le mot de passe qu’à ce serveur. Pour les fournisseurs qu’elle connaît, le nom du serveur vient d’une liste intégrée à l’application ; sinon, vous saisissez le serveur et le port. Aucun service de recherche n’est interrogé.",
-          "**Lecture :** votre boîte de réception. Pour afficher des expéditeurs, effectuer une action ou l’annuler, elle consulte aussi vos autres dossiers de courrier, comme les archives et la corbeille.",
+          "**Page du mot de passe d’application :** pour Yahoo Mail et iCloud Mail, un bouton peut ouvrir la page du fournisseur dans votre navigateur. Aucune information sur votre compte n’y est envoyée.",
+          "**Lecture :** votre boîte de réception et vos messages envoyés. Pour afficher des expéditeurs, effectuer une action ou l’annuler, elle consulte aussi vos autres dossiers de courrier, comme les archives et la corbeille.",
           "**Modifications :** uniquement ce que vous approuvez : déplacer des e-mails vers le dossier d’archives ou la corbeille, créer un dossier d’archives s’il n’y en a pas, et ajouter des libellés si le serveur le permet (sinon, aucun libellé n’est ajouté et aucun dossier n’est créé pour le remplacer). Comme avec Gmail, après que vous avez approuvé le désabonnement d’un expéditeur, elle peut archiver ses e-mails d’elle-même, et vous pouvez l’annuler. Elle ne supprime jamais rien définitivement, ne met jamais d’e-mail à la corbeille d’elle-même et n’envoie jamais d’e-mail depuis votre boîte.",
         ],
       },
@@ -97,7 +98,7 @@ export const policyFr: Policy = [
     ],
   },
   {
-    id: "outlook",
+    id: "outlook Un compte professionnel ou scolaire peut demander l’approbation de Pochimail par un administrateur.",
     title: "Outlook.com",
     blocks: [
       {
@@ -121,7 +122,7 @@ export const policyFr: Policy = [
       { p: "Pochimail conserve ce qu’elle a trouvé et ce qu’elle a fait, pas votre courrier :" },
       {
         ul: [
-          "**Conservé :** l’adresse de chaque compte que vous connectez, les identifiants de messages et de fils (ceux du fournisseur ou, en IMAP, une empreinte calculée à partir de chaque message), la catégorie et sa raison, les types et dates de signaux, les tailles, le fait que vous ayez suivi ou marqué un message (ou que Gmail ou votre serveur de messagerie l’ait marqué important), les libellés posés par Pochimail, une empreinte à clé de chaque expéditeur (pas l’adresse) et le fait que vous lui ayez répondu ou non, le domaine de chaque expéditeur (par exemple example.com) et le fait qu’il écrive ou non depuis une adresse de compte, le format, la taille et la nature des pièces jointes, le type d’un e-mail de compte quand c’en est un, le domaine de chaque entreprise que vous avez marquée (Garder, Changer d’adresse, Fermer le compte ou « Ce n’est pas moi ») avec cette marque, des rapports de synthèse (totaux, tailles, catégories), le journal de chaque action avec la manière de l’annuler, les positions de synchronisation, vos réglages et l’endroit où vous avez enregistré des documents.",
+          "**Conservé :** l’adresse de chaque compte que vous connectez, les identifiants de messages et de fils (ceux du fournisseur ou, en IMAP, une empreinte calculée à partir de chaque message), la catégorie et sa raison, les types et dates de signaux, les tailles, le fait que vous ayez suivi ou marqué un message (ou que Gmail ou votre serveur de messagerie l’ait marqué important), le fait qu’il soit encore dans la boîte de réception ou dans la corbeille, les libellés posés par Pochimail, une empreinte à clé de chaque expéditeur (pas l’adresse) et le fait que vous lui ayez répondu ou non, le domaine de chaque expéditeur (par exemple example.com) et le fait qu’il écrive ou non depuis une adresse de compte, le format, la taille et la nature des pièces jointes, le type d’un e-mail de compte quand c’en est un, le domaine de chaque entreprise que vous avez marquée (Garder, Changer d’adresse, Fermer le compte ou « Ce n’est pas moi ») avec cette marque, des rapports de synthèse (totaux, tailles, catégories), le journal de chaque action avec la manière de l’annuler, les positions de synchronisation, vos réglages et l’endroit où vous avez enregistré des documents.",
           "**Jamais conservé :** objets, extraits, texte des messages, noms et adresses en clair, noms de pièces jointes, liens de désabonnement.",
         ],
       },

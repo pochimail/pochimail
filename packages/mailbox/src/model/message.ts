@@ -27,6 +27,9 @@ export const incomingMessageSchema = z.object({
   hasOneClickUnsubscribe: z.boolean().optional(),
   opened: z.boolean(),
   flagged: z.boolean().optional(),
+  /** Where the provider holds it; absent when the provider was not asked. */
+  outOfInbox: z.boolean().optional(),
+  trashed: z.boolean().optional(),
   size: z.int().nonnegative().optional(),
   savedCount: z.int().nonnegative().optional(),
   savedSize: z.int().nonnegative().optional(),

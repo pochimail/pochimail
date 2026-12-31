@@ -89,6 +89,23 @@ export function mailboxRepositoryContract(make: () => { uow: MailboxUnitOfWork }
       const other = await uow.reads.messages.get("ws-b" as WorkspaceId, makeIncoming(1).id);
       expect(other.ok).toBe(false);
     });
+    it("reads the sender and account of many messages at once, leaving out unknown ids (guards a move credited to the wrong sender)", async () => {
+      const { uow } = make();
+      const many = Array.from({ length: 450 }, (_, i) => makeIncoming(i + 1));
+      await put(uow, many);
+      const ids = [...many.map((m) => m.id), "gone" as MessageId];
+      const found = unwrap(await uow.reads.messages.listSenderKeys(WS_A, ids));
+      expect(found.map((f) => f.id).sort()).toEqual(many.map((m) => m.id).sort());
+      const one = unwrap(await uow.reads.messages.get(WS_A, makeIncoming(7).id));
+      expect(found.find((f) => f.id === one.id)).toEqual({
+        id: one.id,
+        accountId: ACCOUNT_1,
+        senderHash: one.senderHash,
+      });
+      expect(unwrap(await uow.reads.messages.listSenderKeys("ws-b" as WorkspaceId, ids))).toEqual(
+        [],
+      );
+    });
     it("ofMessage tells whether the owner sent a message and gives the sender's stats, by what ingest stored (guards a lost sender once the address is dropped)", async () => {
       const { uow } = make();
       const owner = "owner@example.com";
@@ -188,6 +205,32 @@ export function mailboxRepositoryContract(make: () => { uow: MailboxUnitOfWork }
       expect(rest.items.map((m) => m.id)).toEqual(["msg-1"]);
       expect(rest.nextCursor).toBeNull();
     });
+    it("writes where mail is and names the stored mail no listing held (guards mail trashed or deleted elsewhere still offered)", async () => {
+      const { uow } = make();
+      await put(
+        uow,
+        [1, 2, 3, 4].map((n) => makeIncoming(n)),
+      );
+      const ids = [1, 2, 3, 4].map((n) => makeIncoming(n).id);
+      const [inbox, archived, trashed, gone] = ids as [MessageId, MessageId, MessageId, MessageId];
+      const unlisted = unwrap(
+        await uow.run((tx) =>
+          tx.repositories.messages.applyMailboxState(WS_A, ACCOUNT_1, {
+            inbox: [inbox],
+            kept: [inbox, archived],
+            trash: [trashed],
+          }),
+        ),
+      );
+      expect(unlisted).toEqual([gone]);
+      unwrap(await uow.run((tx) => tx.repositories.messages.markTrashed(WS_A, ACCOUNT_1, [gone])));
+      const read = async (id: MessageId) => unwrap(await uow.reads.messages.get(WS_A, id));
+      expect(await read(inbox)).toMatchObject({ outOfInbox: false, trashed: false });
+      expect(await read(archived)).toMatchObject({ outOfInbox: true, trashed: false });
+      expect((await read(trashed)).trashed).toBe(true);
+      expect((await read(gone)).trashed).toBe(true);
+    });
+
     it("a cursor is null until set, then returned per scope (guards restarting a backfill)", async () => {
       const { uow } = make();
       expect(await uow.reads.cursors.get(WS_A, ACCOUNT_1, "inbox")).toEqual(ok(null));

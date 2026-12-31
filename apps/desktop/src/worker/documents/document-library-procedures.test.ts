@@ -15,7 +15,6 @@ const deps: LibraryDeps = {
   workspaceId,
   files: { execute: async () => ok({ files: [], nextOffset: null }) },
   store: { get: async () => ok(null) },
-  duplicates: { execute: async () => ok([]) },
   index: { execute: async () => ok({ indexed: 0, more: false }) },
   otherTypes: {
     execute: async () =>

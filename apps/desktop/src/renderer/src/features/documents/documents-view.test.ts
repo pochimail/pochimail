@@ -154,6 +154,7 @@ describe("the months of the list", () => {
       id: receivedAt,
       accountId: "a1",
       domain: null,
+      kind: "invoice",
       receivedAt,
       saved: false,
       path: null,

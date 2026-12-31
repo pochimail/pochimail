@@ -6,7 +6,15 @@ import { fakeSenderHash } from "@pochimail/kernel/testing/fake-sender-hash";
 import type { Message } from "@pochimail/mailbox/model/message";
 import { byText, type Data } from "../in-memory-store-data.ts";
 import { handledTest } from "./handled.ts";
-import { decided, domainOf, groupKey, groupsOf, isActionable, isGuarded } from "./sender-groups.ts";
+import {
+  decided,
+  domainOf,
+  groupKey,
+  groupsOf,
+  isActionable,
+  isGuarded,
+  isOwn,
+} from "./sender-groups.ts";
 
 const WEEK = 7 * 86_400_000;
 
@@ -109,6 +117,7 @@ export function sectionReadsOver(data: () => Data): SectionReads {
               m.category !== undefined &&
               !q.exceptCategories.includes(m.category) &&
               !logged.has(m.id) &&
+              !isOwn(d, ws, m) &&
               isActionable(d, ws, m, q.protectingSignals),
           )
           .sort((a, b) => byText(b.receivedAt, a.receivedAt) || byText(a.id, b.id))
@@ -126,6 +135,7 @@ export function sectionReadsOver(data: () => Data): SectionReads {
           m.workspaceId === ws &&
           accountIds.includes(m.accountId) &&
           m.senderHash !== "" &&
+          !isOwn(d, ws, m) &&
           (q.only === undefined || m.senderHash === q.only);
         if (!wanted) continue;
         const sender = `${m.accountId} ${m.senderHash}`;

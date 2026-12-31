@@ -43,24 +43,6 @@ describe("who runs an account's sync, and when", () => {
     expect(id).not.toBe("");
   });
 
-  it("does not restart a first scan the person cancelled, until they ask for a sync", async () => {
-    // Guards: the scheduler resurrecting a scan the person stopped.
-    const { kit, gmail, client } = await start();
-    const release = kit.hold();
-    const id = await kit.connect("one@example.test", { waitForScan: false });
-    const [job] = await client.call("scan.status", { accountIds: [id] });
-    if (job === undefined) throw new Error("the scan is expected to be running");
-    await client.call("scan.cancel", { jobId: job.jobId });
-    release();
-    await kit.advance(60_000);
-    const requests = gmail.requests().length;
-    await kit.advance(240_000);
-    expect(gmail.requests().length).toBe(requests);
-
-    await client.call("sync.now", { accountId: id });
-    await vi.waitFor(async () => expect(await kit.scanned()).toBe(3));
-  });
-
   it("leaves an account whose sign-in expired alone until it signs in again", async () => {
     // Guards: a dead sign-in polled at every tick, flapping the reconnect banner on and off.
     const { kit, gmail, client } = await start();

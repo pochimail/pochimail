@@ -8,6 +8,7 @@ import type { EventOf, OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 import { silentLogger } from "#test-support/silent-logger.ts";
+import { queryKeys } from "./query/keys.ts";
 import { ScanStatusProvider, useScanStatus } from "./scan-status.tsx";
 import { WorkerClientProvider } from "./worker-context.tsx";
 
@@ -106,5 +107,22 @@ describe("scan status across two scans of one account", () => {
     await scan.emit("a2", { phase: "classifying", processed: 50, total: 200 });
     await scan.setJobs([{ accountId: "a2", jobId: "j2", status: "running", processed: 50 }]);
     await waitFor(() => expect(scan.text()).toBe("active 50% 150"));
+  });
+});
+
+describe("refreshing the overview during a scan", () => {
+  it("leaves the sender question alone until the account is done", async () => {
+    // Guards: the slow question worked out again every second for as long as a scan runs.
+    const scan = setup(["a1"]);
+    const stale = (key: readonly unknown[]) => scan.queryClient.getQueryState(key)?.isInvalidated;
+    scan.queryClient.setQueryData(queryKeys.overview(), {});
+    scan.queryClient.setQueryData(queryKeys.overviewAsk(), null);
+
+    await scan.emit("a1", { phase: "classifying", processed: 20, total: 400 });
+    await waitFor(() => expect(stale(queryKeys.overview())).toBe(true));
+    expect(stale(queryKeys.overviewAsk())).toBe(false);
+
+    await scan.emit("a1", { phase: "done", processed: 400, total: 400 });
+    await waitFor(() => expect(stale(queryKeys.overviewAsk())).toBe(true));
   });
 });

@@ -12,12 +12,13 @@ import { createConnectionDismissalRepository } from "./mailbox/connection-dismis
 import { createConnectionMarkRepository } from "./mailbox/connection-mark-repository.ts";
 import { createCursorRepository } from "./mailbox/cursor-repository.ts";
 import { createMessageRepository } from "./mailbox/message-repository.ts";
+import { senderKeysReader } from "./mailbox/sender-keys.ts";
 import { createSenderRepository } from "./mailbox/sender-repository.ts";
 import { createThreadRepository } from "./mailbox/thread-repository.ts";
 import { createTypeCounts } from "./mailbox/type-counts.ts";
 import { attentionOver } from "./read-models/attention-counts.ts";
 import { connectionsOver } from "./read-models/connections.ts";
-import { handledOver, leftSenderMailOver } from "./read-models/handled.ts";
+import { handledOver, leftSenderMailOver, ownMailOver } from "./read-models/handled.ts";
 import { mailboxFactsOver } from "./read-models/mailbox-facts.ts";
 import { monthlyCountsOver } from "./read-models/monthly-counts.ts";
 import { overviewFiguresOver } from "./read-models/overview-figures.ts";
@@ -68,6 +69,7 @@ export function createSqliteRepositories(
     get: lift(core.messages.get),
     query: lift(core.messages.query),
     latestSequence: lift(core.messages.latestSequence),
+    listSenderKeys: lift(senderKeysReader(db)),
     countByCategory: lift(core.messages.countByCategory),
     countByTopic: lift(core.messages.countByTopic),
     countByType: lift(core.messages.countByType),
@@ -140,6 +142,7 @@ export function createSqliteRepositories(
       senderGroups: senderGroupsOver(db),
       handled: handledOver(db),
       leftSenderMail: leftSenderMailOver(db),
+      ownMail: ownMailOver(db),
       attention: attentionOver(db),
       monthly: monthlyCountsOver(db),
       recent: recentCountsOver(db),
@@ -153,6 +156,8 @@ export function createSqliteRepositories(
       markAccountEvents: lift(core.messages.markAccountEvents),
       markFlagged: lift(core.messages.markFlagged),
       settleFlagged: lift(core.messages.settleFlagged),
+      markTrashed: lift(core.messages.markTrashed),
+      applyMailboxState: lift(core.messages.applyMailboxState),
       setCategory: lift(core.messages.setCategory),
       setTopics: lift(core.messages.setTopics),
     },

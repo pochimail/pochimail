@@ -1,10 +1,13 @@
 import type { MailProviderError } from "@pochimail/actions/ports/mail-commands";
 import { ProviderFailed } from "@pochimail/kernel/errors";
+import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { SubjectMatches, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { ImapConnection } from "@pochimail/net/egress/imap-connection";
-import { decodeCursor, encodeCursor, type ImapMark } from "./cursor.ts";
+import { decodeCursor, encodeCursor, type ImapFolderPosition, type ImapMark } from "./cursor.ts";
+import { readFolders } from "./folders.ts";
+import type { UidHints } from "./hints.ts";
 import { type Identity, SYNC_HEADERS, toIncoming } from "./mapping.ts";
 
 export interface ImapSyncOptions {
@@ -38,6 +41,7 @@ async function read(
   uids: number[],
   identity: Identity,
   options: ImapSyncOptions,
+  seen?: (id: MessageId, uid: number) => void,
 ): Promise<IncomingMessage[]> {
   if (uids.length === 0) return [];
   const fetched = await connection.fetchAll(
@@ -56,7 +60,9 @@ async function read(
   const messages: IncomingMessage[] = [];
   for (const raw of fetched.sort((a, b) => b.uid - a.uid)) {
     const message = toIncoming(raw, identity);
-    if (message) messages.push(message);
+    if (!message) continue;
+    messages.push(message);
+    seen?.(message.id, raw.uid);
   }
   if (messages.length < fetched.length) options.onSkipped?.(fetched.length - messages.length);
   return messages;
@@ -110,40 +116,76 @@ export async function readBelow(
   });
 }
 
-/** One page of the walk through INBOX, newest first. */
-export async function syncPage(
+interface FolderPage {
+  readonly messages: IncomingMessage[];
+  readonly position: ImapFolderPosition;
+  readonly hasMore: boolean;
+  readonly restarted: boolean;
+}
+
+/** One page of the walk through a folder, newest first. */
+async function folderPage(
   connection: ImapConnection,
-  cursor: SyncCursor | null,
+  path: string,
+  stored: ImapFolderPosition | undefined,
   identity: Identity,
   options: ImapSyncOptions,
-): Promise<Result<SyncBatch, MailProviderError>> {
-  const inbox = await connection.mailboxOpen("INBOX", { readOnly: true });
-  const uidValidity = String(inbox.uidValidity);
-  const stored = decodeCursor(cursor);
-  const restarted = stored !== null && stored.uidValidity !== uidValidity;
-  const position = restarted ? null : stored;
+  hints: UidHints,
+): Promise<Result<FolderPage, MailProviderError>> {
+  const folder = await connection.mailboxOpen(path, { readOnly: true });
+  const uidValidity = String(folder.uidValidity);
+  const restarted = stored !== undefined && stored.uidValidity !== uidValidity;
+  const position = restarted ? undefined : stored;
   const since = position?.since;
   const head = position?.walk?.head ?? {
-    uidNext: inbox.uidNext,
-    modseq: String(inbox.noModseq ? 0 : (inbox.highestModseq ?? 0)),
+    uidNext: folder.uidNext,
+    modseq: String(folder.noModseq ? 0 : (folder.highestModseq ?? 0)),
   };
 
-  const found = inbox.exists === 0 ? [] : await changedUids(connection, since, head);
+  const found = folder.exists === 0 ? [] : await changedUids(connection, since, head);
   if (!found) return err(new ProviderFailed("The mail server refused the search"));
   const below = position?.walk?.below ?? Number.POSITIVE_INFINITY;
   const left = found.filter((uid) => uid < below).sort((a, b) => a - b);
   const page = left.slice(-(options.pageSize ?? DEFAULT_PAGE_SIZE));
   const hasMore = page.length < left.length;
 
-  const messages = await read(connection, page, identity, options);
   return ok({
-    messages,
-    nextCursor: encodeCursor(
-      hasMore
-        ? { uidValidity, since, walk: { head, below: page[0] as number } }
-        : { uidValidity, since: head },
+    messages: await read(connection, page, identity, options, (id, uid) =>
+      hints.remember(path, id, uid),
     ),
+    position: hasMore
+      ? { uidValidity, since, walk: { head, below: page[0] as number } }
+      : { uidValidity, since: head },
     hasMore,
     restarted,
+  });
+}
+
+/** One page of INBOX; once it is read through, one page of the Sent folder comes with it. */
+export async function syncPage(
+  connection: ImapConnection,
+  cursor: SyncCursor | null,
+  identity: Identity,
+  options: ImapSyncOptions,
+  hints: UidHints,
+): Promise<Result<SyncBatch, MailProviderError>> {
+  const stored = decodeCursor(cursor) ?? undefined;
+  const inbox = await folderPage(connection, "INBOX", stored, identity, options, hints);
+  if (!inbox.ok) return inbox;
+  const path = inbox.value.hasMore ? undefined : (await readFolders(connection)).sent;
+  const sent =
+    path === undefined
+      ? undefined
+      : await folderPage(connection, path, stored?.sent, identity, options, hints);
+  if (sent && !sent.ok) return sent;
+
+  return ok({
+    messages: [...inbox.value.messages, ...(sent?.value.messages ?? [])],
+    nextCursor: encodeCursor({
+      ...inbox.value.position,
+      sent: sent?.value.position ?? stored?.sent,
+    }),
+    hasMore: inbox.value.hasMore || (sent?.value.hasMore ?? false),
+    restarted: inbox.value.restarted || (sent?.value.restarted ?? false),
   });
 }

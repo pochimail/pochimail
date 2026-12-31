@@ -19,7 +19,7 @@ import {
   type ProofSeed,
 } from "./testing/in-memory-connections.ts";
 import { DismissConnection } from "./use-cases/dismiss-connection.ts";
-import { ListConnections } from "./use-cases/list-connections.ts";
+import { CONNECTION_PAGE_SIZE, ListConnections } from "./use-cases/list-connections.ts";
 import { MarkConnection } from "./use-cases/mark-connection.ts";
 import { RestoreConnection } from "./use-cases/restore-connection.ts";
 import { RestoreConnectionMarks } from "./use-cases/restore-connection-marks.ts";
@@ -165,5 +165,73 @@ describe("the list of connections", () => {
     expect(await markOf()).toBe("close");
     unwrap(await new RestoreConnectionMarks({ uow }).execute(WS, "open.example", was));
     expect(await markOf()).toBe("keep");
+  });
+
+  // Guards: a company whose newsletters are never opened buried among the others, or a closed one raised.
+  it("lists the companies never read first", async () => {
+    const uow = world([
+      ...seeds("copper-kettle.example", "password-reset"),
+      ...seeds("open.example", "password-reset"),
+    ]);
+    const page = unwrap(
+      await new ListConnections({ uow }).execute(WS, [ACCOUNT], [], {
+        kind: "accounts",
+        closed: false,
+        unopened: new Set(["open.example"]),
+        offset: 0,
+        now: NOW,
+      }),
+    );
+    expect(page.connections.map((c) => [c.domain, c.shelf])[0]).toEqual(["open.example", "unread"]);
+  });
+
+  // Guards: "Show more" offered when the next page is empty, or missing when companies are left.
+  it("says whether another page follows", async () => {
+    const uow = world(
+      Array.from({ length: CONNECTION_PAGE_SIZE + 1 }, (_, index) =>
+        seeds(`company-${index}.example`, "password-reset"),
+      ).flat(),
+    );
+    const moreAt = async (offset: number) =>
+      unwrap(
+        await new ListConnections({ uow }).execute(WS, [ACCOUNT], [], {
+          kind: "accounts",
+          closed: false,
+          offset,
+          now: NOW,
+        }),
+      ).more;
+    expect(await moreAt(0)).toBe(true);
+    expect(await moreAt(CONNECTION_PAGE_SIZE)).toBe(false);
+  });
+
+  // Guards: a search that misses a name typed with spaces, or a filter whose count does not match what it lists.
+  it("narrows the list by mark and by a company's name", async () => {
+    const uow = world([
+      ...seeds("copper-kettle.example", "password-reset"),
+      ...seeds("open.example", "password-reset"),
+    ]);
+    unwrap(await new MarkConnection({ uow }).execute(WS, [ACCOUNT], "open.example", "close"));
+    const narrowed = async (over: { mark?: "change" | "close"; search?: string }) => {
+      const page = unwrap(
+        await new ListConnections({ uow }).execute(WS, [ACCOUNT], [], {
+          kind: "accounts",
+          closed: false,
+          offset: 0,
+          now: NOW,
+          ...over,
+        }),
+      );
+      expect(page.more).toBe(false);
+      return { marked: page.marked, domains: page.connections.map((c) => c.domain) };
+    };
+    const marked = { change: 0, close: 1 };
+    expect(await narrowed({ mark: "close" })).toEqual({ marked, domains: ["open.example"] });
+    expect(await narrowed({ search: "Copper Kettle" })).toEqual({
+      marked,
+      domains: ["copper-kettle.example"],
+    });
+    expect((await narrowed({ search: "nothing" })).domains).toEqual([]);
+    expect((await narrowed({ mark: "change" })).domains).toHaveLength(2);
   });
 });

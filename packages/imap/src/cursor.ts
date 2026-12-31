@@ -5,7 +5,7 @@ const SCOPE = "inbox";
 
 const markSchema = z.object({ uidNext: z.number(), modseq: z.string() });
 
-const positionSchema = z.object({
+const folderSchema = z.object({
   uidValidity: z.string(),
   /** Where the last finished walk started; absent until the first one ends. */
   since: markSchema.optional(),
@@ -13,7 +13,11 @@ const positionSchema = z.object({
   walk: z.object({ head: markSchema, below: z.number() }).optional(),
 });
 
+/** INBOX's position, and the Sent folder's once it has been read. */
+const positionSchema = folderSchema.extend({ sent: folderSchema.optional() });
+
 export type ImapMark = z.infer<typeof markSchema>;
+export type ImapFolderPosition = z.infer<typeof folderSchema>;
 export type ImapPosition = z.infer<typeof positionSchema>;
 
 export function encodeCursor(position: ImapPosition): SyncCursor {

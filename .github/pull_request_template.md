@@ -23,3 +23,4 @@ Closes #…
 - [ ] No new package, folder convention, pattern or abstraction, or it has an ADR.
 - [ ] No speculative code: every option, prop, parameter and branch is used by this ticket.
 - [ ] No over-building: reuses what exists; every new abstraction, shared helper or piece of state has two real uses.
+- [ ] A feature or section added, changed or removed: the website, README, docs and every screen that lists it are updated in the same release (website pages may merge at release time).

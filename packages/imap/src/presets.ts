@@ -49,6 +49,11 @@ export function resolvePreset(address: string): ImapPreset | null {
   return BY_DOMAIN.get(domain.toLowerCase()) ?? null;
 }
 
+/** The provider a typed or stored server belongs to. */
+export function providerAt(host: string): ImapProviderId | null {
+  return PROVIDERS.find(({ server }) => server.hostname === host.toLowerCase())?.id ?? null;
+}
+
 /** The server of a provider picked by name: the address's own when it is one of theirs. */
 export function presetFor(provider: ImapProviderId, address: string): ImapPreset | null {
   const own = resolvePreset(address);

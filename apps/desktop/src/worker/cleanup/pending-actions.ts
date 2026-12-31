@@ -11,7 +11,7 @@ import type { Logger } from "@pochimail/logger/logger";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import { senderKey } from "#shared/settings.ts";
-import { accountOfEntry } from "#worker/common/account-of-entry.ts";
+import { accountsOfEntries } from "#worker/common/account-of-entry.ts";
 import { errorName } from "#worker/common/error-name.ts";
 import type { ManageSettings } from "#worker/common/manage-settings.ts";
 
@@ -57,7 +57,7 @@ export async function replayPendingActions(
     isWithdrawn: (entry) => isStopped(adapters, entry),
     ids: { next: (prefix) => `${prefix}_${crypto.randomUUID()}` },
     providerFor: async (entry: ActionLog) => {
-      const account = await accountOfEntry(uow, workspaceId, entry);
+      const [account] = await accountsOfEntries(uow, workspaceId, [entry]);
       if (account === undefined) return err(new NotFound("Message"));
       try {
         return ok(adapters.providerFor(account));

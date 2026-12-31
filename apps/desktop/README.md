@@ -5,7 +5,7 @@ The shipped Electron app and its composition root (ADR 0002).
 
 ## Owns
 - `main/`, `preload/`, `worker/`, `model-host/`, `renderer/`: one folder per process (see ARCHITECTURE.md).
-- `shared/`: the IPC contract used by every process.
+- `shared/`: what more than one process uses, the IPC contract first.
 - `build/`, `resources/`, `packaging/`: icons (per platform), tray assets, electron-builder config.
 - Polling follows the window state and power state main sends.
 - `e2e/`: Playwright smoke, picture, accessibility tests on the fixture worker (ADR 0017).

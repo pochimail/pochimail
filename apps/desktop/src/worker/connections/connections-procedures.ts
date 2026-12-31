@@ -1,10 +1,8 @@
 import type { ListAccounts } from "@pochimail/accounts/use-cases/list-accounts";
-import { PROTECTING_SIGNALS } from "@pochimail/cleanup/policies/labels";
-import { neverOpened } from "@pochimail/cleanup/policies/sender-confidence";
 import type { SenderReads } from "@pochimail/cleanup/ports/mailbox-facts";
 import type { AttachmentCatalog } from "@pochimail/documents/ports/attachment-catalog";
 import type { Clock } from "@pochimail/kernel/clock";
-import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
+import type { WorkspaceId } from "@pochimail/kernel/ids";
 import type { ConnectionUnitOfWork } from "@pochimail/mailbox/ports/connection-unit-of-work";
 import { DismissConnection } from "@pochimail/mailbox/use-cases/dismiss-connection";
 import { GetConnectionHistory } from "@pochimail/mailbox/use-cases/get-connection-history";
@@ -12,16 +10,16 @@ import { ListConnections } from "@pochimail/mailbox/use-cases/list-connections";
 import { MarkConnection } from "@pochimail/mailbox/use-cases/mark-connection";
 import { RestoreConnection } from "@pochimail/mailbox/use-cases/restore-connection";
 import { RestoreConnectionMarks } from "@pochimail/mailbox/use-cases/restore-connection-marks";
+import { CONNECTION_COUNTS_MAX } from "#shared/ipc/connections-contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
-
-const SENDERS_MAX = 500;
+import { createCompanyCounts } from "./company-counts.ts";
 
 export function createConnectionsProcedures(deps: {
   readonly workspaceId: WorkspaceId;
   readonly uow: ConnectionUnitOfWork & { readonly reads: { readonly mailboxFacts: SenderReads } };
   readonly clock: Clock;
   readonly listAccounts: ListAccounts;
-  readonly catalog: Pick<AttachmentCatalog, "kinds"> | undefined;
+  readonly catalog: Pick<AttachmentCatalog, "kinds" | "countsByDomain"> | undefined;
 }): Handlers["procedures"] {
   const list = new ListConnections({ uow: deps.uow });
   const history = new GetConnectionHistory({ uow: deps.uow });
@@ -37,39 +35,23 @@ export function createConnectionsProcedures(deps: {
       listed.value.map(({ address }) => address),
     ] as const;
   };
-  const documentsFrom = async (accountIds: readonly AccountId[], domain: string) => {
-    const kinds = await deps.catalog?.kinds(deps.workspaceId, accountIds, domain);
-    if (kinds === undefined) return 0;
-    if (!kinds.ok) throw kinds.error;
-    return kinds.value.reduce((total, kind) => total + kind.count, 0);
-  };
-  const unopenedFrom = async (accountIds: readonly AccountId[], domain: string) => {
-    let emails = 0;
-    for (const accountId of accountIds) {
-      const senders = await deps.uow.reads.mailboxFacts.senderGroups(deps.workspaceId, accountId, {
-        category: "newsletter",
-        domain,
-        protectingSignals: PROTECTING_SIGNALS,
-        sort: "volume",
-        limit: SENDERS_MAX,
-        offset: 0,
-      });
-      if (!senders.ok) throw senders.error;
-      // A list cut short could hide a sender that was opened.
-      if (senders.value.length < SENDERS_MAX) emails += neverOpened(senders.value);
-    }
-    return emails;
-  };
+  const { unopenedBy, documentsBy, documentsFrom } = createCompanyCounts(deps);
   return {
-    "connections.list": async ({ accountId, ...q }) => {
-      const page = await list.execute(deps.workspaceId, ...(await scope(accountId)), {
+    "connections.list": async ({ accountId, mark: only, search, unopened, ...q }) => {
+      const [accountIds, ownAddresses] = await scope(accountId);
+      const page = await list.execute(deps.workspaceId, accountIds, ownAddresses, {
         ...q,
+        ...(only === undefined ? {} : { mark: only }),
+        ...(search === undefined ? {} : { search }),
+        unopened: new Set(unopened),
         now: deps.clock.now(),
       });
       if (!page.ok) throw page.error;
       return {
         counts: page.value.counts,
         closed: page.value.closed,
+        marked: page.value.marked,
+        more: page.value.more,
         connections: page.value.connections.map(({ domain, closed, shelf, mark, proof }) => ({
           domain,
           closed,
@@ -98,6 +80,19 @@ export function createConnectionsProcedures(deps: {
       if (!restored.ok) throw restored.error;
       return {};
     },
+    "connections.counts": async ({ accountId }) => {
+      const [accountIds] = await scope(accountId);
+      const newsletters = await unopenedBy(accountIds);
+      const documents = await documentsBy(accountIds);
+      const domains = new Set([...newsletters.keys(), ...documents.keys()]);
+      return {
+        companies: [...domains].slice(0, CONNECTION_COUNTS_MAX).map((domain) => ({
+          domain,
+          newsletters: newsletters.get(domain) ?? 0,
+          documents: documents.get(domain) ?? 0,
+        })),
+      };
+    },
     "connections.history": async ({ accountId, domain }) => {
       const [accountIds] = await scope(accountId);
       const found = await history.execute(deps.workspaceId, accountIds, domain);
@@ -106,7 +101,7 @@ export function createConnectionsProcedures(deps: {
         summary: {
           ...found.value.mail,
           documents: await documentsFrom(accountIds, domain),
-          unopenedNewsletters: await unopenedFrom(accountIds, domain),
+          unopenedNewsletters: (await unopenedBy(accountIds, domain)).get(domain) ?? 0,
         },
         proofs: found.value.proofs.map(({ kind, accountId, messageId, receivedAt }) => ({
           kind,

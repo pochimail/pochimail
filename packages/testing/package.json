@@ -15,6 +15,7 @@
     "./fake-gmail-http": "./src/fake-gmail-http.ts",
     "./fake-model-http": "./src/fake-model-http.ts",
     "./fake-gmail-server": "./src/fake-gmail-server.ts",
+    "./gmail/gmail-harness": "./src/gmail/gmail-harness.ts",
     "./fake-graph-server": "./src/graph/fake-graph-server.ts",
     "./fake-imap-server": "./src/imap/fake-imap-server.ts",
     "./fake-mail-provider": "./src/fake-mail-provider.ts",

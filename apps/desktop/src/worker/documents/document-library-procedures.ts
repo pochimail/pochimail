@@ -7,10 +7,6 @@ import type {
   DocumentFile,
   ListDocumentFiles,
 } from "@pochimail/documents/use-cases/list-document-files";
-import {
-  DUPLICATE_PAGE_SIZE,
-  type ListDuplicates,
-} from "@pochimail/documents/use-cases/list-duplicates";
 import type { ListOtherTypes } from "@pochimail/documents/use-cases/list-other-types";
 import type { ShowHiddenPictures } from "@pochimail/documents/use-cases/show-hidden-pictures";
 import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
@@ -20,7 +16,6 @@ import { accountIdsOf } from "./account-ids.ts";
 type Procedures = Pick<
   Handlers["procedures"],
   | "documents.files"
-  | "documents.duplicates"
   | "documents.index"
   | "documents.otherTypes"
   | "documents.hideSmallPictures"
@@ -31,7 +26,6 @@ export interface LibraryDeps {
   readonly workspaceId: WorkspaceId;
   readonly files: Pick<ListDocumentFiles, "execute">;
   readonly store: Pick<SavedDocumentStore, "get">;
-  readonly duplicates: Pick<ListDuplicates, "execute">;
   readonly index: Pick<IndexAttachments, "execute">;
   readonly otherTypes: Pick<ListOtherTypes, "execute">;
   readonly hide: Pick<HideSmallPictures, "execute">;
@@ -54,7 +48,9 @@ export function createDocumentLibraryProcedures(deps: LibraryDeps): Procedures {
       const page = await deps.files.execute(workspaceId, {
         accountIds: accountIdsOf(input.accountIds),
         offset: input.offset ?? 0,
+        ...(input.limit === undefined ? {} : { limit: input.limit }),
         ...(input.kind === undefined ? {} : { kind: input.kind }),
+        ...(input.domain === undefined ? {} : { domain: input.domain }),
       });
       if (!page.ok) throw page.error;
       return {
@@ -63,14 +59,6 @@ export function createDocumentLibraryProcedures(deps: LibraryDeps): Procedures {
           page.value.files.map(async (file) => ({ ...file, path: await savedPathOf(file) })),
         ),
       };
-    },
-    "documents.duplicates": async ({ accountIds, offset }) => {
-      const found = await deps.duplicates.execute(workspaceId, accountIdsOf(accountIds), {
-        offset: offset ?? 0,
-        limit: DUPLICATE_PAGE_SIZE,
-      });
-      if (!found.ok) throw found.error;
-      return { duplicates: [...found.value] };
     },
     "documents.otherTypes": async ({ accountIds }) => {
       const found = await deps.otherTypes.execute(workspaceId, accountIdsOf(accountIds));

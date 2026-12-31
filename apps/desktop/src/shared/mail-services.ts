@@ -8,6 +8,8 @@ interface MailService {
   readonly label?: MessageKey;
   /** What a refused password says. */
   readonly refused: MessageKey;
+  /** The provider's page where an app password is created; the only one the app opens for it. */
+  readonly passwordPage?: string;
 }
 
 /** The IMAP providers the app knows by name; an account of any other reads as plain email. */
@@ -17,6 +19,11 @@ export const MAIL_SERVICES: Record<"icloud" | "yahoo", MailService> &
     name: "iCloud Mail",
     label: "connect.imap.appPassword.icloud",
     refused: "connect.imap.wrongPassword.icloud",
+    passwordPage: "https://account.apple.com/",
   },
-  yahoo: { name: "Yahoo Mail", refused: "connect.imap.wrongPassword.app" },
+  yahoo: {
+    name: "Yahoo Mail",
+    refused: "connect.imap.wrongPassword.app",
+    passwordPage: "https://login.yahoo.com/account/security",
+  },
 };

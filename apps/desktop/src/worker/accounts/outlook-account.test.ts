@@ -1,5 +1,5 @@
 // Guards: an Outlook account that cannot sign in, be read, cleaned up or undone in the app, or a build without a
-// Microsoft client id that offers Outlook anyway.
+// Microsoft client id that offers Outlook anyway; or an admin refusal that reads as the person cancelling.
 
 import { createFakeGraphServer } from "@pochimail/testing/fake-graph-server";
 import { afterEach, describe, expect, it } from "vitest";
@@ -65,6 +65,32 @@ describe("Outlook in the app", () => {
       await eventually(() => expect(outlook.folderOf("m1")).toBe("inbox"));
     }
   });
+
+  it("opens an email with the link Microsoft gives for it, and nothing for one that is gone", async () => {
+    const harness = await startRuntimeHarness({ outlook: mailbox() });
+    harness.oauth.signInAs("owner@example.com");
+    const connected = await harness.client.call("accounts.connect", { provider: "microsoft" });
+    if (connected.status !== "connected") throw new Error(`connect answered ${connected.status}`);
+    const { accountId } = connected;
+    const open = (messageId: string) =>
+      harness.client.call("accounts.openEmail", { accountId, messageId });
+    expect(await open("m2")).toEqual({ opened: true });
+    expect(await open("gone")).toEqual({ opened: false });
+    expect(harness.opened).toEqual(["https://outlook.live.com/owa/?ItemID=m2"]);
+    await harness.idle();
+  });
+
+  it.each(["90094", "900941", "900981"])(
+    "says an administrator must approve on AADSTS%s",
+    async (code) => {
+      const { client, oauth } = await startRuntimeHarness({ outlook: mailbox() });
+      oauth.denyNextConsent(`AADSTS${code}: made-up text.`);
+      expect(await client.call("accounts.connect", { provider: "microsoft" })).toEqual({
+        status: "failed",
+        reason: "admin-approval",
+      });
+    },
+  );
 
   it("offers no Outlook without a Microsoft client id", async () => {
     const { client } = await startRuntimeHarness();

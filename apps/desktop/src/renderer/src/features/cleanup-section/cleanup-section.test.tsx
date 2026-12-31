@@ -960,7 +960,8 @@ describe("a cleanup section", () => {
     await confirmUnsubscribe(user);
     expect(await screen.findByText(/Done: 2 emails moved, 2 senders unsubscribed/u)).toBeTruthy();
     expect(applied.map((each) => [each.kind, each.messageIds.length])).toEqual([
-      ["unsubscribe", 2],
+      ["unsubscribe", 1],
+      ["unsubscribe", 1],
       ["archive", 2],
     ]);
   });
@@ -990,7 +991,8 @@ describe("a cleanup section", () => {
 
     await confirmUnsubscribe(user);
     expect(await screen.findByText(/Done: 2 emails moved, 2 senders unsubscribed/u)).toBeTruthy();
-    expect(applied.filter((each) => each.kind === "unsubscribe")).toHaveLength(1);
+    // Once for each of the two senders.
+    expect(applied.filter((each) => each.kind === "unsubscribe")).toHaveLength(2);
   });
 
   // Guards: a run that picks again the senders the person took out, so the next click acts on them.
@@ -1453,6 +1455,43 @@ describe("a cleanup section", () => {
     await user.click(await screen.findByRole("button", { name: "Undo" }));
     expect(await screen.findByText(/^I couldn’t undo all of it/u)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+  });
+
+  // Guards: a failed unsubscribe reported as a count, leaving no way to know which list still writes.
+  it("names the sender it could not unsubscribe", async () => {
+    const user = userEvent.setup();
+    let asked = 0;
+    setup("/type/newsletter", {
+      "cleanup.apply": ({ kind, messageIds = [] }) => {
+        const failed = kind === "unsubscribe" && asked++ === 0 ? messageIds.length : 0;
+        return {
+          batchId: "b1",
+          applied: messageIds.length - failed,
+          queued: 0,
+          refused: 0,
+          failed,
+        };
+      },
+    });
+    await confirmUnsubscribe(user);
+    expect(await screen.findByText(/Not unsubscribed from: Sender sure1\./u)).toBeTruthy();
+  });
+
+  // Guards: a run cut short by an error, leaving the senders it never reached unmentioned.
+  it("ends as failed and names the sender it never reached", async () => {
+    const user = userEvent.setup();
+    let asked = 0;
+    setup("/type/newsletter", {
+      "cleanup.apply": ({ kind, messageIds = [] }) => {
+        if (kind === "unsubscribe" && asked++ === 1) throw new Error("worker gone");
+        return { batchId: "b1", applied: messageIds.length, queued: 0, refused: 0, failed: 0 };
+      },
+    });
+    await confirmUnsubscribe(user);
+    expect(await screen.findByText("I couldn’t do that. Nothing was lost.")).toBeTruthy();
+    expect(
+      await screen.findByText(/1 sender unsubscribed\. Not unsubscribed from: Sender sure2\./u),
+    ).toBeTruthy();
   });
 
   // Guards: a panel closed mid-move, taking the progress, the result and its Undo with it.

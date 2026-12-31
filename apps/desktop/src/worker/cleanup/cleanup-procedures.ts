@@ -8,7 +8,6 @@ import { emailTypeSchema } from "@pochimail/classification/model/email-type";
 import type { MoveToType } from "@pochimail/classification/use-cases/move-to-type";
 import type { RecordCorrection } from "@pochimail/classification/use-cases/record-correction";
 import { KeepSender } from "@pochimail/cleanup/use-cases/keep-sender";
-import type { ProposeSuggestions } from "@pochimail/cleanup/use-cases/propose-suggestions";
 import { UnkeepSender } from "@pochimail/cleanup/use-cases/unkeep-sender";
 import type { Clock } from "@pochimail/kernel/clock";
 import type { IdGenerator } from "@pochimail/kernel/id-generator";
@@ -17,9 +16,10 @@ import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
-import { accountOfEntry } from "#worker/common/account-of-entry.ts";
+import { accountsOfEntries } from "#worker/common/account-of-entry.ts";
 import { senderId, sendersOf } from "#worker/common/action-senders.ts";
 import { createApplyProcedure } from "#worker/common/apply-procedure.ts";
+import { unwrapOrThrow } from "#worker/common/unwrap-or-throw.ts";
 import { createRetypeProcedure as retype } from "./retype-procedure.ts";
 
 export interface CleanupProcedureDeps {
@@ -27,7 +27,6 @@ export interface CleanupProcedureDeps {
   readonly clock: Clock;
   readonly ids: IdGenerator;
   readonly uow: WorkflowUnitOfWork;
-  readonly propose: ProposeSuggestions;
   readonly learn?: RecordCorrection;
   readonly move?: MoveToType;
   readonly providerFor: (account: Account) => MailProvider;
@@ -52,11 +51,6 @@ const COUNT_KEY: Record<UndoOutcome["status"], CountKey> = {
 const countUndo = (counts: Undo, entry: ActionLog, status: UndoOutcome["status"]): void => {
   if (status === "not-applied" && entry.command.kind === "unsubscribe") return;
   counts[COUNT_KEY[status]] += 1;
-};
-
-const unwrapOrThrow = <T>(result: { ok: true; value: T } | { ok: false; error: Error }): T => {
-  if (!result.ok) throw result.error;
-  return result.value;
 };
 
 const touches = (entry: ActionLog, only: ReadonlySet<MessageId> | undefined): boolean =>
@@ -127,7 +121,7 @@ export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures 
     const firstOfAction = new Map(logs.map((entry) => [entry.actionId, entry] as const));
     for (const entry of [...firstOfAction.values()].reverse()) {
       if (!logs.some((row) => row.actionId === entry.actionId && touches(row, only))) continue;
-      const account = await accountOfEntry(uow, workspaceId, entry);
+      const [account] = await accountsOfEntries(uow, workspaceId, [entry]);
       if (scope !== undefined && !scope.includes(account?.id ?? "")) continue;
       reached.add(entry.actionId);
       for (const status of await undoOne(entry.actionId, account, only))
@@ -155,40 +149,6 @@ export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures 
   };
   let lastUndo: Promise<unknown> = Promise.resolve();
   return {
-    "cleanup.suggestions": async ({ accountIds }) => {
-      const out: OutputOf<"cleanup.suggestions"> = [];
-      let cursor: string | undefined;
-      do {
-        const page = unwrapOrThrow(
-          await uow.reads.suggestions.listPending(workspaceId, {
-            limit: 200,
-            ...(cursor === undefined ? {} : { cursor }),
-          }),
-        );
-        for (const s of page.items) {
-          if (accountIds !== undefined && !accountIds.includes(s.accountId)) continue;
-          out.push({
-            id: s.id,
-            accountId: s.accountId,
-            kind: s.recommendation.kind,
-            messageCount: s.recommendation.messageIds.length,
-            confidence: s.confidence,
-            reasons: s.reasons,
-          });
-        }
-        cursor = page.nextCursor ?? undefined;
-      } while (cursor !== undefined);
-      return out;
-    },
-    "cleanup.propose": async ({ accountId }) => {
-      const created = unwrapOrThrow(
-        await deps.propose.execute(
-          { workspaceId, accountId: unwrapOrThrow(AccountId(accountId)) },
-          new AbortController().signal,
-        ),
-      );
-      return { created: created.length };
-    },
     "cleanup.apply": async (input) => {
       try {
         return await apply(input);

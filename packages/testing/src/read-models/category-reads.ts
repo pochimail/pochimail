@@ -5,6 +5,7 @@ import { byText, type Data, key } from "../in-memory-store-data.ts";
 import type { ReadRepositories } from "../uow-types.ts";
 import { handledTest } from "./handled.ts";
 import { countMessages } from "./in-memory-reads.ts";
+import { isOwnCleanable } from "./sender-groups.ts";
 
 type Guarded = <T>(
   read: () => Result<T, StorageError | NotFound>,
@@ -15,8 +16,17 @@ export const categoryReads = (
   guarded: Guarded,
 ): Pick<
   ReadRepositories["messages"],
-  "countByCategory" | "countByTopic" | "countByType" | "listUnclassified"
+  "countByCategory" | "countByTopic" | "countByType" | "listUnclassified" | "listSenderKeys"
 > => ({
+  listSenderKeys: (ws, ids) =>
+    guarded(() =>
+      ok(
+        ids.flatMap((id) => {
+          const m = data().messages.get(key(ws, id));
+          return m ? [{ id, accountId: m.accountId, senderHash: m.senderHash }] : [];
+        }),
+      ),
+    ) as never,
   countByCategory: (ws, accountIds) =>
     guarded(() =>
       ok(countMessages(data(), ws, accountIds, (m) => [m.category], EMAIL_TYPES)),
@@ -30,7 +40,8 @@ export const categoryReads = (
         if (m.workspaceId !== ws || !accountIds.includes(m.accountId)) continue;
         if (m.receivedAt < receivedSince) continue;
         if (!data().derived.has(key(ws, m.id))) unclassified += 1;
-        else if (!handled(m)) classified[m.category] = (classified[m.category] ?? 0) + 1;
+        else if (!handled(m) && !isOwnCleanable(data(), ws, m))
+          classified[m.category] = (classified[m.category] ?? 0) + 1;
       }
       return ok({ classified, unclassified });
     }) as never,

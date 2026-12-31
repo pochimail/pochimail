@@ -145,6 +145,7 @@ const world = async () => {
   const handlers = new Map<DomainEventType, () => void>();
   const timer = createFakeTimer();
   const scanning = new Set<AccountId>();
+  const scan = { ended: Promise.resolve() };
   const wire = (ready = Promise.resolve()) =>
     wireAcceptedSenders({
       workspaceId,
@@ -160,7 +161,7 @@ const world = async () => {
         },
       },
       settings,
-      scans: { busy: (id) => scanning.has(id) },
+      scans: { busy: (id) => scanning.has(id), idle: () => scan.ended },
       signals: { refresh },
       flush: async () => {},
       ready,
@@ -195,6 +196,7 @@ const world = async () => {
       handlers,
       timer,
       scanning,
+      scan,
       clock,
     },
   };
@@ -416,6 +418,43 @@ describe("archiving for accepted senders", () => {
     expect(w.refresh).toHaveBeenCalledTimes(before + 2 * perRun);
     await runner.stop();
     expect(w.handlers.size).toBe(0);
+  });
+
+  it("waits for the scan that reported completion to end, then runs one pass", async () => {
+    // Guards: the pass after a scan finding its account still busy and archiving nothing, or running once per report.
+    const w = await world();
+    const account = w.accounts[0] as AccountId;
+    await w.accepted();
+    await w.receive();
+    w.later(2);
+    w.scanning.add(account);
+    const runner = w.wire();
+    await runner.idle();
+    let end = () => {};
+    const reportWhileScanning = () => {
+      w.scanning.add(account);
+      w.scan.ended = new Promise((resolve) => {
+        end = resolve;
+      });
+      w.handlers.get("ScanCompleted")?.();
+    };
+    reportWhileScanning();
+    w.handlers.get("ScanCompleted")?.();
+    end();
+    await runner.idle();
+    // Another scan started while waiting: its own report brings the next pass.
+    expect(w.refresh).not.toHaveBeenCalled();
+    reportWhileScanning();
+    w.handlers.get("ScanCompleted")?.();
+    // Long enough for a pass that did not wait to read the account as busy.
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(w.refresh).not.toHaveBeenCalled();
+    w.scanning.clear();
+    end();
+    await runner.idle();
+    expect(w.refresh).toHaveBeenCalledTimes(1);
+    expect(w.sent).toHaveLength(1);
+    await runner.stop();
   });
 
   it("can run again after the start it waits for failed", async () => {

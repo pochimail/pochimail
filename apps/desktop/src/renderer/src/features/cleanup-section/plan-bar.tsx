@@ -4,8 +4,8 @@ import { useToastLift } from "@pochimail/ui/components/sonner";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useState } from "react";
 import { PANEL_FOOT } from "#renderer/lib/panel-parts.tsx";
+import { UnsubscribeConfirm } from "#renderer/lib/unsubscribe-confirm.tsx";
 import { actOf, type PlanAct } from "./plan-act.ts";
-import { InlineConfirm } from "./protected-confirm.tsx";
 import type { PlanSummary } from "./section-plan.ts";
 
 const emailsOf = (summary: PlanSummary) => summary.archive.emails + summary.trash.emails;
@@ -48,8 +48,6 @@ function UndoLine() {
 }
 
 // Module level, so it takes focus once, when the question appears.
-const takeFocus = (button: HTMLButtonElement | null) => button?.focus();
-
 export function PlanFailed({ onRetry }: { readonly onRetry: () => void }) {
   const t = useT();
   const lift = useToastLift();
@@ -103,26 +101,18 @@ export function PlanBar({
         </>
       )}
       {!busy && confirming && final && (
-        <InlineConfirm className="justify-end">
-          <p className="m-0 w-full text-body">
-            <strong className="block font-semibold">{actTitle(act, t)}</strong>
-            {t("section.confirm.unsubscribe", { count: summary.unsubscribe.senders })}
-            {total > 0 && <span className="block">{t("section.confirm.moved")}</span>}
-          </p>
-          <Button ref={takeFocus} variant="secondary" onClick={() => setConfirming(false)}>
-            {t("review.confirm.cancel")}
-          </Button>
-          <Button
-            variant="destructive"
-            disabled={!ready}
-            onClick={() => {
-              setConfirming(false);
-              onConfirm();
-            }}
-          >
-            {actText(act, t)}
-          </Button>
-        </InlineConfirm>
+        <UnsubscribeConfirm
+          title={actTitle(act, t)}
+          action={actText(act, t)}
+          senders={summary.unsubscribe.senders}
+          moving={total > 0}
+          ready={ready}
+          onCancel={() => setConfirming(false)}
+          onConfirm={() => {
+            setConfirming(false);
+            onConfirm();
+          }}
+        />
       )}
       {!busy && !(confirming && final) && (
         <>

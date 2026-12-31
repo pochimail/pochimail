@@ -88,6 +88,8 @@ const setup = (path: string, arrivals: OutputOf<"mailbox.arrivals">) => {
       "connections.list": () => ({
         counts: { accounts: 0, subscriptions: 0, orders: 0 },
         closed: 0,
+        more: false,
+        marked: { change: 0, close: 0 },
         connections: [],
         next: null,
       }),

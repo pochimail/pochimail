@@ -225,7 +225,7 @@ export function SenderQuestion({
           onClick={canUnsubscribe ? () => setConfirming(question.senderHash) : state.press}
         >
           {canUnsubscribe
-            ? `${t("overview.ask.unsubscribe.action", { count })}…`
+            ? `${t("section.act.unsubscribe", { count })}…`
             : t("overview.ask.archive.action", { count })}
         </Button>
         <Button variant="ghost" disabled={busy} onClick={state.keep}>

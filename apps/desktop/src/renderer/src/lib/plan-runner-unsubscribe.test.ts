@@ -1,8 +1,7 @@
 // Guards: an unsubscribe that did not happen being reported as done, or counted as emails left.
 import { describe, expect, it, vi } from "vitest";
 import type { RpcClient } from "#shared/ipc/client.ts";
-import { planRunner } from "./plan-runner.ts";
-import type { SectionRow } from "./section-plan.ts";
+import { planRunner, type SectionRow } from "./plan-runner.ts";
 
 const row = {
   accountId: "a1",
@@ -21,6 +20,6 @@ describe("planRunner unsubscribe", () => {
     });
     const runner = planRunner({ call } as unknown as RpcClient, "newsletter", () => {});
     await runner.single(row, "unsubscribe");
-    expect(runner.tally).toMatchObject({ unsubscribed: 0, notUnsubscribed: 1, left: 0 });
+    expect(runner.tally).toMatchObject({ unsubscribed: 0, notUnsubscribed: [row], left: 0 });
   });
 });

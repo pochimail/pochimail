@@ -1,13 +1,11 @@
 import { type CleanupType, type Decision, SECTION_DECISION } from "#renderer/lib/cleanup-types.ts";
+import { rowKey, type SectionRow } from "#renderer/lib/plan-runner.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 
-export type SectionRow = OutputOf<"review.senders">["items"][number];
 export type SectionTotals = OutputOf<"review.section">;
 
-export type { CleanupType, Decision };
-
-export const rowKey = (row: Pick<SectionRow, "accountId" | "senderKey">): string =>
-  `${row.accountId}|${row.senderKey}`;
+export type { CleanupType, Decision, SectionRow };
+export { rowKey };
 
 export interface SectionPlan {
   readonly sure: boolean;

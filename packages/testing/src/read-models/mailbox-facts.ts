@@ -2,6 +2,7 @@ import type { DerivedReader } from "@pochimail/classification/ports/derived-repo
 import { EvaluateSignals } from "@pochimail/classification/use-cases/evaluate-signals";
 import type { MailboxFacts, SenderReads } from "@pochimail/cleanup/ports/mailbox-facts";
 import { ok } from "@pochimail/kernel/result";
+import { fakeSenderHash } from "@pochimail/kernel/testing/fake-sender-hash";
 import { type SignalFactsReads, signalFactsOver } from "./signal-facts.ts";
 
 type Reads = SignalFactsReads & {
@@ -26,10 +27,13 @@ export function mailboxFactsOver(reads: Reads): MailboxFacts {
     async query(ws, q) {
       const page = await reads.messages.query(ws, q);
       if (!page.ok) return page;
+      const account = await reads.accounts.get(ws, q.accountId);
+      const owner = account.ok ? fakeSenderHash(q.accountId, account.value.address) : undefined;
       return ok({
         items: page.value.items.map((m) => ({
           id: m.id,
           senderHash: m.senderHash,
+          own: m.senderHash === owner,
           category: m.category,
           receivedAt: m.receivedAt,
           opened: m.opened,

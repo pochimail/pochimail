@@ -8,6 +8,8 @@ import type { SectionReads } from "./section-reads.ts";
 export interface MessageFact {
   readonly id: MessageId;
   readonly senderHash: string;
+  /** Written by the account's owner. */
+  readonly own?: boolean;
   readonly category: string;
   readonly receivedAt: string;
   readonly opened: boolean;
@@ -113,20 +115,12 @@ export interface RecentCounts {
   readonly unsubscribed: number;
 }
 
-export interface TypeSummary {
-  readonly category: string;
-  readonly senders: number;
-  readonly emails: number;
-  readonly canUnsubscribe: number;
-}
-
 export type SenderReads = Pick<
   MailboxFacts,
   | keyof SectionReads
   | "senderGroups"
   | "emailsMatching"
   | "messageIdsOfSenders"
-  | "typeSummary"
   | "unindexedSenders"
 >;
 
@@ -187,10 +181,6 @@ export interface MailboxFacts extends SectionReads {
     ws: WorkspaceId,
     ids: readonly MessageId[],
   ): AsyncResult<readonly MessageId[], StorageError>;
-  typeSummary(
-    ws: WorkspaceId,
-    accountId: AccountId,
-  ): AsyncResult<readonly TypeSummary[], StorageError>;
   unindexedSenders(
     ws: WorkspaceId,
     accountId: AccountId,

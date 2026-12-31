@@ -2,7 +2,7 @@
 
 ## Why this package exists
 Adapter package.
-Local models behind the classification ports: types, signals, topics (ADR 0006, 0016).
+Local models behind the classification ports: types and signals (ADR 0006, 0016).
 
 ## Owns
 - Model manifest, resumable SHA-256-verified downloads (`ModelStore`), hardware tiers T0/T1/T2, inference per tier, output validation, `bench/` (dev only).
