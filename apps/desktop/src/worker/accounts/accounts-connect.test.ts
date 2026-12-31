@@ -95,6 +95,7 @@ const setup = async (options: {
     configs: { google: { ...config, revokeUrl: server.revokeUrl } },
   });
   const procedures = createAccountProcedures({
+    openBrowser: async () => undefined,
     startScan: async (accountId) => {
       options.scans?.push(accountId);
       if (options.failScan) throw new Error("scan.start failed");

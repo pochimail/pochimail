@@ -26,3 +26,6 @@ Outlook and IMAP move from v1.1 to v1.2, with the download page ([#442](https://
 
 ## Amendment 2026-12-30
 IMAP (Yahoo Mail, iCloud Mail and others) ships in 1.1.0. This amends [0004](0004-incremental-sync-and-imap.md), [0007](0007-oauth-credentials-scopes.md) and [0008](0008-notifications-and-privacy.md): the person's IMAP server joins the allow-list, its password, server and port are kept like a token (never in the database, which holds the account's address), ids are hashes, and removing the account cannot revoke it. Outlook stays later.
+
+## Amendment 2026-12-31
+Outlook ships in 1.1.0: read its "v1.2" in 0004, 0007, 0008, 0012 as 1.1.0. Personal accounts are supported; work or school ones may need admin approval. Owed: recorded fixtures and real-account checks ([#440](https://github.com/pochimail/pochimail/issues/440)), publisher verification ([#119](https://github.com/pochimail/pochimail/issues/119)).

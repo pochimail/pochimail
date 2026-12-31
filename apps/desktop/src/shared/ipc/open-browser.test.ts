@@ -68,3 +68,21 @@ it("gives up when main never answers (guards a worker waiting forever)", async (
     createBrowserOpener(transportB, 10)("https://accounts.google.com/o/oauth2/v2/auth"),
   ).rejects.toThrow();
 });
+
+// Guards: a button that opens nothing, or a compromised worker reaching any other page of a provider.
+it("opens a provider's app-password page and nothing else on its site", async () => {
+  const { transportA, transportB } = connected();
+  const opened: string[] = [];
+  serveOpenBrowser(transportA, async (url) => {
+    opened.push(url);
+  });
+  const openBrowser = createBrowserOpener(transportB);
+  await openBrowser("https://account.apple.com/");
+  await openBrowser("https://login.yahoo.com/account/security");
+  await expect(openBrowser("https://login.yahoo.com/account/security?next=x")).rejects.toThrow();
+  await expect(openBrowser("https://account.apple.com/sign-in")).rejects.toThrow();
+  expect(opened).toEqual([
+    "https://account.apple.com/",
+    "https://login.yahoo.com/account/security",
+  ]);
+});
