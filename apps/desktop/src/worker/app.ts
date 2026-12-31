@@ -142,7 +142,6 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
   const base = createHandlers({
     serviceOf,
     workspaceId,
-    now: () => clock.now(),
     listAccounts,
     getOverview: new GetOverview({ uow, clock }),
     types: new CountTypes({ uow }),
@@ -189,7 +188,6 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
       ...base.procedures,
       ...createCleanupProcedures({
         ...applying,
-        propose: cleanup.propose,
         ...(learning ? { learn: learning.record, move: learning.move } : {}),
         flush,
       }),

@@ -130,7 +130,6 @@ export function createInMemoryCleanup(): InMemoryCleanup {
       const none = { senders: 0, emails: 0, size: null, unsubscribable: 0 };
       return ok({ sure: none, call: none, kept: none, protected: none });
     },
-    typeSummary: async () => ok([]),
     unindexedSenders: async () => ok([]),
     handledAmong: async () => ok([]),
     monthlyCounts: async () => ok([]),

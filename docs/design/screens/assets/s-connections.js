@@ -26,17 +26,18 @@
 
   const banner = (o) => mast({ u: "linked", title: "Connections", sayCls: "say-sm", size: 64, ...o });
   const tabs = (on) => `<div class="tabs3" role="tablist">${[["accounts", "key", "Accounts", 11], ["subscriptions", "calendar", "Subscriptions", 3], ["orders", "parcel", "Orders", 6]].map(([id, ob, label, n]) => `<div class="tab3 ${id === on ? "on" : ""}" role="tab" aria-selected="${id === on}">${objIcon(ob, "linked")}<span>${label}</span><span class="n">${n}</span></div>`).join("")}</div>`;
-  const card = ([name, what, plan]) => `<div class="card" role="button" tabindex="0"><b class="ell">${name}</b><div class="cap ell">${what}</div>${plan ? `<div class="plan">${plan}</div>` : ""}</div>`;
-  const shelf = (title, rows) => `<section class="shelf2"><h2>${title}</h2><div class="ledge">${rows.map(card).join("")}</div></section>`;
-  const page = (say, on, body) => `${banner({ pose: "idle", say })}<div class="pad cx" style="padding-top:14px">${tabs(on)}${body}</div>`;
-  const accounts = () => page("Close the accounts you no longer use.", "accounts",
+  const row = ([name, what, when, plan = ""]) => `<li><div class="two"><b class="ell" role="button" tabindex="0">${name}</b><span class="cap">${what}</span></div><span class="plan">${plan}</span><time class="cap">${when}</time>${ICON.chev}</li>`;
+  const shelf = (title, rows) => `<section class="shelf2"><h2>${title}</h2><ul class="cos">${rows.map(row).join("")}</ul></section>`;
+  const filters = (marks) => `<div class="row toolbar">${marks ? `<div class="seg"><span class="on">All</span><span>To close 1</span><span>Change address 1</span></div>` : ""}<span class="find">Find a company</span></div>`;
+  const page = (say, on, body, marks = false) => `${banner({ pose: "idle", say })}<div class="pad cx" style="padding-top:14px">${tabs(on)}${filters(marks)}${body}</div>`;
+  const accounts = () => page("11 accounts in your email.", "accounts",
   `${shelf("No account email for two years", [
-    ["Cloudnest", "New sign-in, September 2024"], ["Quillpad", "Account created, March 2023"], ["Ferry & Co", "Account created, October 2022"],
-    ["Glasshouse", "Password reset, May 2021"], ["Birchmail", "Account created, January 2020", "Marked to change address"], ["Mapfold", "Password reset, October 2019", "Marked to close"]])}
-  ${shelf("Account email in the last two years", [["Northbank", "New sign-in, December 2026"], ["Paperkite", "Password reset, February 2026"], ["Tramline Rail", "Account created, June 2025"]])}
-  <span class="btn ghost more">Show 2 closed accounts</span>`);
-  const subscriptions = () => page("Check you still want each of these.", "subscriptions",
-  `${shelf("No email this year", [["Parkside Gym", "Started February 2024", ""]])}${shelf("Still writing to you", [["Harbor Energy", "Started January 2024"], ["Reelbox", "Started January 2025"]])}`);
+    ["Cloudnest", "New sign-in", "September 2024"], ["Quillpad", "Account created", "March 2023"], ["Ferry & Co", "Account created", "October 2022"],
+    ["Glasshouse", "Password reset", "May 2021"], ["Birchmail", "Account created", "January 2020", "Marked to change address"], ["Mapfold", "Password reset", "October 2019", "Marked to close"]])}
+  ${shelf("Account email in the last two years", [["Northbank", "New sign-in", "December 2026"], ["Paperkite", "Password reset", "February 2026"], ["Tramline Rail", "Account created", "June 2025"]])}
+  <span class="btn ghost more">Show 2 closed accounts</span>`, true);
+  const subscriptions = () => page("3 subscriptions in your email.", "subscriptions",
+  `${shelf("No email this year", [["Parkside Gym", "Plan started", "February 2024"]])}${shelf("Still writing to you", [["Harbor Energy", "Plan started", "January 2024"], ["Reelbox", "Plan started", "January 2025"]])}`);
   const past = (when, what) => `<li><time>${when}</time><span>${what}</span><span class="btn sm ghost icon" title="Open in Gmail">${ICON.ext}</span></li>`;
   const fact = (k, v) => `<div class="ledger"><span class="lbl" style="margin:0">${k}</span><span style="flex:1;margin:0 8px;border-bottom:1px dotted var(--border)"></span><span>${v}</span></div>`;
   const detail = () => `${accounts()}<div class="scrim"></div><aside class="sheet cx">

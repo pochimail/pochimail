@@ -5,7 +5,6 @@ import type { EventOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 import { silentLogger } from "#test-support/silent-logger.ts";
-import { createOptimisticActionRegistry } from "./optimistic.ts";
 import { subscribeAppEvents } from "./worker-events.ts";
 
 afterEach(() => {
@@ -60,50 +59,7 @@ describe("query-from-events", () => {
     close();
   });
 
-  it("rolls back a failed optimistic mutation when ActionFailed arrives", async () => {
-    let emitEvent: ((event: EventOf<"app.events">) => void) | undefined;
-    const { client, server, close } = createFakeIpc();
-    serveRpc(server, silentLogger, {
-      procedures: {},
-      subscriptions: {
-        "app.events": (_input, push) => {
-          emitEvent = push;
-          return undefined;
-        },
-      },
-    });
-
-    const queryClient = new QueryClient();
-    const registry = createOptimisticActionRegistry();
-    const unsubscribe = subscribeAppEvents(client, registry);
-
-    queryClient.setQueryData(["settings"], { autopilot: false, notifications: true });
-    registry.start({
-      actionId: "a1",
-      queryKey: ["settings"],
-      queryClient,
-      optimistic: () => ({ autopilot: true, notifications: true }),
-    });
-    expect(queryClient.getQueryData(["settings"])).toEqual({
-      autopilot: true,
-      notifications: true,
-    });
-
-    await vi.waitFor(() => expect(emitEvent).toBeTypeOf("function"));
-    emitEvent?.({ type: "ActionFailed", actionId: "a1", reason: "unknown" });
-
-    await vi.waitFor(() =>
-      expect(queryClient.getQueryData(["settings"])).toEqual({
-        autopilot: false,
-        notifications: true,
-      }),
-    );
-
-    unsubscribe();
-    close();
-  });
-
-  it("logs subscription error codes, settles pending optimistic actions as failed, and resubscribes with backoff", async () => {
+  it("logs subscription error codes and resubscribes with backoff", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     let subscribeCount = 0;
     const { client, server, close } = createFakeIpc();
@@ -118,56 +74,18 @@ describe("query-from-events", () => {
       },
     });
 
-    const queryClient = new QueryClient();
-    const registry = createOptimisticActionRegistry();
-    const unsubscribe = subscribeAppEvents(client, registry);
-
-    registry.start({
-      actionId: "a1",
-      queryKey: ["settings"],
-      queryClient,
-      optimistic: () => ({ autopilot: true }),
-    });
-    expect(queryClient.getQueryData(["settings"])).toEqual({ autopilot: true });
+    const unsubscribe = subscribeAppEvents(client);
 
     await vi.waitFor(() => expect(subscribeCount).toBe(1));
     await vi.waitFor(() => expect(errorSpy).toHaveBeenCalledWith("[app.events]", "HANDLER_FAILED"));
-    expect(queryClient.getQueryData(["settings"])).toBeUndefined();
-
     await vi.waitFor(() => expect(subscribeCount).toBe(2), { timeout: 1500 });
 
     unsubscribe();
     close();
   });
 
-  it("tells the person when a scan fails and ignores it for optimistic actions (guards a silent failed scan or a rollback of unrelated actions)", async () => {
-    let emitEvent: ((event: EventOf<"app.events">) => void) | undefined;
-    const { client, server, close } = createFakeIpc();
-    serveRpc(server, silentLogger, {
-      procedures: {},
-      subscriptions: {
-        "app.events": (_input, push) => {
-          emitEvent = push;
-          return undefined;
-        },
-      },
-    });
-    const registry = createOptimisticActionRegistry();
-    const fail = vi.spyOn(registry, "fail");
-    const onScanFailed = vi.fn();
-    const unsubscribe = subscribeAppEvents(client, registry, onScanFailed);
-
-    await vi.waitFor(() => expect(emitEvent).toBeTypeOf("function"));
-    emitEvent?.({ type: "ScanFailed", accountId: "acc-1", reason: "offline" });
-
-    await vi.waitFor(() => expect(onScanFailed).toHaveBeenCalledTimes(1));
-    expect(fail).not.toHaveBeenCalled();
-    unsubscribe();
-    close();
-  });
-
-  it("re-reads scan status when a scan fails or is cancelled (guards a progress indicator stuck after the scan stopped)", async () => {
-    // Guards: failure and cancellation leaving the shell's scan state stale.
+  it("re-reads scan status and tells the person when a scan fails (guards a progress indicator stuck after the scan stopped)", async () => {
+    // Guards: a silent failed scan, or one leaving the shell's scan state stale.
     let emitEvent: ((event: EventOf<"app.events">) => void) | undefined;
     const { client, server, close } = createFakeIpc();
     serveRpc(server, silentLogger, {
@@ -180,19 +98,14 @@ describe("query-from-events", () => {
       },
     });
     const onScanEnded = vi.fn();
-    const unsubscribe = subscribeAppEvents(
-      client,
-      createOptimisticActionRegistry(),
-      undefined,
-      undefined,
-      onScanEnded,
-    );
+    const onScanFailed = vi.fn();
+    const unsubscribe = subscribeAppEvents(client, { onScanEnded, onScanFailed });
 
     await vi.waitFor(() => expect(emitEvent).toBeTypeOf("function"));
     emitEvent?.({ type: "ScanFailed", accountId: "acc-1", reason: "offline" });
-    emitEvent?.({ type: "ScanCancelled", accountId: "acc-1", jobId: "job-1" });
 
-    await vi.waitFor(() => expect(onScanEnded).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(onScanEnded).toHaveBeenCalledTimes(1));
+    expect(onScanFailed).toHaveBeenCalledTimes(1);
     unsubscribe();
     close();
   });
@@ -211,12 +124,7 @@ describe("query-from-events", () => {
       },
     });
     const onMailboxChanged = vi.fn();
-    const unsubscribe = subscribeAppEvents(
-      client,
-      createOptimisticActionRegistry(),
-      undefined,
-      onMailboxChanged,
-    );
+    const unsubscribe = subscribeAppEvents(client, { onMailboxChanged });
 
     await vi.waitFor(() => expect(emitEvent).toBeTypeOf("function"));
     emitEvent?.({ type: "ActionApplied", actionId: "a1" });
@@ -243,29 +151,23 @@ describe("app event routing", () => {
         },
       },
     });
-    const registry = createOptimisticActionRegistry();
     const seen: string[] = [];
-    const apply = vi.spyOn(registry, "apply");
-    const fail = vi.spyOn(registry, "fail");
-    const stop = subscribeAppEvents(
-      client,
-      registry,
-      (reason, accountId) => seen.push(`failed:${reason}:${accountId}`),
-      () => seen.push("mailbox"),
-      () => seen.push("ended"),
-      () => seen.push("digest"),
-      (event) => seen.push(`account:${event.type}`),
-      (finished) => seen.push(`sync:${finished}`),
-      () => seen.push("online"),
-      (accountId) => seen.push(`completed:${accountId}`),
-    );
+    const stop = subscribeAppEvents(client, {
+      onScanFailed: (reason, accountId) => seen.push(`failed:${reason}:${accountId}`),
+      onMailboxChanged: () => seen.push("mailbox"),
+      onScanEnded: () => seen.push("ended"),
+      onDigestReady: () => seen.push("digest"),
+      onAccountChanged: (event) => seen.push(`account:${event.type}`),
+      onSyncChanged: (finished) => seen.push(`sync:${finished}`),
+      onOnline: () => seen.push("online"),
+      onScanCompleted: (accountId) => seen.push(`completed:${accountId}`),
+    });
     await vi.waitFor(() => expect(emit).toBeTypeOf("function"));
     for (const event of [
       { type: "ActionApplied", actionId: "a1" },
       { type: "ActionFailed", actionId: "a2", reason: "conflict" },
       { type: "ScanCompleted", accountId: "x", processed: 1 },
       { type: "ScanFailed", accountId: "x", reason: "model-unavailable" },
-      { type: "ScanCancelled", accountId: "x", jobId: "j" },
       { type: "DigestReady", itemCount: 1 },
       { type: "NeedsReauth", accountId: "x", provider: "Gmail" },
       { type: "Reconnected", accountId: "x" },
@@ -276,15 +178,12 @@ describe("app event routing", () => {
     ] as EventOf<"app.events">[])
       emit?.(event);
     await vi.waitFor(() => expect(seen).toContain("online"), { timeout: 10_000 });
-    expect(apply).toHaveBeenCalledWith("a1");
-    expect(fail).toHaveBeenCalledWith("a2");
     expect(seen).toEqual([
       "mailbox",
       "mailbox",
       "completed:x",
       "mailbox",
       "failed:model-unavailable:x",
-      "ended",
       "ended",
       "digest",
       "account:NeedsReauth",
@@ -297,19 +196,16 @@ describe("app event routing", () => {
     close();
   });
 
-  // Guards: a subscription that throws leaving optimistic rows pending forever, or retrying in a hot loop.
-  it("fails pending optimistic actions and retries with growing waits when subscribing throws", () => {
+  // Guards: a subscription that throws never being retried, or retried in a hot loop.
+  it("retries with growing waits when subscribing throws", () => {
     vi.useFakeTimers();
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const registry = createOptimisticActionRegistry();
-    const failAll = vi.spyOn(registry, "failAll");
     const client = {
       subscribe: vi.fn(() => {
         throw Object.assign(new Error("closed"), { code: "CLOSED" });
       }),
     } as unknown as Parameters<typeof subscribeAppEvents>[0];
-    const stop = subscribeAppEvents(client, registry);
-    expect(failAll).toHaveBeenCalledTimes(1);
+    const stop = subscribeAppEvents(client);
     vi.advanceTimersByTime(250);
     expect(client.subscribe).toHaveBeenCalledTimes(2);
     vi.advanceTimersByTime(500);

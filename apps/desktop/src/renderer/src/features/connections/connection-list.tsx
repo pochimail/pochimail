@@ -1,3 +1,4 @@
+import { Icon } from "@pochimail/ui/components/icon";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import { longMonthLabel } from "#renderer/lib/month-label.ts";
@@ -31,10 +32,12 @@ function useShelfTitle(kind: Kind) {
 export function ConnectionList({
   kind,
   connections,
+  opened,
   onOpen,
 }: {
   readonly kind: Kind;
   readonly connections: readonly Connection[];
+  readonly opened: string | undefined;
   readonly onOpen: (connection: Connection, name: string) => void;
 }) {
   const t = useT();
@@ -44,41 +47,49 @@ export function ConnectionList({
   return shelvesOf(connections).map(([shelf, held]) => (
     <section key={shelf} className="flex min-w-0 flex-col gap-2">
       <SectionTitle className="m-0">{titleOf(shelf)}</SectionTitle>
-      <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] gap-2.5 rounded-xs border-b-6 border-ink-4 px-2.5 py-0">
+      <ul className="m-0 flex list-none flex-col divide-y border-y p-0">
         {held.map((connection) => {
           const { domain, closed, mark, proof } = connection;
           const name = nameOf(proof.accountId, proof.messageId) ?? (settled ? domain : "\u00a0");
-          const date = longMonthLabel(proof.receivedAt, locale);
-          const line =
-            proof.kind === "plan-started"
-              ? t("connections.started", { date })
-              : t("connections.proof", { event: t(`connections.event.${proof.kind}`), date });
           return (
             <li
               key={domain}
-              className="relative flex min-h-18 min-w-0 flex-col rounded-t-xl border border-b-0 bg-card px-3.5 py-3 shadow-(--lift) hover:bg-accent"
-            >
-              <button
-                type="button"
-                aria-haspopup="dialog"
-                title={name}
-                className={cn(
-                  "min-w-0 text-left text-body font-semibold",
-                  ROW_ACTION,
-                  closed && "font-medium text-muted-foreground",
-                )}
-                onClick={() => onOpen(connection, name)}
-              >
-                <span className="block truncate">{name}</span>
-              </button>
-              <span title={line} className="text-caption text-muted-foreground">
-                {line}
-              </span>
-              {mark !== null && (
-                <span className="mt-1 text-caption font-medium">
-                  {t(`connections.marked.${mark}`)}
-                </span>
+              className={cn(
+                "relative grid min-h-14 grid-cols-[minmax(0,1fr)_auto_1rem] items-center gap-x-3.5 px-2 py-1.5 hover:bg-accent @tablet:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_8.5rem_1rem]",
+                opened === domain && "bg-accent",
               )}
+            >
+              <div className="flex min-w-0 flex-col">
+                <button
+                  type="button"
+                  aria-haspopup="dialog"
+                  title={name}
+                  className={cn(
+                    "min-w-0 text-left text-body font-semibold",
+                    ROW_ACTION,
+                    closed && "font-medium text-muted-foreground",
+                  )}
+                  onClick={() => onOpen(connection, name)}
+                >
+                  <span className="block truncate">{name}</span>
+                </button>
+                <span className="text-caption text-muted-foreground">
+                  {t(`connections.event.${proof.kind}`)}
+                </span>
+              </div>
+              <span className="col-start-1 row-start-2 min-w-0 text-caption font-medium @tablet:col-start-2 @tablet:row-start-1">
+                {mark !== null && t(`connections.marked.${mark}`)}
+              </span>
+              <time
+                dateTime={proof.receivedAt}
+                className="col-start-2 row-start-1 text-caption text-muted-foreground tabular-nums @tablet:col-start-3"
+              >
+                {longMonthLabel(proof.receivedAt, locale)}
+              </time>
+              <Icon
+                name="chev"
+                className="col-start-3 row-start-1 size-4 text-ink-2 @tablet:col-start-4"
+              />
             </li>
           );
         })}

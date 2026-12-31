@@ -18,7 +18,6 @@ import type { ManageSettings } from "./common/manage-settings.ts";
 
 interface HandlerDeps {
   readonly workspaceId: WorkspaceId;
-  readonly now: () => Date;
   readonly listAccounts: ListAccounts;
   /** The name of an account's IMAP provider, when the app knows it. */
   readonly serviceOf: (account: Account) => string | undefined;
@@ -203,12 +202,6 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
       },
       "scan.resume": ({ jobId }) => {
         unwrapOrThrow(deps.scans.resume(jobId));
-      },
-      "scan.cancel": ({ jobId }) => {
-        const live = deps.scans.live().find((job) => job.jobId === jobId);
-        unwrapOrThrow(deps.scans.cancel(jobId));
-        if (live !== undefined)
-          emitAppEvent({ type: "ScanCancelled", accountId: live.accountId, jobId });
       },
     },
     subscriptions: {

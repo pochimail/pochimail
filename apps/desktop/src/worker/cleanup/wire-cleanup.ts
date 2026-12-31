@@ -26,11 +26,11 @@ export function wireCleanup(deps: {
   const tally = createDigestTally();
   const recordDigest = new RecordDigestReady({ tally });
   bus.subscribe("DigestReady", (event) => recordDigest.execute(event));
+  proposeAfterScan({ bus, uow, clock, workspaceId, logger: adapters.logger });
   const recovery = resolvePendingActions(adapters).then(flush);
   return {
     tally,
     recovery,
-    propose: proposeAfterScan({ bus, uow, clock, workspaceId, logger: adapters.logger }),
     replay: async () => {
       const report = await replayPendingActions(adapters);
       await flush();

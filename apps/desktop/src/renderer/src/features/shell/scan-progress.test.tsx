@@ -136,7 +136,7 @@ describe("scan progress bar", () => {
     expect(await screen.findByRole("progressbar", { name: "Reading" })).toBeTruthy();
 
     state.jobs = [];
-    state.appEvents({ type: "ScanCancelled", accountId: "a1", jobId: "j1" });
+    state.appEvents({ type: "ScanFailed", accountId: "a1", reason: "offline" });
     await waitFor(() => expect(indicator()).toBeNull());
   });
 

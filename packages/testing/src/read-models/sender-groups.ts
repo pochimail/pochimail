@@ -206,22 +206,6 @@ export function senderGroupsOver(data: () => Data): Omit<SenderReads, keyof Sect
           .map((m): MessageId => m.id),
       );
     },
-    typeSummary: async (ws, accountId) => {
-      const mail = decided(data(), ws, accountId);
-      return ok(
-        [...new Set(mail.map((m) => m.category))].map((category) => {
-          const ofType = mail.filter((m) => m.category === category);
-          return {
-            category,
-            senders: new Set(ofType.map((m) => m.senderHash)).size,
-            emails: ofType.length,
-            canUnsubscribe: new Set(
-              ofType.filter((m) => m.hasOneClickUnsubscribe).map((m) => m.senderHash),
-            ).size,
-          };
-        }),
-      );
-    },
     unindexedSenders: async (ws, accountId, limit) => {
       const d = data();
       const found = new Map<string, MessageId>();

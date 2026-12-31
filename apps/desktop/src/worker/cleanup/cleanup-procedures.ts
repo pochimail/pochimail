@@ -8,7 +8,6 @@ import { emailTypeSchema } from "@pochimail/classification/model/email-type";
 import type { MoveToType } from "@pochimail/classification/use-cases/move-to-type";
 import type { RecordCorrection } from "@pochimail/classification/use-cases/record-correction";
 import { KeepSender } from "@pochimail/cleanup/use-cases/keep-sender";
-import type { ProposeSuggestions } from "@pochimail/cleanup/use-cases/propose-suggestions";
 import { UnkeepSender } from "@pochimail/cleanup/use-cases/unkeep-sender";
 import type { Clock } from "@pochimail/kernel/clock";
 import type { IdGenerator } from "@pochimail/kernel/id-generator";
@@ -27,7 +26,6 @@ export interface CleanupProcedureDeps {
   readonly clock: Clock;
   readonly ids: IdGenerator;
   readonly uow: WorkflowUnitOfWork;
-  readonly propose: ProposeSuggestions;
   readonly learn?: RecordCorrection;
   readonly move?: MoveToType;
   readonly providerFor: (account: Account) => MailProvider;
@@ -155,40 +153,6 @@ export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures 
   };
   let lastUndo: Promise<unknown> = Promise.resolve();
   return {
-    "cleanup.suggestions": async ({ accountIds }) => {
-      const out: OutputOf<"cleanup.suggestions"> = [];
-      let cursor: string | undefined;
-      do {
-        const page = unwrapOrThrow(
-          await uow.reads.suggestions.listPending(workspaceId, {
-            limit: 200,
-            ...(cursor === undefined ? {} : { cursor }),
-          }),
-        );
-        for (const s of page.items) {
-          if (accountIds !== undefined && !accountIds.includes(s.accountId)) continue;
-          out.push({
-            id: s.id,
-            accountId: s.accountId,
-            kind: s.recommendation.kind,
-            messageCount: s.recommendation.messageIds.length,
-            confidence: s.confidence,
-            reasons: s.reasons,
-          });
-        }
-        cursor = page.nextCursor ?? undefined;
-      } while (cursor !== undefined);
-      return out;
-    },
-    "cleanup.propose": async ({ accountId }) => {
-      const created = unwrapOrThrow(
-        await deps.propose.execute(
-          { workspaceId, accountId: unwrapOrThrow(AccountId(accountId)) },
-          new AbortController().signal,
-        ),
-      );
-      return { created: created.length };
-    },
     "cleanup.apply": async (input) => {
       try {
         return await apply(input);
