@@ -135,6 +135,56 @@ describe("IMAP sync", () => {
   });
 });
 
+describe("IMAP folders", () => {
+  const folders = {
+    Archive: "\\Archive",
+    Projects: undefined,
+    Trash: "\\Trash",
+    Drafts: "\\Drafts",
+  };
+  const body = { text: "Hello" };
+
+  async function filed() {
+    const harness = await createImapHarness({ folders, pageSize: 2 });
+    const { server } = harness;
+    server.add(makeIncomingMessage(1, { subject: "Your order" }));
+    for (const n of [2, 3, 4])
+      server.add(makeIncomingMessage(n, { subject: "Your order" }), body, "Projects");
+    server.add(makeIncomingMessage(5, { subject: "Your order" }), body, "Drafts");
+    return { ...harness, provider: await connectImap(harness.deps) };
+  }
+
+  it("finds subjects outside the inbox, then opens only folders that changed", async () => {
+    // Guards: a filed receipt never found, or every folder opened at every poll.
+    const { server, provider } = await filed();
+    const first = unwrap(await provider.searchSubjects(["order"], null, live()));
+    const second = unwrap(await provider.searchSubjects(["order"], first.next, live()));
+    expect([...first.messages, ...second.messages]).toHaveLength(4);
+    const { cursor } = await walk(provider);
+    server.commands.length = 0;
+    await walk(provider, cursor);
+    expect(server.commands.filter((c) => c.startsWith("EXAMINE"))).toHaveLength(1);
+  });
+
+  it("deletes filed mail and puts it back where it was", async () => {
+    // Guards: mail read from a folder that cannot be cleaned up from it.
+    const { server, provider } = await filed();
+    const { messages } = await walk(provider);
+    const id = messages.find((m) => m.receivedAt === makeIncomingMessage(3).receivedAt)?.id;
+    const applied = unwrap(
+      await provider.applyCommands([{ kind: "trash", messageIds: [id as never] }], live()),
+    );
+    expect(server.folder("Trash")?.map((m) => m.id)).toEqual(["msg-3"]);
+    unwrap(
+      await provider.applyCommands(
+        applied.flatMap((a) => a.inverse ?? []),
+        live(),
+      ),
+    );
+    expect(server.folder("Projects")?.map((m) => m.id)).toContain("msg-3");
+  });
+});
+
 describe("IMAP failures", () => {
   const code = async (result: ReturnType<typeof createImapProvider>) => {
     const settled = await result;

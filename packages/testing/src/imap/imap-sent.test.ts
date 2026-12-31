@@ -54,9 +54,12 @@ describe("IMAP sent mail", () => {
     const { provider } = await filled();
     const before = await walk(provider);
     const token = JSON.parse(before.cursor?.token ?? "");
-    delete token.sent;
-    const old = { scope: "inbox", token: JSON.stringify(token) };
-    expect((await walk(provider, old)).found).toEqual([id(2)]);
+    const { read, queue, folders: counts, ...inbox } = token;
+    const old = (position: object) => ({ scope: "inbox", token: JSON.stringify(position) });
+    expect((await walk(provider, old(inbox))).found).toEqual([id(2)]);
+    // Guards: Sent read again after an update, for a position that held it apart.
+    const [sent] = Object.values(read);
+    expect((await walk(provider, old({ ...inbox, sent }))).found).toEqual([]);
   });
 
   it("leaves an account with no Sent folder reading its inbox", async () => {
