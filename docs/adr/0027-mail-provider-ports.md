@@ -3,10 +3,10 @@
 Status: Accepted (2026-12-31) · Amends: [ADR 0004](0004-incremental-sync-and-imap.md), [ADR 0011](0011-v1-providers-google-and-microsoft.md)
 
 ## Context
-Features differed by provider, distant code branched on provider names, and no shared test existed.
+Features differed by provider, code far from the adapters branched on provider names, and no test held adapters to one behaviour.
 
 ## Decision
-- **A mail provider is a mail provider.** Every feature works on every provider. Where one cannot, the maintainer chooses the equivalent.
+- **A mail provider is a mail provider.** Every feature works on every provider. Where one truly cannot, the maintainer chooses the closest equivalent.
 - **Core, use cases, database, worker and UI never check a provider name or id.** They use ports in the domain packages: mail, sign-in and web links.
 - **Differences are data an adapter declares**, never a branch on who it is.
 - **One registration per provider**, `apps/desktop/src/providers/<id>/`, holds its name, logo, wording and wiring. Adding a provider is an adapter plus its registration.
@@ -23,15 +23,15 @@ Features differed by provider, distant code branched on provider names, and no s
 One list in the app for every provider, replacing the Gmail link: the adapter searches by sender domain on demand, a page at a time. Subjects are shown, never stored or logged; no search box, bodies or remote content. Each row opens as above.
 
 ## Labels without keywords
-On IMAP without keywords, Label uses `Pochimail/` folders after one confirmation per account: other mail apps show them. Only Inbox and Archive mail moves. Refusal leaves Label off, unasked, until a switch on the account in Settings turns it on.
+Without keywords, IMAP labels are `Pochimail/` folders, visible elsewhere, confirmed once per account; only Inbox and Archive mail moves. Refusal turns Label off; Settings undoes it.
 
 ## Enforcement
 - `pnpm arch`: only a registration imports a mail adapter.
 - `pnpm quality`: provider names outside adapters, registration and tests are counted per file. `--update-baseline` only lowers a count.
-- Today's debt only shrinks.
+- Today's are frozen debt, shrinking to zero.
 
 ## Consequences
-The unread capability flags of 0004 and 0011 go.
+The capability flags of 0004 and 0011 that nothing reads are removed.
 
 ## Alternatives considered
 - Name checks in one helper: each new provider edits it.
