@@ -6,7 +6,7 @@ import { imap } from "#providers/imap/declaration.ts";
 import { yahoo } from "#providers/yahoo/declaration.ts";
 import type { MailService, ProviderDeclaration } from "./declaration-types.ts";
 
-export { gmail, graph };
+export { gmail, graph, imap };
 
 export const PROVIDERS: readonly ProviderDeclaration[] = [gmail, graph, imap];
 

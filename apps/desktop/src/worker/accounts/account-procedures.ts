@@ -13,11 +13,11 @@ import {
 import { AccountId } from "@pochimail/kernel/ids";
 import { InvalidCallback, MissingClientConfig, SignInCancelled } from "@pochimail/net/oauth/errors";
 import type { SignInError, SignInGrant } from "@pochimail/net/oauth/sign-in";
+import type { createImapAccounts } from "#providers/imap/adapter.ts";
 import { declarationOf, PROVIDERS } from "#providers/registry.ts";
 import { causeName } from "#shared/cause-name.ts";
 import type { EventOf, InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
-import type { createImapAccounts } from "./imap-account.ts";
 import { createWebPageProcedures, type WebPageProcedureDeps } from "./web-page-procedures.ts";
 
 interface AccountProcedureDeps extends WebPageProcedureDeps {
