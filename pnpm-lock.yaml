@@ -176,8 +176,8 @@ overrides:
   adm-zip: 0.6.1
   '@electron/universal': 3.0.6
   cmake-js: 9.0.0
-  glob: 15.0.5
-  minimatch: 11.0.25
+  glob: 15.0.14
+  minimatch: 11.0.26
   node-gyp: 13.2.0
   onnxruntime-node: 1.23.2
   semver@^7: 7.8.6
@@ -4513,8 +4513,8 @@ packages:
   get-tsconfig@4.14.3:
     resolution: {integrity: sha512-++QEw4DIY7WGoukz+/+A/8dGYPT9l9yIadnmSgZ8Rjr3YVSVDipQSO9CdnJo9ePqFqUUqh+wk9uIaoiAwsiPkA==}
 
-  glob@15.0.5:
-    resolution: {integrity: sha512-mjC33OaVpvGP6fgQfG4IC/NdDnC50EgW0mTvOqMdW43l8UW7tU5iSUEhR8YgZ3z8lEiCCJKVocWcTmQgpnLIzw==}
+  glob@15.0.14:
+    resolution: {integrity: sha512-JkjkvDiWnQ5FkEJrS8ttopgKak3MZMshiBVQBEEiisSdiw1bcE8rGmAz/WkfLXNU9XljJwpWyqvZQIlyg5YTgw==}
     engines: {node: 20 || >=22}
 
   global-agent@3.0.0:
@@ -4959,8 +4959,8 @@ packages:
     resolution: {integrity: sha512-I9jwMn07Sy/IwOj3zVkVik2JTvgpaykDZEigL6Rx6N9LbMywwUSMtxET+7lVoDLLd3O3IXwJwvuuns8UB/HeAg==}
     engines: {node: '>=4'}
 
-  minimatch@11.0.25:
-    resolution: {integrity: sha512-Oru0C4Ixg+f5WOkcNlaA3a3ZSsLFuCcAlQ0WLA38XtPK55REJF5HwH2nU/c2uCwdDf4vpzrXsYQ/Bx4oigVlVA==}
+  minimatch@11.0.26:
+    resolution: {integrity: sha512-WI2868MTC3bkfoY/6xWsokxhcQe6vELiVHGqdC2u2d1trdIbSk3+fX9gVBkY84RXBP1zVntpcqySanCH9LzhJA==}
     engines: {node: 20 || >=22}
 
   minimist@1.2.8:
@@ -5989,8 +5989,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.23.2:
-    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
+  ws@8.23.4:
+    resolution: {integrity: sha512-fCvBW950sCPQdxt9hnxMvBNfEuoVX+yoX47AfFV1lrNkH2UVa51ek9M44MbNYqJ8yL6akB3JNdzSYGjeDv3DMw==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -6212,8 +6212,8 @@ snapshots:
 
   '@electron/asar@4.3.4':
     dependencies:
-      glob: 15.0.5
-      minimatch: 11.0.25
+      glob: 15.0.14
+      minimatch: 11.0.26
 
   '@electron/fuses@1.8.0':
     dependencies:
@@ -6586,7 +6586,7 @@ snapshots:
 
   '@joshwooding/vite-plugin-react-docgen-typescript@0.7.0(typescript@7.0.2)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))':
     dependencies:
-      glob: 15.0.5
+      glob: 15.0.14
       react-docgen-typescript: 2.4.0(typescript@7.0.2)
       vite: 8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
     optionalDependencies:
@@ -8487,7 +8487,7 @@ snapshots:
       js-yaml: 4.3.3
       json5: 2.2.3
       lazy-val: 1.0.5
-      minimatch: 11.0.25
+      minimatch: 11.0.26
       pkijs: 3.4.3
       plist: 3.1.0
       proper-lockfile: 4.1.2
@@ -9057,7 +9057,7 @@ snapshots:
 
   filelist@1.0.6:
     dependencies:
-      minimatch: 11.0.25
+      minimatch: 11.0.26
 
   filename-reserved-regex@3.0.0: {}
 
@@ -9156,9 +9156,9 @@ snapshots:
     dependencies:
       resolve-pkg-maps: 1.0.0
 
-  glob@15.0.5:
+  glob@15.0.14:
     dependencies:
-      minimatch: 11.0.25
+      minimatch: 11.0.26
       path-scurry: 4.1.6
 
   global-agent@3.0.0:
@@ -9571,7 +9571,7 @@ snapshots:
 
   min-indent@1.0.1: {}
 
-  minimatch@11.0.25:
+  minimatch@11.0.26:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.13
       brace-expansion: 5.1.6
@@ -10194,7 +10194,7 @@ snapshots:
 
   rimraf@2.6.3:
     dependencies:
-      glob: 15.0.5
+      glob: 15.0.14
 
   roarr@2.15.4:
     dependencies:
@@ -10410,7 +10410,7 @@ snapshots:
       recast: 0.23.21
       semver: 7.8.6
       use-sync-external-store: 1.7.0(react@19.3.1)
-      ws: 8.23.2
+      ws: 8.23.4
     optionalDependencies:
       '@types/react': 19.3.0
     transitivePeerDependencies:
@@ -10745,7 +10745,7 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.23.2: {}
+  ws@8.23.4: {}
 
   wsl-utils@0.1.0:
     dependencies:

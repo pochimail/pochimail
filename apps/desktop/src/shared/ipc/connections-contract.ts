@@ -21,11 +21,15 @@ export const connectionsQueries = {
       accountId: accountId.optional(),
       kind: z.enum(CONNECTION_KINDS),
       closed: z.boolean(),
+      mark: z.enum(["change", "close"]).optional(),
+      search: z.string().max(100).optional(),
       offset: count,
     }),
     output: z.object({
       counts: z.record(z.enum(CONNECTION_KINDS), count),
       closed: count,
+      more: z.boolean(),
+      marked: z.object({ change: count, close: count }),
       connections: z
         .array(
           z.object({

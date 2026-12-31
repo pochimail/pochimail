@@ -61,15 +61,19 @@ export function createConnectionsProcedures(deps: {
     return emails;
   };
   return {
-    "connections.list": async ({ accountId, ...q }) => {
+    "connections.list": async ({ accountId, mark: only, search, ...q }) => {
       const page = await list.execute(deps.workspaceId, ...(await scope(accountId)), {
         ...q,
+        ...(only === undefined ? {} : { mark: only }),
+        ...(search === undefined ? {} : { search }),
         now: deps.clock.now(),
       });
       if (!page.ok) throw page.error;
       return {
         counts: page.value.counts,
         closed: page.value.closed,
+        marked: page.value.marked,
+        more: page.value.more,
         connections: page.value.connections.map(({ domain, closed, shelf, mark, proof }) => ({
           domain,
           closed,
