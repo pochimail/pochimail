@@ -3,14 +3,14 @@ import { AiUnavailable } from "@pochimail/classification/errors";
 import type { EmailType } from "@pochimail/classification/model/email-type";
 import { createGroundTruthClassifier } from "@pochimail/classification/testing/ground-truth-classifier";
 import { attachmentSourceContract } from "@pochimail/documents/testing/attachment-source-contract";
-import { imapId } from "@pochimail/imap/mapping";
+import { idIn } from "@pochimail/imap/mapping";
 import { AuthExpired, type ProviderError, RateLimited } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import { createFakeClock } from "../fake-clock.ts";
 import { ACCOUNT_1, makeIncomingMessage } from "../fixtures.ts";
 import { createInMemoryUnitOfWork } from "../in-memory-store.ts";
-import { mailProviderContract } from "../mail-provider-contract.ts";
+import { mailAccountsContract, mailProviderContract } from "../mail-provider-contract.ts";
 import { runSyncContract } from "../sync-contract.ts";
 import { asDelivered, connectImap, createImapHarness } from "./imap-harness.ts";
 
@@ -35,12 +35,20 @@ async function makeProvider() {
 // Guards: the IMAP adapter drifting from the provider contract.
 mailProviderContract(makeProvider);
 
+// Guards: the IMAP adapter giving two accounts the same stored message.
+mailAccountsContract(async (accountId, mail) => {
+  const { server, deps } = await createImapHarness({ accountId });
+  server.add(mail);
+  const batch = await (await connectImap(deps)).sync(null, new AbortController().signal);
+  return batch.ok ? batch.value.messages : [];
+});
+
 // Guards: an IMAP attachment that cannot be listed or saved the way the documents use cases expect.
 attachmentSourceContract(async () => {
   const { server, deps } = await createImapHarness();
   const provider = await connectImap(deps);
   const known = new Map<string, string>();
-  const onServer = (id: string) => imapId(`<${id}>`);
+  const onServer = (id: string) => idIn(ACCOUNT_1, `<${id}>`);
   return {
     account: ACCOUNT_1,
     source: {

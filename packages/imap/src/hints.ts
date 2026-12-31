@@ -1,4 +1,4 @@
-import type { MessageId } from "@pochimail/kernel/ids";
+import type { AccountId, MessageId } from "@pochimail/kernel/ids";
 
 /**
  * Where each message was last seen, kept in memory. Only a hint: a UID is trusted after its
@@ -6,6 +6,9 @@ import type { MessageId } from "@pochimail/kernel/ids";
  */
 export class UidHints {
   private readonly seen = new Map<MessageId, Map<string, number>>();
+
+  /** Whose messages these are: their ids are made with it. */
+  constructor(readonly accountId: AccountId) {}
 
   remember(path: string, id: MessageId, uid: number): void {
     const places = this.seen.get(id) ?? new Map<string, number>();

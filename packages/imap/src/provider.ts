@@ -67,7 +67,7 @@ export async function createImapProvider(
   });
   if (!probed.ok) return probed;
   const trashed = new Map<MessageId, string>();
-  const hints = new UidHints();
+  const hints = new UidHints(deps.accountId);
   return ok({
     capabilities: probed.value,
     sync: (cursor, signal) =>

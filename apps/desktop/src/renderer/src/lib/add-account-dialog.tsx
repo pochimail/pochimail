@@ -100,7 +100,8 @@ export function AddAccountDialog({
   });
   const { choice, server, adding, setPicked } = useImapChoice(reconnect?.id);
   const outcome = connect.outcome;
-  const already = outcome?.status === "already-connected" ? outcome.accountId : undefined;
+  const [imapAlready, setImapAlready] = useState<string>();
+  const already = outcome?.status === "already-connected" ? outcome.accountId : imapAlready;
   const address = list.find((account) => account.id === already)?.displayName;
   const close = () => {
     if (connect.waiting) connect.cancel();
@@ -126,6 +127,12 @@ export function AddAccountDialog({
             server={server}
             onBack={reconnect === undefined ? () => setPicked(undefined) : onClose}
             onConnected={async ({ outcome }) => {
+              // Added again: say so, as for a sign-in in the browser.
+              if (reconnect === undefined && outcome.status === "already-connected") {
+                setPicked(undefined);
+                setImapAlready(outcome.accountId);
+                return;
+              }
               onClose();
               if (reconnect === undefined)
                 await navigate({ to: "/overview", search: { account: outcome.accountId } });
@@ -157,8 +164,14 @@ export function AddAccountDialog({
         {adding && !connect.waiting && (
           <ConnectChoices
             retry={connect.problem === undefined ? undefined : connect.provider}
-            onStart={connect.start}
-            onImap={setPicked}
+            onStart={(provider) => {
+              setImapAlready(undefined);
+              connect.start(provider);
+            }}
+            onImap={(choice) => {
+              setImapAlready(undefined);
+              setPicked(choice);
+            }}
           />
         )}
         {adding && <ConnectedList />}

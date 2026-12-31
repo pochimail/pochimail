@@ -71,6 +71,8 @@ const harness = (
       }),
       "accounts.connectImap": (input: InputOf<"accounts.connectImap">) => {
         logins.push(input);
+        if (input.address === "a@example.test")
+          return { status: "already-connected" as const, accountId: "acc-0" };
         return logins.length === 1
           ? { status: "failed" as const, reason: "wrong-password" as const }
           : { status: "connected" as const, accountId: "acc-1" };
@@ -425,6 +427,20 @@ describe("Connect screen", () => {
     await waitFor(() => expect(h.router.state.location.pathname).toBe("/overview"));
     expect(h.router.state.location.search).toEqual({ account: "acc-0" });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  // Guards: an IMAP address added again closing the dialog as if it were a new account.
+  it("the dialog says an IMAP address is already connected", async () => {
+    harness([], 1, false, false, false, ["/settings?add=true"]);
+    const dialog = await screen.findByRole("dialog", { name: "Add an account" });
+    await pick("IMAP");
+    await userEvent.type(screen.getByLabelText("Email address"), "a@example.test");
+    await userEvent.type(screen.getByLabelText("IMAP server"), "imap.example.com");
+    await userEvent.type(screen.getByLabelText("Password"), "made-up");
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    expect((await within(dialog).findByRole("alert")).textContent).toContain(
+      "a@example.test is already connected",
+    );
   });
 
   // Guards: a failed accounts refresh emptying the dialog's list instead of keeping it next to Try again.

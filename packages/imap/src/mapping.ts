@@ -19,9 +19,13 @@ export const SYNC_HEADERS = [...UNSUBSCRIBE_HEADERS, "References"];
 export const imapId = (key: string): string =>
   `imap_${createHash("sha256").update(key).digest("hex").slice(0, 32)}`;
 
+/** Two accounts can hold the same email, and a message is stored by its id alone. */
+export const idIn = (accountId: AccountId, key: string): string => imapId(`${accountId}\n${key}`);
+
 /** Stable when UIDVALIDITY changes, unlike the UID. */
-export const messageIdOf = (message: FetchMessageObject): string =>
-  imapId(
+export const messageIdOf = (message: FetchMessageObject, accountId: AccountId): string =>
+  idIn(
+    accountId,
     message.envelope?.messageId?.trim() ||
       JSON.stringify([message.internalDate, message.size, message.envelope?.from]),
   );
@@ -52,8 +56,9 @@ export function toIncoming(
   const found = readHeaders(message.headers);
   const root =
     found.get("references")?.match(/<[^<>]*>/)?.[0] ?? message.envelope?.inReplyTo?.trim();
-  const id = MessageId(messageIdOf(message));
-  const threadId = ThreadId(root ? imapId(root) : messageIdOf(message));
+  const own = messageIdOf(message, identity.accountId);
+  const id = MessageId(own);
+  const threadId = ThreadId(root ? idIn(identity.accountId, root) : own);
   const receivedAt = new Date(message.internalDate ?? Number.NaN);
   const unsubscribe = found.get("list-unsubscribe");
   const saved = savedCountOf(message.bodyStructure);

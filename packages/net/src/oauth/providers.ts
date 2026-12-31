@@ -28,7 +28,8 @@ export const OAUTH_PROVIDER_CONFIGS: Readonly<Record<OAuthProviderId, OAuthProvi
     authorizeUrl: "https://accounts.google.com/o/oauth2/v2/auth",
     tokenUrl: "https://oauth2.googleapis.com/token",
     revokeUrl: "https://oauth2.googleapis.com/revoke",
-    authorizationParams: { access_type: "offline", prompt: "consent" },
+    // `select_account` makes the page ask which account, so a second one can be added.
+    authorizationParams: { access_type: "offline", prompt: "consent select_account" },
     scopes: {
       read: ["openid", "email", "https://www.googleapis.com/auth/gmail.readonly"],
       modify: ["openid", "email", "https://www.googleapis.com/auth/gmail.modify"],
@@ -41,7 +42,7 @@ export const OAUTH_PROVIDER_CONFIGS: Readonly<Record<OAuthProviderId, OAuthProvi
     authorizeUrl: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
     tokenUrl: "https://login.microsoftonline.com/common/oauth2/v2.0/token",
     revokeUrl: null,
-    authorizationParams: { response_mode: "query" },
+    authorizationParams: { response_mode: "query", prompt: "select_account" },
     scopes: {
       read: ["openid", "offline_access", "User.Read", "Mail.Read"],
       modify: ["openid", "offline_access", "User.Read", "Mail.ReadWrite"],
