@@ -1,1 +1,79 @@
-[]
+[
+  {
+    "type": "dependency",
+    "from": "apps/desktop/src/shared/mail-services.ts",
+    "to": "packages/imap/src/presets.ts",
+    "unresolvedTo": "@pochimail/imap/presets",
+    "dependencyTypes": ["undetermined", "import", "type-only"],
+    "rule": {
+      "severity": "error",
+      "name": "mail-adapters-behind-registration"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/desktop/src/worker/accounts/imap-account.ts",
+    "to": "packages/imap/src/presets.ts",
+    "unresolvedTo": "@pochimail/imap/presets",
+    "dependencyTypes": ["undetermined", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "mail-adapters-behind-registration"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/desktop/src/worker/accounts/imap-account.ts",
+    "to": "packages/imap/src/provider.ts",
+    "unresolvedTo": "@pochimail/imap/provider",
+    "dependencyTypes": ["undetermined", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "mail-adapters-behind-registration"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/desktop/src/worker/runtime/account-attachments.ts",
+    "to": "packages/gmail/src/provider.ts",
+    "unresolvedTo": "@pochimail/gmail/provider",
+    "dependencyTypes": ["undetermined", "import", "type-only"],
+    "rule": {
+      "severity": "error",
+      "name": "mail-adapters-behind-registration"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/desktop/src/worker/runtime/accounts-runtime.ts",
+    "to": "packages/gmail/src/provider.ts",
+    "unresolvedTo": "@pochimail/gmail/provider",
+    "dependencyTypes": ["undetermined", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "mail-adapters-behind-registration"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/desktop/src/worker/runtime/accounts-runtime.ts",
+    "to": "packages/graph/src/provider.ts",
+    "unresolvedTo": "@pochimail/graph/provider",
+    "dependencyTypes": ["undetermined", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "mail-adapters-behind-registration"
+    }
+  },
+  {
+    "type": "dependency",
+    "from": "apps/desktop/src/worker/runtime/outlook-address.ts",
+    "to": "packages/graph/src/provider.ts",
+    "unresolvedTo": "@pochimail/graph/provider",
+    "dependencyTypes": ["undetermined", "import"],
+    "rule": {
+      "severity": "error",
+      "name": "mail-adapters-behind-registration"
+    }
+  }
+]

@@ -135,6 +135,21 @@ module.exports = {
       to: { path: "^packages/net/src/" },
     },
     {
+      name: "mail-adapters-behind-registration",
+      severity: "error",
+      comment:
+        "Only a provider's registration builds its adapter; everything else uses the ports, so every provider gets the same features (ADR 0027).",
+      from: {
+        path: "^(packages|apps)/",
+        pathNot: [
+          NOT_SHIPPED,
+          "^packages/(gmail|graph|imap|testing)/",
+          "^apps/desktop/src/providers/",
+        ],
+      },
+      to: { path: "^packages/(gmail|graph|imap)/" },
+    },
+    {
       name: "pipeline-knows-no-domain",
       severity: "error",
       comment: "pipeline runs the handlers it is given; it imports only kernel and logger.",
