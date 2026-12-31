@@ -1,7 +1,7 @@
 export const waitingSheetMessages = {
   en: {
     "waiting.title.waiting": { text: "Waiting on you", params: [] },
-    "waiting.title.deadlines": { text: "Deadlines", params: [] },
+    "waiting.title.deadlines": { text: "Unopened notices", params: [] },
     "waiting.title.important": { text: "Important people", params: [] },
     "waiting.note": { text: "Oldest first", params: [] },
     "waiting.group.older": { text: "More than a week", params: [] },
@@ -23,7 +23,7 @@ export const waitingSheetMessages = {
   },
   fr: {
     "waiting.title.waiting": { text: "En attente de votre réponse", params: [] },
-    "waiting.title.deadlines": { text: "Échéances", params: [] },
+    "waiting.title.deadlines": { text: "Avis non lus", params: [] },
     "waiting.title.important": { text: "Personnes importantes", params: [] },
     "waiting.note": { text: "Du plus ancien au plus récent", params: [] },
     "waiting.group.older": { text: "Plus d’une semaine", params: [] },
@@ -45,7 +45,7 @@ export const waitingSheetMessages = {
   },
   ja: {
     "waiting.title.waiting": { text: "返信を待っている人", params: [] },
-    "waiting.title.deadlines": { text: "期限", params: [] },
+    "waiting.title.deadlines": { text: "未読のお知らせ", params: [] },
     "waiting.title.important": { text: "大切な相手", params: [] },
     "waiting.note": { text: "古い順", params: [] },
     "waiting.group.older": { text: "1週間以上前", params: [] },

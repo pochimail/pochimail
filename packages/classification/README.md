@@ -2,7 +2,7 @@
 
 ## Why this package exists
 Domain package.
-Understanding each email: its type, signals and topics, and the reason and confidence behind them (ADR 0016).
+Understanding each email: its type and signals, and the reason and confidence behind them (ADR 0016).
 
 ## Owns
 - The five email types (the stored `category` label holds one, ADR 0014), signal kinds, topics, derived data (`DerivedMessage`), stored signals.

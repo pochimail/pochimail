@@ -8,13 +8,12 @@ Pochimail is a free desktop app that tidies email on your computer: it shows who
 - **Users**: non-technical people with years of email across accounts who want to stop missing what matters, free space, find documents and trust that nothing is lost.
 
 ## Jobs (chosen at setup, any combination)
-1. **Catch what matters**: people waiting on you, threads waiting on others, deadlines, important senders.
+1. **Catch what matters**: people waiting on you, threads waiting on others, recent unopened notices, important senders.
 2. **Declutter**: unsubscribe, archive old alert emails, delete what is useless.
-3. **Organize**: topics applied as real provider labels; types drive actions ([ADR 0016](adr/0016-fixed-types-and-automatic-topics.md)).
-4. **Save documents**: invoices, contracts, IDs, payslips, saved to a folder the user chooses ([ADR 0010](adr/0010-saved-attachments-go-to-user-storage.md)).
+3. **Save documents**: invoices, contracts, IDs, payslips, saved to a folder the user chooses ([ADR 0010](adr/0010-saved-attachments-go-to-user-storage.md)).
 
 ## Autonomy: you answer, Pochi follows through ([ADR 0021](adr/0021-autonomy-as-accepted-rules.md))
-- There are no global modes. Over time Pochi proposes suggestions, for email and for documents: a folder for invoices from one sender, unsubscribe from a sender you never open, a reminder before a contract renews, people waiting on you. Each has three answers: **Accept**, **Later**, **Never**.
+- There are no global modes. Over time Pochi proposes suggestions, for email and for documents: a folder for invoices from one sender, unsubscribe from a sender you never open, people waiting on you. Each has three answers: **Accept**, **Later**, **Never**.
 - **Autopilot** is what you accepted, sender by sender. It only archives, when a sender has no unsubscribe or keeps writing after 5 days, with undo.
 - Pochi pre-picks only what it is sure about. Otherwise nothing changes until you confirm. Unsure or protected email is never offered. **Never** is remembered.
 - It never deletes or touches personal, protected, unsure or kept email. Stop ends it for a sender and keeps them.
@@ -25,10 +24,9 @@ Pochimail is a free desktop app that tidies email on your computer: it shows who
 - Every batch is previewed, every action is logged and undoable. Unsubscribe is the exception and the UI says so first ([ADR 0013](adr/0013-unsubscribe-suggested-user-decides.md)).
 
 ## Mail model
-- **Types, signals and topics** ([ADR 0016](adr/0016-fixed-types-and-automatic-topics.md)): every email has one of five types (personal, transactional, notification (shown as Alert emails), newsletter, promotion), per-email signals that drive protection, and topics discovered from the user's own mailbox. *Suspicious* is a flag. The sidebar has one Clean up entry and lists the topics once there are any.
-- **Topics** (any number, user-editable): Job search, Work, Finance, Home, Health, Travel, Family, Projects…
+- **Types and signals** ([ADR 0016](adr/0016-fixed-types-and-automatic-topics.md)): every email has one of five types (personal, transactional, notification (shown as Alert emails), newsletter, promotion), and per-email signals that drive protection. *Suspicious* is a flag. The sidebar has one Clean up entry.
 - **Cleanup lists** cover alerts, newsletters and promotions. Personal and transactional email are not cleanup lists: people waiting on you appear in Pochi's plan, documents in Documents ([ADR 0021](adr/0021-autonomy-as-accepted-rules.md)).
-- **Signals** (computed): needs a reply, waiting on them, important sender, has a document, time-sensitive, old and never opened.
+- **Signals** (computed): needs a reply, waiting on them, important sender, has a document, time-sensitive (a recent unopened receipt or account notice), old and never opened.
 - Classification is local, cheapest first: rules, then calibrated decision heads, then a small local LLM ([ADR 0006](adr/0006-local-ai-runtimes-and-models.md)). It learns from the user's corrections, on the device.
 
 ## Principles
