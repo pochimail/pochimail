@@ -10,6 +10,7 @@ import type { Thread } from "@pochimail/mailbox/model/thread";
 export const WS_A = "ws-a" as WorkspaceId;
 export const WS_B = "ws-b" as WorkspaceId;
 export const ACCOUNT_1 = "acc-1" as AccountId;
+export const ACCOUNT_2 = "acc-2" as AccountId;
 const AT = "2026-01-01T00:00:00.000Z";
 
 export const makeAccount = (over: Partial<Account> = {}): Account => ({

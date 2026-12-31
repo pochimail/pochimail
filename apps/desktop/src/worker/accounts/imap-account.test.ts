@@ -1,8 +1,9 @@
 // Guards: an IMAP account that cannot connect, be read, cleaned up or undone in the app, keeps a refused
 // password, puts a password in a log, or cannot take a new one.
 
-import { imapId } from "@pochimail/imap/mapping";
-import { ok } from "@pochimail/kernel/result";
+import { idIn } from "@pochimail/imap/mapping";
+import { AccountId } from "@pochimail/kernel/ids";
+import { ok, unwrap } from "@pochimail/kernel/result";
 import {
   FAKE_IMAP_PASSWORD,
   FAKE_IMAP_USER,
@@ -25,7 +26,8 @@ afterEach(async () => {
 });
 
 const messages = [1, 2, 3].map((n) => makeIncomingMessage(n, { hasListUnsubscribe: true }));
-const ids = messages.map((m) => imapId(`<${m.id}>`));
+const idsIn = (accountId: string) =>
+  messages.map((m) => idIn(unwrap(AccountId(accountId)), `<${m.id}>`));
 
 const start = async (user = FAKE_IMAP_USER, address = user) => {
   const server = await startFakeImapServer({
@@ -70,6 +72,7 @@ describe("an IMAP account in the app", () => {
   it("signs in to iCloud with the short user name, then and later", async () => {
     const { client, harness, connect, held } = await start("owner", "owner@icloud.com");
     const accountId = await connect();
+    const ids = idsIn(accountId);
     expect(await client.call("overview.get", { accountId })).toMatchObject({ scanned: 3 });
     await client.call("cleanup.apply", {
       accountId,
@@ -117,6 +120,7 @@ describe("an IMAP account in the app", () => {
   it("connects, reads, names senders, then archives, deletes and undoes", async () => {
     const { client, harness, connect, held } = await start();
     const accountId = await connect();
+    const ids = idsIn(accountId);
     expect(await client.call("accounts.list")).toEqual([
       { id: accountId, provider: "imap", displayName: FAKE_IMAP_USER },
     ]);
@@ -153,6 +157,7 @@ describe("an IMAP account in the app", () => {
       { text: "Hi" },
     );
     const accountId = await connect();
+    const ids = idsIn(accountId);
     // A sync, then the search that reads old mail beside it.
     await client.call("sync.now", { accountId });
     await harness.idle();

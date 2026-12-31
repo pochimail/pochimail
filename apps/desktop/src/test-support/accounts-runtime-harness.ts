@@ -35,6 +35,8 @@ export interface RuntimeHarness {
   readonly opened: readonly string[];
   readonly secrets: ReturnType<typeof createInMemorySecretStore>;
   mailbox(address: string): FakeGmailServer;
+  /** Gives one Outlook address its own mailbox; the others share `options.outlook`. */
+  outlookMailbox(address: string, server: ReturnType<typeof createFakeGraphServer>): void;
   fill(address: string, count: number): void;
   connect(address: string): Promise<string>;
   refuseGmail(address: string, refuse: ((url: string) => boolean) | undefined): void;
@@ -105,6 +107,7 @@ export const startRuntimeHarness = async (
     }
     return server;
   };
+  const outlookMailboxes = new Map<string, ReturnType<typeof createFakeGraphServer>>();
   const addressOfRefresh = new Map<string, string>();
   const addressOfAccess = new Map<string, string>();
   const refusals = new Map<string, (url: string) => boolean>();
@@ -150,13 +153,18 @@ export const startRuntimeHarness = async (
       learn(response.body, new URLSearchParams(init.body ?? "").get("refresh_token"));
     return response;
   };
+  const addressBehind = (init: Parameters<Fetch>[1]) =>
+    addressOfAccess.get(
+      (init.headers?.authorization ?? init.headers?.Authorization ?? "").replace("Bearer ", ""),
+    );
+  const outlookFetch: Fetch = async (url, init) => {
+    const own = outlookMailboxes.get(addressBehind(init) ?? "") ?? options.outlook;
+    if (own === undefined) return unauthorized();
+    return own.fetch(url, init);
+  };
   const gmailFetch: Fetch = async (url, init) => {
     if (gmailOffline) throw new Error("offline");
-    const bearer = (init.headers?.authorization ?? init.headers?.Authorization ?? "").replace(
-      "Bearer ",
-      "",
-    );
-    const address = addressOfAccess.get(bearer);
+    const address = addressBehind(init);
     if (address === undefined) return unauthorized();
     if (refusals.get(address)?.(url) === true) return unauthorized();
     const hold = holds.get(address);
@@ -223,7 +231,7 @@ export const startRuntimeHarness = async (
                   authorizeUrl: oauth.authorizeUrl,
                   tokenUrl: oauth.tokenUrl,
                 },
-                fetch: options.outlook.fetch,
+                fetch: outlookFetch,
               },
             }),
       },
@@ -247,6 +255,7 @@ export const startRuntimeHarness = async (
     opened,
     secrets,
     mailbox,
+    outlookMailbox: (address, server) => void outlookMailboxes.set(address, server),
     fill: (address, count) => {
       for (let n = 1; n <= count; n += 1) {
         mailbox(address).add({

@@ -1,17 +1,17 @@
 // Guards: replies never seen, and your own mail moved out of Sent or lost by an undo.
 import type { Command } from "@pochimail/actions/model/action";
-import { imapId } from "@pochimail/imap/mapping";
+import { idIn } from "@pochimail/imap/mapping";
 import type { ImapProvider } from "@pochimail/imap/provider";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import { describe, expect, it } from "vitest";
-import { makeIncomingMessage } from "../fixtures.ts";
+import { ACCOUNT_1, makeIncomingMessage } from "../fixtures.ts";
 import { FAKE_IMAP_USER, type FakeImapOptions } from "./fake-imap-server.ts";
 import { connectImap, createImapHarness, live } from "./imap-harness.ts";
 
 const folders = { Sent: "\\Sent", Trash: "\\Trash" };
-const id = (n: number) => imapId(`<msg-${n}>`) as MessageId;
+const id = (n: number) => idIn(ACCOUNT_1, `<msg-${n}>`) as MessageId;
 const command = (kind: Command["kind"], numbers: number[], label?: string): Command => ({
   kind,
   messageIds: numbers.map(id),

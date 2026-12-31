@@ -9,7 +9,7 @@ import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { ACCOUNT_1, makeIncomingMessage } from "../fixtures.ts";
 import { createInMemoryUnitOfWork } from "../in-memory-store.ts";
-import { mailProviderContract } from "../mail-provider-contract.ts";
+import { mailAccountsContract, mailProviderContract } from "../mail-provider-contract.ts";
 import { runSyncContract } from "../sync-contract.ts";
 import { createGraphHarness } from "./graph-harness.ts";
 
@@ -17,6 +17,15 @@ import { createGraphHarness } from "./graph-harness.ts";
 mailProviderContract(() => {
   const { provider, deliver } = createGraphHarness({ pageSize: 2 });
   return { provider, deliver };
+});
+
+// Guards: the Graph adapter giving two accounts the same stored message.
+mailAccountsContract(async (accountId, mail) => {
+  const { provider, deliver } = createGraphHarness({ accountId });
+  // The server gives each mailbox ids of its own.
+  deliver({ ...mail, id: `${accountId}-${mail.id}`, threadId: `${accountId}-${mail.threadId}` });
+  const batch = await provider.sync(null, new AbortController().signal);
+  return batch.ok ? batch.value.messages : [];
 });
 
 // Guards: a Graph attachment that cannot be listed or saved the way the documents use cases expect.

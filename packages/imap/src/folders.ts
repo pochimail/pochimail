@@ -59,7 +59,7 @@ async function confirm(
   for (let start = 0; start < uids.length; start += CHANGE_SIZE) {
     const batch = uids.slice(start, start + CHANGE_SIZE);
     for (const message of await connection.fetchAll(batch, ENVELOPE, { uid: true })) {
-      const id = messageIdOf(message) as MessageId;
+      const id = messageIdOf(message, hints.accountId) as MessageId;
       if (expected.get(message.uid) === id) messages.set(id, [message.uid]);
     }
   }
@@ -82,7 +82,7 @@ async function scan(
   for (let last = exists; last > 0 && messages.size < ids.size; last -= SCAN_SIZE) {
     const range = `${Math.max(1, last - SCAN_SIZE + 1)}:${last}`;
     for (const message of await connection.fetchAll(range, ENVELOPE)) {
-      const id = messageIdOf(message) as MessageId;
+      const id = messageIdOf(message, hints.accountId) as MessageId;
       if (!ids.has(id)) continue;
       hints.remember(path, id, message.uid);
       messages.set(id, [...(messages.get(id) ?? []), message.uid]);
