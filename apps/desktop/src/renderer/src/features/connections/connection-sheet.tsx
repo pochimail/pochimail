@@ -130,7 +130,7 @@ export function ConnectionSheet({
                   key={`${proof.accountId} ${proof.messageId}`}
                   title={t(`connections.event.${proof.kind}`)}
                   line={longMonthLabel(proof.receivedAt, locale)}
-                  onOpen={openEmail(proof.accountId, proof.messageId)}
+                  email={openEmail(proof.accountId, proof.messageId)}
                   focused={index === added}
                 />
               ))}

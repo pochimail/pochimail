@@ -45,6 +45,7 @@ export interface GraphProvider
     DisplayFieldsReader<MailProviderError> {
   /** The signed-in mailbox's address: Microsoft's id token does not carry it for these scopes. */
   fetchAddress(signal: CancelSignal): AsyncResult<string, MailProviderError>;
+  fetchWebLink(messageId: string, signal: CancelSignal): AsyncResult<string, MailProviderError>;
   listAttachments(
     messageIds: readonly string[],
     signal: CancelSignal,
@@ -78,6 +79,7 @@ export function createGraphProvider(deps: GraphProviderDeps): GraphProvider {
     fetchBody: (messageId, signal) => live(signal, () => display.body(messageId, signal)),
     fetchDisplayFields: (ids, signal) => live(signal, () => display.fields(ids, signal)),
     fetchAddress: (signal) => live(signal, () => display.address(signal)),
+    fetchWebLink: (messageId, signal) => live(signal, () => display.webLink(messageId, signal)),
     listAttachments: (ids, signal) => live(signal, () => attachments.list(ids, signal)),
     downloadAttachment: (messageId, partId, signal) =>
       live(signal, () => attachments.download(messageId, partId, signal)),

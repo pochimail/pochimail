@@ -1,5 +1,4 @@
 import type { Account } from "@pochimail/accounts/model/account";
-import type { AccountsUnitOfWork } from "@pochimail/accounts/ports/unit-of-work";
 import type { ConnectAccount } from "@pochimail/accounts/use-cases/connect-account";
 import { ListAccounts } from "@pochimail/accounts/use-cases/list-accounts";
 import type { RemoveAccount } from "@pochimail/accounts/use-cases/remove-account";
@@ -11,21 +10,18 @@ import {
   ProviderFailed,
   StorageError,
 } from "@pochimail/kernel/errors";
-import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
-import type { Logger } from "@pochimail/logger/logger";
+import { AccountId } from "@pochimail/kernel/ids";
 import { InvalidCallback, MissingClientConfig, SignInCancelled } from "@pochimail/net/oauth/errors";
 import type { SignInError, SignInGrant } from "@pochimail/net/oauth/sign-in";
 import { causeName } from "#shared/cause-name.ts";
 import type { EventOf, InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
-import { MAIL_SERVICES } from "#shared/mail-services.ts";
 import type { createImapAccounts } from "./imap-account.ts";
+import { createWebPageProcedures, type WebPageProcedureDeps } from "./web-page-procedures.ts";
 
 type OAuthAccount = Exclude<Account["provider"], "imap">;
 
-interface AccountProcedureDeps {
-  readonly workspaceId: WorkspaceId;
-  readonly uow: AccountsUnitOfWork;
+interface AccountProcedureDeps extends WebPageProcedureDeps {
   readonly connectAccount: ConnectAccount;
   readonly removeAccount: RemoveAccount;
   readonly imap: Pick<ReturnType<typeof createImapAccounts>, "preset" | "server" | "connect">;
@@ -34,7 +30,6 @@ interface AccountProcedureDeps {
     signal: CancelSignal,
   ) => AsyncResult<SignInGrant, SignInError>;
   readonly outlookAvailable: boolean;
-  readonly openBrowser: (url: string) => Promise<void>;
   readonly startScan: (accountId: string) => Promise<{ readonly jobId: string }>;
   readonly revoke: (
     provider: Account["provider"],
@@ -45,7 +40,6 @@ interface AccountProcedureDeps {
   readonly stopScans: (accountId: string) => Promise<void>;
   readonly forgetAccount: (accountId: string) => Promise<void>;
   readonly clearClassifierCache?: () => void;
-  readonly logger: Logger;
   readonly emit: (event: EventOf<"app.events">) => void;
 }
 
@@ -109,6 +103,7 @@ export const createAccountProcedures = (
   | "accounts.imapPreset"
   | "accounts.imapServer"
   | "accounts.openPasswordPage"
+  | "accounts.openEmail"
   | "accounts.connectImap"
   | "accounts.reconnect"
   | "accounts.remove"
@@ -187,6 +182,7 @@ export const createAccountProcedures = (
     }
   };
   return {
+    ...createWebPageProcedures(deps),
     "scan.start": async ({ accountId }) => {
       if (removing.has(accountId)) throw new NotFound("Account");
       return deps.startScan(accountId);
@@ -223,10 +219,6 @@ export const createAccountProcedures = (
       const account = (await accounts()).find(({ id }) => id === accountId);
       if (account === undefined) throw new NotFound("Account");
       return deps.imap.server(account);
-    },
-    "accounts.openPasswordPage": async ({ provider }) => {
-      const page = MAIL_SERVICES[provider].passwordPage;
-      if (page !== undefined) await deps.openBrowser(page);
     },
     "accounts.connectImap": (input): Promise<ImapOutcome> =>
       whileWaiting(undefined, async (signal) => {

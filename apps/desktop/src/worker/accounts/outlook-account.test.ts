@@ -66,6 +66,20 @@ describe("Outlook in the app", () => {
     }
   });
 
+  it("opens an email with the link Microsoft gives for it, and nothing for one that is gone", async () => {
+    const harness = await startRuntimeHarness({ outlook: mailbox() });
+    harness.oauth.signInAs("owner@example.com");
+    const connected = await harness.client.call("accounts.connect", { provider: "microsoft" });
+    if (connected.status !== "connected") throw new Error(`connect answered ${connected.status}`);
+    const { accountId } = connected;
+    const open = (messageId: string) =>
+      harness.client.call("accounts.openEmail", { accountId, messageId });
+    expect(await open("m2")).toEqual({ opened: true });
+    expect(await open("gone")).toEqual({ opened: false });
+    expect(harness.opened).toEqual(["https://outlook.live.com/owa/?ItemID=m2"]);
+    await harness.idle();
+  });
+
   it.each(["90094", "900941", "900981"])(
     "says an administrator must approve on AADSTS%s",
     async (code) => {

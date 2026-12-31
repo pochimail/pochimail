@@ -76,6 +76,7 @@ export function createFakeGraphServer(
     id: s.message.id,
     conversationId: s.message.threadId,
     receivedDateTime: s.message.receivedAt,
+    webLink: `https://outlook.live.com/owa/?ItemID=${encodeURIComponent(s.message.id)}`,
     isRead: s.opened,
     flag: { flagStatus: s.flagged === true ? "flagged" : "notFlagged" },
     // Like Graph, inline attachments alone do not count.

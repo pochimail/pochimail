@@ -4,7 +4,7 @@ import { ProviderFailed } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
 import { senderDisplay } from "@pochimail/mailbox/policies/sender-display";
 import type { DisplayFields } from "@pochimail/mailbox/ports/display-fields-reader";
-import { bodySchema, GRAPH_BASE, meSchema, senderSchema } from "./api.ts";
+import { bodySchema, GRAPH_BASE, meSchema, senderSchema, webLinkSchema } from "./api.ts";
 import type { GraphClient } from "./client.ts";
 
 export class GraphDisplay {
@@ -34,6 +34,19 @@ export class GraphDisplay {
     return message.success
       ? ok(message.data.body.content)
       : err(new ProviderFailed("Message has no text"));
+  }
+
+  /** The page that shows a message in Outlook on the web, as Microsoft gives it. */
+  async webLink(id: string, signal: CancelSignal): AsyncResult<string, MailProviderError> {
+    const reply = await this.client.get({
+      url: `${GRAPH_BASE}/messages/${encodeURIComponent(id)}?$select=webLink`,
+      signal,
+    });
+    if (!reply.ok) return reply;
+    const message = webLinkSchema.safeParse(reply.value.json);
+    return message.success
+      ? ok(message.data.webLink)
+      : err(new ProviderFailed("Message has no web link"));
   }
 
   async fields(

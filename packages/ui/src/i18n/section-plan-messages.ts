@@ -5,6 +5,8 @@ export const sectionPlanMessages = {
     "section.panel.unkept": { text: "{name} is no longer kept.", params: ["name"] },
     "section.panel.gmail": { text: "Open in Gmail", params: [] },
     "section.panel.gmailFailed": { text: "I couldn’t open Gmail.", params: [] },
+    "section.panel.outlook": { text: "Open in Outlook", params: [] },
+    "section.panel.outlookFailed": { text: "I couldn’t open Outlook.", params: [] },
     "section.panel.weekly": { text: "Emails per week, last 6 months", params: [] },
     "section.panel.weeksAgo": {
       text: "{count, plural, =0 {This week} one {# week ago} other {# weeks ago}}",
@@ -63,6 +65,8 @@ export const sectionPlanMessages = {
     "section.panel.unkept": { text: "{name} n’est plus conservé.", params: ["name"] },
     "section.panel.gmail": { text: "Ouvrir dans Gmail", params: [] },
     "section.panel.gmailFailed": { text: "Je n’ai pas pu ouvrir Gmail.", params: [] },
+    "section.panel.outlook": { text: "Ouvrir dans Outlook", params: [] },
+    "section.panel.outlookFailed": { text: "Je n’ai pas pu ouvrir Outlook.", params: [] },
     "section.panel.weekly": { text: "E-mails par semaine sur 6 mois", params: [] },
     "section.panel.weeksAgo": {
       text: "{count, plural, =0 {Cette semaine} one {Il y a # semaine} other {Il y a # semaines}}",
@@ -124,6 +128,8 @@ export const sectionPlanMessages = {
     "section.panel.unkept": { text: "{name} の「残す」を解除しました。", params: ["name"] },
     "section.panel.gmail": { text: "Gmailで開く", params: [] },
     "section.panel.gmailFailed": { text: "Gmailを開けませんでした。", params: [] },
+    "section.panel.outlook": { text: "Outlookで開く", params: [] },
+    "section.panel.outlookFailed": { text: "Outlookを開けませんでした。", params: [] },
     "section.panel.weekly": { text: "週ごとのメール数（過去6か月）", params: [] },
     "section.panel.weeksAgo": {
       text: "{count, plural, =0 {今週} other {#週間前}}",
