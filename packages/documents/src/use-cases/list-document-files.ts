@@ -29,12 +29,15 @@ interface FileQuery {
   /** Only files from this company. */
   readonly domain?: string;
   readonly offset: number;
+  /** Fewer than a full page, for a list shown beside other things. */
+  readonly limit?: number;
 }
 
 export class ListDocumentFiles {
   constructor(private readonly deps: { readonly catalog: Pick<AttachmentCatalog, "files"> }) {}
 
   async execute(ws: WorkspaceId, query: FileQuery): AsyncResult<DocumentFilePage, StorageError> {
+    const limit = query.limit ?? FILE_PAGE_SIZE;
     const stored = await this.deps.catalog.files(
       ws,
       {
@@ -42,12 +45,12 @@ export class ListDocumentFiles {
         ...(query.kind === undefined ? {} : { documentKinds: [query.kind] }),
         ...(query.domain === undefined ? {} : { domain: query.domain }),
       },
-      { offset: query.offset, limit: FILE_PAGE_SIZE },
+      { offset: query.offset, limit },
     );
     if (!stored.ok) return stored;
     return ok({
       files: stored.value.map(rowOf),
-      nextOffset: stored.value.length < FILE_PAGE_SIZE ? null : query.offset + stored.value.length,
+      nextOffset: stored.value.length < limit ? null : query.offset + stored.value.length,
     });
   }
 }

@@ -21,12 +21,18 @@ export const documentFilesQuery = (
   client: RpcClient,
   accountIds: readonly string[],
   of: { readonly kind?: DocumentKind; readonly domain?: string },
+  firstPage?: number,
 ) =>
   infiniteQueryOptions({
     queryKey: queryKeys.documentFiles(accountIds, of),
     enabled: accountIds.length > 0,
     initialPageParam: 0,
     queryFn: ({ pageParam }) =>
-      client.call("documents.files", { accountIds: [...accountIds], ...of, offset: pageParam }),
+      client.call("documents.files", {
+        accountIds: [...accountIds],
+        ...of,
+        offset: pageParam,
+        ...(pageParam === 0 && firstPage !== undefined ? { limit: firstPage } : {}),
+      }),
     getNextPageParam: (last) => last.nextOffset ?? undefined,
   });

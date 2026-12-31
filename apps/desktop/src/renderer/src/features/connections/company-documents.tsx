@@ -1,14 +1,18 @@
 import { parseDocumentId } from "@pochimail/documents/model/saved-document";
 import { Button } from "@pochimail/ui/components/button";
+import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { LoadMore } from "#renderer/lib/load-more.tsx";
 import { longMonthLabel } from "#renderer/lib/month-label.ts";
 import { documentFilesQuery } from "#renderer/lib/query/document-queries.ts";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { useOpenEmail } from "#renderer/lib/use-open-email.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
-import { LinkRow } from "./link-row.tsx";
+import { LinkRow, takeFocus } from "./link-row.tsx";
+
+const FIRST_PAGE = 5;
 
 export function CompanyDocuments({
   domain,
@@ -23,17 +27,31 @@ export function CompanyDocuments({
   const t = useT();
   const locale = useLocale();
   const openEmail = useOpenEmail();
-  const files = useInfiniteQuery(documentFilesQuery(useWorkerClient(), accountIds, { domain }));
+  const files = useInfiniteQuery(
+    documentFilesQuery(useWorkerClient(), accountIds, { domain }, FIRST_PAGE),
+  );
   const listed = files.data?.pages.flatMap((page) => page.files) ?? [];
+  const [added, setAdded] = useState((): number | undefined => undefined);
+  const more = () => {
+    setAdded(listed.length);
+    void files.fetchNextPage();
+  };
+  const problem = (retry: () => void, focused: boolean) => (
+    <p role="alert" className="m-0 flex flex-wrap items-center gap-3 text-ui">
+      {t("connections.documents.error")}
+      <Button ref={focused ? takeFocus : undefined} variant="secondary" size="sm" onClick={retry}>
+        {t("overview.retry")}
+      </Button>
+    </p>
+  );
   if (files.isError && listed.length === 0)
-    return (
-      <p role="alert" className="m-0 flex flex-wrap items-center gap-3 text-ui">
-        {t("connections.documents.error")}
-        <Button variant="secondary" size="sm" onClick={() => void files.refetch()}>
-          {t("overview.retry")}
-        </Button>
-      </p>
-    );
+    return problem(() => {
+      setAdded(0);
+      void files.refetch();
+    }, false);
+  if (files.isPending && total !== undefined && total > 0) {
+    return <Skeleton aria-hidden className="h-28 shrink-0" />;
+  }
   if (listed.length === 0) return null;
   return (
     <section className="flex shrink-0 flex-col gap-1">
@@ -46,18 +64,23 @@ export function CompanyDocuments({
         )}
       </SectionTitle>
       <ul className="m-0 list-none divide-y border-y p-0">
-        {listed.map((file) => (
+        {listed.map((file, index) => (
           <LinkRow
             key={`${file.accountId} ${file.id}`}
             title={t(`connections.document.${file.kind}`)}
             line={longMonthLabel(file.receivedAt, locale)}
             onOpen={openEmail(file.accountId, parseDocumentId(file.id)?.messageId)}
+            focused={index === added}
           />
         ))}
       </ul>
-      <LoadMore pages={files} variant="ghost">
-        {t("review.list.more")}
-      </LoadMore>
+      {files.isFetchNextPageError ? (
+        problem(more, true)
+      ) : (
+        <LoadMore pages={files} variant="ghost" onClick={more}>
+          {t("review.list.more")}
+        </LoadMore>
+      )}
     </section>
   );
 }

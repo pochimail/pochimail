@@ -45,8 +45,8 @@
   <div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2>Mapfold</h2><p class="cap">mapfold.example</p></div><span class="btn icon ghost" aria-label="Close">${ICON.x}</span></div>
   <div>${fact("Emails", 4)}${fact("Opened", 1)}${fact("Last email", "October 2019")}${fact("Status", `<span class="btn sm" aria-expanded="true">Close ${ICON.down}</span>`)}</div>
   <div class="menu" role="menu"><div role="menuitemradio">Keep</div><div role="menuitemradio">Change address</div><div class="on" role="menuitemradio" aria-checked="true">Close<span style="margin-left:auto;display:flex">${ICON.check}</span></div><div role="menuitemradio">No status</div></div>
-  ${links("Documents", [["Invoice", "September 2019"], ["Contract", "August 2017"]], 2)}
   ${links("Account emails", [["Password reset", "October 2019"], ["Account created", "August 2017"]])}
+  ${links("Documents", [["Invoice", "September 2019"], ["Contract", "August 2017"]], 2)}
   <div class="row foot"><span class="btn">See all in Gmail ${ICON.ext}</span><span class="btn ghost" style="margin-left:auto">Not mine</span></div></aside>`;
   const empty = () => `${banner({ pose: "reading", state: "thinking", say: "I’m still reading your email." })}<div class="pad">${emptyP({ page: true, obj: "key", u: "linked", title: "No connections yet", body: "Accounts, subscriptions and orders appear as I find them." })}</div>`;
   const connections = (content, o) => () => shell("connections", content(), o);

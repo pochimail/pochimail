@@ -21,6 +21,7 @@ export const documentsQueries = {
       kind: kind.optional(),
       domain: z.string().max(255).optional(),
       offset: z.number().int().nonnegative().optional(),
+      limit: z.number().int().positive().max(FILE_PAGE_SIZE).optional(),
     }),
     output: z.object({
       files: z

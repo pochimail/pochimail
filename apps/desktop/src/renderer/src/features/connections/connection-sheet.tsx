@@ -74,6 +74,7 @@ export function ConnectionSheet({
   const openEmail = useOpenEmail();
   const { list, selected, accountIds } = useSelectedAccounts();
   const [shown, setShown] = useState(SHOWN);
+  const [added, setAdded] = useState((): number | undefined => undefined);
   const history = useQuery(connectionHistoryQuery(client, domain, selected ?? undefined));
   const proofs = history.data?.proofs ?? [];
   const scan = useScanStatus(accountIds);
@@ -110,17 +111,17 @@ export function ConnectionSheet({
             </span>
           }
         />
-        <CompanyDocuments domain={domain} accountIds={accountIds} total={summary?.documents} />
         {proofs.length > 0 && (
           <section className="flex shrink-0 flex-col gap-1">
             <SectionTitle className="m-0">{t("connections.history.title")}</SectionTitle>
             <ol className="m-0 list-none divide-y border-y p-0">
-              {proofs.slice(0, shown).map((proof) => (
+              {proofs.slice(0, shown).map((proof, index) => (
                 <LinkRow
                   key={`${proof.accountId} ${proof.messageId}`}
                   title={t(`connections.event.${proof.kind}`)}
                   line={longMonthLabel(proof.receivedAt, locale)}
                   onOpen={openEmail(proof.accountId, proof.messageId)}
+                  focused={index === added}
                 />
               ))}
             </ol>
@@ -130,11 +131,15 @@ export function ConnectionSheet({
           <Button
             variant="ghost"
             className="shrink-0 self-start"
-            onClick={() => setShown(shown + SHOWN)}
+            onClick={() => {
+              setAdded(shown);
+              setShown(shown + SHOWN);
+            }}
           >
             {t("review.list.more")}
           </Button>
         )}
+        <CompanyDocuments domain={domain} accountIds={accountIds} total={summary?.documents} />
         <div className={PANEL_FOOT}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             {gmail !== undefined && (

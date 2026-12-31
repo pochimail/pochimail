@@ -48,7 +48,13 @@ const summary = {
 
 type Files = OutputOf<"documents.files">["files"];
 
-const open = (connections: Connections, sent: Sent = [], reading = false, files: Files = []) => {
+const open = (
+  connections: Connections,
+  sent: Sent = [],
+  reading = false,
+  files: Files = [],
+  failures: { next: number } = { next: 0 },
+) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
@@ -93,10 +99,12 @@ const open = (connections: Connections, sent: Sent = [], reading = false, files:
         sent.push(input);
         return {};
       },
-      "documents.files": ({ domain }) => ({
-        files: files.filter((file) => file.domain === domain),
-        nextOffset: null,
-      }),
+      "documents.files": ({ domain, offset = 0, limit = 50 }) => {
+        if (offset > 0 && failures.next-- > 0) throw new Error("unreadable");
+        const from = files.filter((file) => file.domain === domain);
+        const end = offset + limit;
+        return { files: from.slice(offset, end), nextOffset: end < from.length ? end : null };
+      },
       "connections.history": () => ({
         proofs: connections.slice(0, 1).map(({ proof }) => proof),
         summary,
@@ -207,6 +215,29 @@ describe("connections page", () => {
     const other = await openDetail("shop.example");
     await within(other).findByText("Password reset");
     expect(within(other).queryByRole("button", { name: "See all in Gmail" })).toBeNull();
+  });
+
+  // Guards: documents past the first few out of reach, a failed page with no way to ask again, or focus thrown out of the panel by "Show more".
+  it("lists the first documents, then the rest, with a retry and focus on the new rows", async () => {
+    const files: Files = Array.from({ length: 8 }, (_, index) => ({
+      id: `doc${index}/1`,
+      accountId: "g",
+      domain: "bank.example",
+      kind: "invoice",
+      receivedAt: `2026-0${8 - index}-04T09:00:00.000Z`,
+      saved: false,
+      path: null,
+    }));
+    open([connection("bank.example", "g")], [], false, files, { next: 1 });
+    const dialog = await openDetail("bank.example");
+    const rows = () => within(dialog).queryAllByRole("button", { name: /^Invoice/u });
+    await waitFor(() => expect(rows()).toHaveLength(5));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Show more" }));
+    const retry = await within(dialog).findByRole("button", { name: "Try again" });
+    await waitFor(() => expect(document.activeElement).toBe(retry));
+    fireEvent.click(retry);
+    await waitFor(() => expect(rows()).toHaveLength(8));
+    expect(document.activeElement).toBe(rows()[5]);
   });
 
   // Guards: a mark or "Not mine" without a way back, or a tab that is not kept in the address.
