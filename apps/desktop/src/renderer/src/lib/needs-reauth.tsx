@@ -40,6 +40,14 @@ export const useSignedOut = (accountIds: readonly string[]): readonly string[] =
   return accountIds.filter((id) => needsReauth.some((entry) => entry.accountId === id));
 };
 
+type ReconnectFailure = Extract<OutputOf<"accounts.reconnect">, { status: "failed" }>["reason"];
+
+const reconnectProblem = (reason: ReconnectFailure) => {
+  if (reason === "wrong-account") return "reconnect.wrongAccount";
+  if (reason === "admin-approval") return "connect.outlook.adminApproval";
+  return "reconnect.failed";
+};
+
 let latestAttempt = 0;
 
 export function useReconnect(): (accountId: string) => Promise<void> {
@@ -66,10 +74,7 @@ export function useReconnect(): (accountId: string) => Promise<void> {
         toast(t("connect.cancelled"), { action });
         return;
       }
-      toast.error(
-        t(outcome.reason === "wrong-account" ? "reconnect.wrongAccount" : "reconnect.failed"),
-        { action },
-      );
+      toast.error(t(reconnectProblem(outcome.reason)), { action });
     },
     [client, navigate, t],
   );

@@ -16,6 +16,7 @@ export type ProblemKey =
   | "connect.providerFailed"
   | "connect.outlook.noAddress"
   | "connect.outlook.providerFailed"
+  | "connect.outlook.adminApproval"
   | "connect.storageUnavailable";
 
 const problemKey = (
@@ -32,6 +33,7 @@ const problemKey = (
     return outlook ? "connect.outlook.noAddress" : "connect.noAddress";
   if (outcome.reason === "provider-failed")
     return outlook ? "connect.outlook.providerFailed" : "connect.providerFailed";
+  if (outcome.reason === "admin-approval") return "connect.outlook.adminApproval";
   if (outcome.reason === "storage-unavailable") return "connect.storageUnavailable";
   return "connect.failed";
 };
