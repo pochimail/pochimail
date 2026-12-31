@@ -18,6 +18,7 @@ import type { SignInError, SignInGrant } from "@pochimail/net/oauth/sign-in";
 import { causeName } from "#shared/cause-name.ts";
 import type { EventOf, InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
+import { MAIL_SERVICES } from "#shared/mail-services.ts";
 import type { createImapAccounts } from "./imap-account.ts";
 
 type OAuthAccount = Exclude<Account["provider"], "imap">;
@@ -33,6 +34,7 @@ interface AccountProcedureDeps {
     signal: CancelSignal,
   ) => AsyncResult<SignInGrant, SignInError>;
   readonly outlookAvailable: boolean;
+  readonly openBrowser: (url: string) => Promise<void>;
   readonly startScan: (accountId: string) => Promise<{ readonly jobId: string }>;
   readonly revoke: (
     provider: Account["provider"],
@@ -103,6 +105,7 @@ export const createAccountProcedures = (
   | "accounts.providers"
   | "accounts.connect"
   | "accounts.imapPreset"
+  | "accounts.openPasswordPage"
   | "accounts.connectImap"
   | "accounts.reconnect"
   | "accounts.remove"
@@ -213,6 +216,10 @@ export const createAccountProcedures = (
         return { status: connected.value.status, accountId };
       }),
     "accounts.imapPreset": ({ address }) => deps.imap.preset(address),
+    "accounts.openPasswordPage": async ({ provider }) => {
+      const page = MAIL_SERVICES[provider].passwordPage;
+      if (page !== undefined) await deps.openBrowser(page);
+    },
     "accounts.connectImap": (input): Promise<ImapOutcome> =>
       whileWaiting(undefined, async (signal) => {
         const outcome = await deps.imap.connect(input, signal);
