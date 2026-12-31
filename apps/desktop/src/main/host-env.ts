@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { type DemoScale, demoSwitches } from "#shared/demo.ts";
 import { e2eSeamEnv } from "#shared/e2e-seam.ts";
 
-declare const __POCHIMAIL_GOOGLE_CLIENT__: Readonly<Record<string, string>> | undefined;
+declare const __POCHIMAIL_OAUTH_CLIENTS__: Readonly<Record<string, string>> | undefined;
 
 export const MODELS_DIR = "models";
 
@@ -28,6 +28,16 @@ const pick = (
     }),
   );
 
+/** A developer's own Google id drops the baked Google pair: an id never goes with another's secret. */
+const bakedClients = (
+  env: Readonly<Record<string, string | undefined>>,
+): Record<string, string> => {
+  if (typeof __POCHIMAIL_OAUTH_CLIENTS__ === "undefined") return {};
+  const { POCHIMAIL_GOOGLE_CLIENT_ID, POCHIMAIL_GOOGLE_CLIENT_SECRET, ...others } =
+    __POCHIMAIL_OAUTH_CLIENTS__;
+  return env.POCHIMAIL_GOOGLE_CLIENT_ID === undefined ? __POCHIMAIL_OAUTH_CLIENTS__ : others;
+};
+
 export const hostEnvironments = (
   demo: DemoScale | undefined,
   env: Readonly<Record<string, string | undefined>>,
@@ -48,10 +58,7 @@ export const hostEnvironments = (
     demoEnv,
     workerEnv: () => ({
       ...demoEnv,
-      ...(env.POCHIMAIL_GOOGLE_CLIENT_ID === undefined &&
-      typeof __POCHIMAIL_GOOGLE_CLIENT__ !== "undefined"
-        ? __POCHIMAIL_GOOGLE_CLIENT__
-        : {}),
+      ...bakedClients(env),
       ...pick(env, [
         "POCHIMAIL_GOOGLE_CLIENT_ID",
         "POCHIMAIL_GOOGLE_CLIENT_SECRET",

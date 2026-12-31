@@ -66,7 +66,9 @@ const harness = (
           await new Promise<void>((resolve) => (release = resolve));
         return outcomes.shift() ?? { status: "failed" as const, reason: "unknown" as const };
       },
-      "accounts.imapPreset": () => ({ provider: "icloud" as const }),
+      "accounts.imapPreset": ({ address }) => ({
+        provider: address.endsWith("@icloud.com") ? ("icloud" as const) : null,
+      }),
       "accounts.connectImap": (input: InputOf<"accounts.connectImap">) => {
         logins.push(input);
         return logins.length === 1
