@@ -2,6 +2,7 @@ export const queryRoots = {
   review: ["review"],
   mailbox: ["mailbox"],
   overview: ["overview"],
+  overviewAsk: ["overview", "ask"],
   activity: ["activity"],
   scan: ["scan"],
   scanStatus: ["scan", "status"],
@@ -26,7 +27,7 @@ export const queryKeys = {
   topicCounts: (accountIds: readonly string[]) => ["mailbox", "topics", accountIds] as const,
   overview: (accountId?: string) => ["overview", accountId ?? "all"] as const,
   overviewMailbox: (accountId?: string) => ["overview", "mailbox", accountId ?? "all"] as const,
-  overviewAsk: (accountId?: string) => ["overview", "ask", accountId ?? "all"] as const,
+  overviewAsk: (accountId?: string) => [...queryRoots.overviewAsk, accountId ?? "all"] as const,
   overviewWeek: (accountId?: string) => ["overview", "week", accountId ?? "all"] as const,
   connections: (kind: string, closed: boolean, accountId?: string, narrowed?: Narrowed) =>
     ["overview", "connections", accountId ?? "all", kind, closed, narrowed ?? {}] as const,
