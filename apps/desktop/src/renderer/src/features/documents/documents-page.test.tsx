@@ -44,6 +44,7 @@ const file = (domain: string, receivedAt: string, over: Partial<DocumentFile> = 
   id: `${domain.split(".")[0]}${receivedAt.slice(5, 7)}/1`,
   accountId: "a1",
   domain,
+  kind: "invoice" as const,
   receivedAt,
   saved: false,
   path: null,

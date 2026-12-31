@@ -11,36 +11,45 @@ import {
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { longMonthLabel } from "#renderer/lib/month-label.ts";
-import { Facts } from "#renderer/lib/panel-parts.tsx";
+import { openGmailSearch } from "#renderer/lib/open-gmail-search.ts";
+import { Facts, PANEL_FOOT } from "#renderer/lib/panel-parts.tsx";
 import { connectionHistoryQuery } from "#renderer/lib/query/overview-queries.ts";
 import { useScanStatus } from "#renderer/lib/scan-status.tsx";
+import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { useOpenEmail } from "#renderer/lib/use-open-email.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
+import { CompanyDocuments } from "./company-documents.tsx";
+import { LinkRow } from "./link-row.tsx";
 import { StatusMenu } from "./status-menu.tsx";
 
 const SHOWN = 20;
 
 function CompanyFacts({
   summary,
+  status,
 }: {
-  readonly summary: OutputOf<"connections.history">["summary"];
+  readonly summary: OutputOf<"connections.history">["summary"] | undefined;
+  readonly status: ReactNode;
 }) {
   const t = useT();
   const locale = useLocale();
-  const rows: (readonly [string, string])[] = [
-    [t("connections.fact.emails"), summary.emails.toLocaleString(locale)],
-    [t("connections.fact.opened"), summary.opened.toLocaleString(locale)],
-  ];
-  if (summary.lastReceivedAt !== null)
-    rows.push([t("connections.fact.last"), longMonthLabel(summary.lastReceivedAt, locale)]);
-  if (summary.documents > 0)
-    rows.push([t("connections.fact.documents"), summary.documents.toLocaleString(locale)]);
-  if (summary.unopenedNewsletters > 0)
-    rows.push([t("connections.fact.unopened"), summary.unopenedNewsletters.toLocaleString(locale)]);
+  const rows: (readonly [string, ReactNode])[] = [];
+  if (summary !== undefined) {
+    rows.push([t("connections.fact.emails"), summary.emails.toLocaleString(locale)]);
+    rows.push([t("connections.fact.opened"), summary.opened.toLocaleString(locale)]);
+    if (summary.lastReceivedAt !== null)
+      rows.push([t("connections.fact.last"), longMonthLabel(summary.lastReceivedAt, locale)]);
+    if (summary.unopenedNewsletters > 0)
+      rows.push([
+        t("connections.fact.unopened"),
+        summary.unopenedNewsletters.toLocaleString(locale),
+      ]);
+  }
+  rows.push([t("connections.fact.status"), status]);
   return <Facts rows={rows} />;
 }
 
@@ -63,13 +72,18 @@ export function ConnectionSheet({
   const locale = useLocale();
   const client = useWorkerClient();
   const openEmail = useOpenEmail();
-  const { selected, accountIds } = useSelectedAccounts();
+  const { list, selected, accountIds } = useSelectedAccounts();
   const [shown, setShown] = useState(SHOWN);
+  const [added, setAdded] = useState((): number | undefined => undefined);
   const history = useQuery(connectionHistoryQuery(client, domain, selected ?? undefined));
   const proofs = history.data?.proofs ?? [];
   const scan = useScanStatus(accountIds);
   // Counts would be short while mail is still being read.
   const summary = scan.known && !scan.active && !scan.paused ? history.data?.summary : undefined;
+  // Gmail can only show the company's mail in an account that has some.
+  const gmail = list.find(
+    ({ id, provider }) => provider === "google" && proofs.some(({ accountId }) => accountId === id),
+  )?.displayName;
   const named = name !== domain;
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
@@ -89,50 +103,59 @@ export function ConnectionSheet({
             </Button>
           </p>
         )}
-        {summary !== undefined && <CompanyFacts summary={summary} />}
+        <CompanyFacts
+          summary={summary}
+          status={
+            <span className="-my-1.5 inline-block">
+              <StatusMenu mark={mark} name={name} onMark={onMark} />
+            </span>
+          }
+        />
         {proofs.length > 0 && (
-          <ol className="m-0 list-none divide-y border-y p-0">
-            {proofs.slice(0, shown).map((proof) => {
-              const open = openEmail(proof.accountId, proof.messageId);
-              return (
-                <li
+          <section className="flex shrink-0 flex-col gap-1">
+            <SectionTitle className="m-0">{t("connections.history.title")}</SectionTitle>
+            <ol className="m-0 list-none divide-y border-y p-0">
+              {proofs.slice(0, shown).map((proof, index) => (
+                <LinkRow
                   key={`${proof.accountId} ${proof.messageId}`}
-                  className="grid min-h-12 grid-cols-[minmax(0,8rem)_minmax(0,1fr)_2rem] items-center gap-3 text-ui"
-                >
-                  <time dateTime={proof.receivedAt} className="text-muted-foreground tabular-nums">
-                    {longMonthLabel(proof.receivedAt, locale)}
-                  </time>
-                  <span>{t(`connections.event.${proof.kind}`)}</span>
-                  {open !== null && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      title={t("connections.open")}
-                      aria-label={t("connections.open.of", { name })}
-                      onClick={open}
-                    >
-                      <Icon name="ext" />
-                    </Button>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+                  title={t(`connections.event.${proof.kind}`)}
+                  line={longMonthLabel(proof.receivedAt, locale)}
+                  onOpen={openEmail(proof.accountId, proof.messageId)}
+                  focused={index === added}
+                />
+              ))}
+            </ol>
+          </section>
         )}
         {proofs.length > shown && (
           <Button
             variant="ghost"
             className="shrink-0 self-start"
-            onClick={() => setShown(shown + SHOWN)}
+            onClick={() => {
+              setAdded(shown);
+              setShown(shown + SHOWN);
+            }}
           >
             {t("review.list.more")}
           </Button>
         )}
-        <StatusMenu mark={mark} name={name} onMark={onMark} />
-        <p className="m-0 text-caption text-muted-foreground">{t("connections.status.note")}</p>
-        <Button variant="ghost" className="mt-auto shrink-0 self-start" onClick={onDismiss}>
-          {t("connections.notMine")}
-        </Button>
+        <CompanyDocuments domain={domain} accountIds={accountIds} total={summary?.documents} />
+        <div className={PANEL_FOOT}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {gmail !== undefined && (
+              <Button
+                variant="secondary"
+                onClick={() => openGmailSearch({ account: gmail, domain }, t)}
+              >
+                {t("connections.gmail.all")}
+                <Icon name="ext" className="size-4" />
+              </Button>
+            )}
+            <Button variant="ghost" className="ml-auto" onClick={onDismiss}>
+              {t("connections.notMine")}
+            </Button>
+          </div>
+        </div>
       </SheetContent>
     </Sheet>
   );
