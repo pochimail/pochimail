@@ -1,4 +1,4 @@
-import type { Command } from "@pochimail/actions/model/action";
+import { type Command, inverseOf } from "@pochimail/actions/model/action";
 import { type AppliedCommand, inverseWithOrigins } from "@pochimail/actions/ports/mail-commands";
 import { Cancelled, ProviderFailed } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
@@ -25,11 +25,14 @@ function appliedOf(command: Command, progress: Progress): AppliedCommand {
   const messageIds = command.messageIds.filter((id) => progress.has(id));
   const done =
     messageIds.length === command.messageIds.length ? command : { ...command, messageIds };
-  // Only `trash` records origins, and the Inbox is where `untrash` goes without one.
-  const inverse = inverseWithOrigins(done, (id) => {
-    const from = progress.get(id);
-    return from === "INBOX" ? undefined : from;
-  });
+  // Only `trash` records origins; a label command notes the folder its mail is in.
+  const inverse =
+    done.kind === "trash"
+      ? inverseWithOrigins(done, (id) => {
+          const from = progress.get(id);
+          return from === "INBOX" ? undefined : from;
+        })
+      : inverseOf(done);
   return { command: done, inverse };
 }
 
