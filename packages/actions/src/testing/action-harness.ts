@@ -4,20 +4,11 @@ import { type Command, inverseOf } from "../model/action.ts";
 import {
   type AppliedCommand,
   type MailCommands,
-  type MailProviderCapabilities,
   type MailProviderError,
   PartiallyApplied,
 } from "../ports/mail-commands.ts";
 import type { ActionsUnitOfWork } from "../ports/unit-of-work.ts";
 import type { ActionHarness } from "./contract-support.ts";
-
-export const BASE_CAPABILITIES = {
-  organization: "labels",
-  archive: "remove-inbox-label",
-  deltaSync: true,
-  pushWakeups: false,
-  unsubscribeSend: true,
-} as const;
 
 interface MailboxState {
   readonly archived: Set<string>;
@@ -58,7 +49,6 @@ function applyOne(
 }
 
 export function createActionHarness(
-  capabilities: MailProviderCapabilities,
   uow: ActionsUnitOfWork,
 ): ActionHarness & { failPartlyAt(id: string | null): void } {
   const state: MailboxState = {
@@ -69,7 +59,6 @@ export function createActionHarness(
     mutations: 0,
   };
   const provider: MailCommands = {
-    capabilities,
     async applyCommands(commands) {
       if (state.failNext) {
         const error = state.failNext;

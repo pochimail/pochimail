@@ -95,9 +95,4 @@ describe("IMAP sent mail", () => {
     );
     expect(held(server.folder("Sent"))).toEqual(["msg-2"]);
   });
-
-  it("can be opened", async () => {
-    const { provider } = await filled();
-    expect(unwrap(await provider.fetchBody(id(2), live()))).toBe("Hello");
-  });
 });

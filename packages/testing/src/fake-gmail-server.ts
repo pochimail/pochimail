@@ -33,17 +33,14 @@ interface Stored {
   readonly message: FakeGmailMessage;
   readonly labels: Set<string>;
   readonly files: FakeGmailFile[];
-  body: string;
   readonly seq: number;
 }
 
-const B64 = (text: string) => Buffer.from(text, "utf8").toString("base64url");
 const PREFIX = "/gmail/v1/users/me/";
 
 export interface FakeGmailServer {
   readonly fetch: Fetch;
   add(message: FakeGmailMessage): void;
-  setBody(id: string, body: string): void;
   attach(id: string, file: FakeGmailFile): void;
   labelsOf(id: string): readonly string[];
   markRead(id: string): void;
@@ -109,7 +106,6 @@ export function createFakeGmailServer(): FakeGmailServer {
       query.get("format") === "full"
         ? {
             headers,
-            body: { data: B64(s.body) },
             ...fullParts(s.message.id, s.files, ++attachmentReads),
           }
         : { headers, ...metadataParts(s.files) };
@@ -118,7 +114,7 @@ export function createFakeGmailServer(): FakeGmailServer {
       threadId: s.message.threadId,
       labelIds: [...s.labels],
       snippet: s.message.snippet,
-      sizeEstimate: 1000 + s.body.length,
+      sizeEstimate: 1000,
       internalDate: String(Date.parse(s.message.receivedAt)),
       payload,
     };
@@ -230,12 +226,8 @@ export function createFakeGmailServer(): FakeGmailServer {
     add(message) {
       const labelSet = new Set(["INBOX"]);
       if (!message.opened) labelSet.add("UNREAD");
-      messages.set(message.id, { message, labels: labelSet, files: [], body: "", seq: ++seq });
+      messages.set(message.id, { message, labels: labelSet, files: [], seq: ++seq });
       history.push({ id: ++historyId, type: "messageAdded", messageId: message.id });
-    },
-    setBody(id, body) {
-      const s = messages.get(id);
-      if (s) s.body = body;
     },
     attach(id, file) {
       messages.get(id)?.files.push(file);

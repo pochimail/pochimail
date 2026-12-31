@@ -5,7 +5,7 @@ import type { Sleep } from "@pochimail/net/egress/rate-limit";
 import { batchSchema, IMMUTABLE_IDS } from "./api.ts";
 import type { GraphClient } from "./client.ts";
 
-export const BATCH_MAX = 20;
+const BATCH_MAX = 20;
 const MAX_ATTEMPTS = 3;
 const MAX_WAIT_MS = 60_000;
 

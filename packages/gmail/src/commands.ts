@@ -11,7 +11,7 @@ import { createdLabelSchema, EXTRA_QUOTA_UNITS, labelsSchema } from "./api.ts";
 import type { GmailClient } from "./client.ts";
 import { readUnsubscribeHeaders } from "./unsubscribe-headers.ts";
 
-export const BATCH_MODIFY_MAX = 1_000;
+const BATCH_MODIFY_MAX = 1_000;
 
 type Done = AsyncResult<void, MailProviderError>;
 

@@ -166,15 +166,4 @@ describe("FixtureMailProvider", () => {
     expect(again.restarted).toBe(true);
     expect(again.messages).toHaveLength(expected);
   });
-
-  it("fetchBody decodes the real body and a vanished message is a Conflict (guards raw encoded bodies)", async () => {
-    const provider = make();
-    const { messages } = await syncAll(provider);
-    const body = await provider.fetchBody(firstOf(messages).id as never, live());
-    expect(
-      body.ok && !body.value.includes("=?") && !/^[A-Za-z0-9+/=]{60,}$/m.test(body.value),
-    ).toBe(true);
-    const missing = await provider.fetchBody("nope" as never, live());
-    expect(!missing.ok && missing.error.code).toBe("provider.conflict");
-  });
 });

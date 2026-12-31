@@ -42,7 +42,6 @@ describeActionUseCases("graph", () => {
   return {
     uow: createInMemoryActions().uow,
     provider: {
-      capabilities: h.provider.capabilities,
       applyCommands: async (commands, signal) => {
         const unsent = commands.some(
           (c) => c.kind === "mark-handled" && c.messageIds.some((id) => failing.includes(id)),
