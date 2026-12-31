@@ -43,6 +43,7 @@ export const historySchema = z.object({
         messagesAdded: z.array(changedSchema).default([]),
         labelsAdded: z.array(changedSchema).default([]),
         labelsRemoved: z.array(changedSchema).default([]),
+        messagesDeleted: z.array(changedSchema).default([]),
       }),
     )
     .default([]),

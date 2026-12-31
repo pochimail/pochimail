@@ -19,8 +19,11 @@ import { GmailAttachments } from "./attachments.ts";
 import { GmailClient } from "./client.ts";
 import { BATCH_MODIFY_MAX, GmailCommands } from "./commands.ts";
 import { type DisplayFields, GmailDisplay } from "./display-fields.ts";
+import { flaggedIds, mailboxState, missingIds } from "./listings.ts";
 import type { Identity } from "./mapping.ts";
 import { GmailSync, type GmailSyncOptions } from "./sync.ts";
+
+const STATE_CONCURRENCY = 10;
 
 const GMAIL_CAPABILITIES: MailProviderCapabilities = {
   organization: "labels",
@@ -38,7 +41,7 @@ interface GmailProviderDeps extends Identity {
   readonly unsubscribe?: OneClickSender;
 }
 
-export interface GmailProvider extends MailReader<MailProviderError>, MailCommands {
+export interface GmailProvider extends Required<MailReader<MailProviderError>>, MailCommands {
   fetchDisplayFields(
     ids: readonly string[],
     signal: CancelSignal,
@@ -72,7 +75,10 @@ export function createGmailProvider(deps: GmailProviderDeps): GmailProvider {
     ): AsyncResult<readonly AppliedCommand[], MailProviderError> =>
       live(signal, () => commands.execute(list, signal)),
     searchSubjects: (terms, page, signal) => live(signal, () => sync.search(terms, page, signal)),
-    flaggedIds: (page, signal) => live(signal, () => sync.flagged(page, signal)),
+    flaggedIds: (page, signal) => live(signal, () => flaggedIds(client, page, signal)),
+    mailboxState: (page, signal) => live(signal, () => mailboxState(client, page, signal)),
+    missingIds: (ids, signal) =>
+      live(signal, () => missingIds(client, ids, STATE_CONCURRENCY, signal)),
     fetchBody: (messageId, signal) => live(signal, () => display.body(messageId, signal)),
     fetchDisplayFields: (ids, signal) => live(signal, () => display.fields(ids, signal)),
     listAttachments: (ids, signal) => live(signal, () => attachments.list(ids, signal)),

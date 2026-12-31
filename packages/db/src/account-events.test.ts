@@ -117,6 +117,7 @@ describe("account events", () => {
         new ClassifyPending({ uow, classifier: createFakeClassifier(), clock, ...request }),
       // A search that never answers.
       flaggedFor: () => ({ execute: async () => ok(undefined) }),
+      stateFor: () => ({ execute: async () => ok(undefined) }),
       pastFor: () => ({
         execute: () => {
           asked += 1;
@@ -149,6 +150,7 @@ describe("account events", () => {
       classifyFor: () =>
         new ClassifyPending({ uow, classifier: createFakeClassifier(), clock, ...request }),
       flaggedFor: () => ({ execute: async () => ok(undefined) }),
+      stateFor: () => ({ execute: async () => ok(undefined) }),
       pastFor: () => ({
         execute: async () => {
           throw new Error(RESET);

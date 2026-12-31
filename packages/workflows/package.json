@@ -16,6 +16,7 @@
     "./use-cases/classify-pending": "./src/use-cases/classify-pending.ts",
     "./use-cases/find-flagged-mail": "./src/use-cases/find-flagged-mail.ts",
     "./use-cases/find-past-account-events": "./src/use-cases/find-past-account-events.ts",
+    "./use-cases/read-mailbox-state": "./src/use-cases/read-mailbox-state.ts",
     "./use-cases/reclassify-unsure": "./src/use-cases/reclassify-unsure.ts",
     "./use-cases/record-replies": "./src/use-cases/record-replies.ts",
     "./use-cases/run-incremental-sync": "./src/use-cases/run-incremental-sync.ts",

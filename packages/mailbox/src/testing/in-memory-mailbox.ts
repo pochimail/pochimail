@@ -8,6 +8,7 @@ import type { SenderStats } from "../model/sender-stats.ts";
 import type { Thread } from "../model/thread.ts";
 import type { SyncCursor } from "../ports/mail-reader.ts";
 import type { MailboxUnitOfWork } from "../ports/unit-of-work.ts";
+import { placeWrites } from "./in-memory-places.ts";
 
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const byText = (a: string, b: string) => {
@@ -221,6 +222,7 @@ export function createInMemoryMailbox(): InMemoryMailbox {
                     draft.messages.set(key, { ...m, flagged: false });
                 return ok(undefined);
               },
+              ...placeWrites(() => draft.messages),
               setCategory: async (ws: string, id: string, category: string) => {
                 const before = draft.messages.get(`${ws}/${id}`);
                 if (!before) return err(new NotFound("Message"));

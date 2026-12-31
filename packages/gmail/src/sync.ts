@@ -4,12 +4,7 @@ import { ProviderFailed } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
 import { messageIdSchema } from "@pochimail/kernel/schemas";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
-import type {
-  FlaggedIds,
-  SubjectMatches,
-  SyncBatch,
-  SyncCursor,
-} from "@pochimail/mailbox/ports/mail-reader";
+import type { SubjectMatches, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import { GMAIL_QUOTA_UNITS } from "@pochimail/net/egress/rate-limit";
 import {
   attachmentMessageSchema,
@@ -17,19 +12,18 @@ import {
   type GmailAttachmentPart,
   type GmailMetadata,
   historySchema,
-  messageListSchema,
   metadataSchema,
   profileSchema,
 } from "./api.ts";
 import { nest } from "./attachments.ts";
 import type { GmailClient } from "./client.ts";
 import { decodeCursor, encodeCursor, type GmailPosition } from "./cursor.ts";
-import { FLAGGED_LABELS, type Identity, needsParts, SYNC_HEADERS, toIncoming } from "./mapping.ts";
+import { listMessages } from "./listings.ts";
+import { type Identity, needsParts, SYNC_HEADERS, toIncoming } from "./mapping.ts";
 
 const SYNC_BATCH_QUOTA_UNITS = 1_000;
 // Small: a search page runs beside the syncs and shares their quota.
 const SEARCH_PAGE_SIZE = 40;
-const FLAGGED_PAGE_SIZE = 500;
 const METADATA_FIELDS =
   "id,threadId,labelIds,sizeEstimate,internalDate,payload/mimeType,payload/filename,payload/headers,payload/parts/filename";
 const TREE_FIELDS = `id,payload(mimeType,${nest(3)})`;
@@ -73,7 +67,7 @@ export class GmailSync {
     page: string | null,
     signal: CancelSignal,
   ): AsyncResult<SubjectMatches, MailProviderError> {
-    const listed = await this.list(signal, {
+    const listed = await listMessages(this.client, signal, {
       q: `{${terms.map((term) => `subject:"${term}"`).join(" ")}}`,
       ...(page === null ? {} : { pageToken: page }),
       maxResults: SEARCH_PAGE_SIZE,
@@ -85,41 +79,6 @@ export class GmailSync {
     );
     if (!messages.ok) return messages;
     return ok({ messages: messages.value, next: listed.value.nextPageToken ?? null });
-  }
-
-  /** One label per listing, because Gmail matches several `labelIds` together, not either. */
-  async flagged(
-    page: string | null,
-    signal: CancelSignal,
-  ): AsyncResult<FlaggedIds, MailProviderError> {
-    const [label = FLAGGED_LABELS[0], token = ""] = page?.split(":") ?? [];
-    const listed = await this.list(signal, {
-      labelIds: label,
-      maxResults: FLAGGED_PAGE_SIZE,
-      ...(token === "" ? {} : { pageToken: token }),
-    });
-    if (!listed.ok) return listed;
-    const { nextPageToken } = listed.value;
-    const nextLabel = FLAGGED_LABELS[FLAGGED_LABELS.findIndex((l) => l === label) + 1];
-    const after = nextLabel === undefined ? null : `${nextLabel}:`;
-    return ok({
-      ids: listed.value.messages.map((m) => messageIdSchema.parse(m.id)),
-      next: nextPageToken === undefined ? after : `${label}:${nextPageToken}`,
-    });
-  }
-
-  private async list(signal: CancelSignal, query: Record<string, string | number>) {
-    const listed = await this.client.call({
-      path: "messages",
-      query,
-      cost: GMAIL_QUOTA_UNITS.messagesList,
-      signal,
-    });
-    if (!listed.ok) return listed;
-    const parsed = messageListSchema.safeParse(listed.value.json);
-    return parsed.success
-      ? ok(parsed.data)
-      : err(new ProviderFailed("Unexpected Gmail message list"));
   }
 
   private async startBackfill(restarted: boolean, signal: CancelSignal): Step {
@@ -143,7 +102,7 @@ export class GmailSync {
     restarted: boolean,
     signal: CancelSignal,
   ): Step {
-    const listed = await this.list(signal, {
+    const listed = await listMessages(this.client, signal, {
       maxResults: this.pageSize,
       ...(position.pageToken === "" ? {} : { pageToken: position.pageToken }),
     });
@@ -174,7 +133,7 @@ export class GmailSync {
       path: "history",
       query: {
         startHistoryId: position.historyId,
-        historyTypes: ["messageAdded", "labelAdded", "labelRemoved"],
+        historyTypes: ["messageAdded", "messageDeleted", "labelAdded", "labelRemoved"],
         ...(position.pageToken === "" ? {} : { pageToken: position.pageToken }),
       },
       cost: GMAIL_QUOTA_UNITS.historyList,
@@ -184,18 +143,23 @@ export class GmailSync {
     if (listed.value.status === 404) return this.startBackfill(true, signal);
     const parsed = historySchema.safeParse(listed.value.json);
     if (!parsed.success) return err(new ProviderFailed("Unexpected Gmail history"));
-    const added = [
-      ...new Set(
-        parsed.data.history.flatMap((h) =>
-          [...h.messagesAdded, ...h.labelsAdded, ...h.labelsRemoved].map((c) => c.message.id),
-        ),
+    const deleted = new Set(
+      parsed.data.history.flatMap((h) => h.messagesDeleted.map((c) => c.message.id)),
+    );
+    const changed = new Set(
+      parsed.data.history.flatMap((h) =>
+        [...h.messagesAdded, ...h.labelsAdded, ...h.labelsRemoved].map((c) => c.message.id),
       ),
-    ];
-    const messages = await this.metadata(added, signal);
+    );
+    const messages = await this.metadata(
+      [...changed].filter((id) => !deleted.has(id)),
+      signal,
+    );
     if (!messages.ok) return messages;
     const next = parsed.data.nextPageToken;
     return ok({
       messages: messages.value,
+      removed: [...deleted].map((id) => messageIdSchema.parse(id)),
       nextCursor: encodeCursor({
         kind: "history",
         historyId: next === undefined ? parsed.data.historyId : position.historyId,

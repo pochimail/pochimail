@@ -21,6 +21,7 @@ import { flagSuspicious } from "../flag-suspicious.ts";
 import type { MailProvider } from "../ports/mail-provider.ts";
 import type { WorkflowUnitOfWork } from "../ports/unit-of-work.ts";
 import { readAccountEvent } from "../read-account-event.ts";
+import { MAILBOX_STATE_SCOPE } from "./read-mailbox-state.ts";
 import { RecordReplies } from "./record-replies.ts";
 
 const DEFAULT_CURSOR_SCOPE = "inbox";
@@ -144,7 +145,7 @@ export class RunIncrementalSync {
         return batch;
       }
 
-      const { messages, nextCursor, hasMore } = batch.value;
+      const { messages, nextCursor, hasMore, removed = [] } = batch.value;
       const keep = messages
         .map(readAccountEvent)
         .flatMap((m) => sanitizeIncoming(m, request))
@@ -155,6 +156,16 @@ export class RunIncrementalSync {
         if (!rows.ok) return rows;
         const threads = await new UpsertThreads().execute(tx, keep);
         if (!threads.ok) return threads;
+        const gone = await tx.repositories.messages.markTrashed(workspaceId, accountId, removed);
+        if (!gone.ok) return gone;
+        // An expired history lost what was archived or deleted meanwhile: read it again.
+        if (batch.value.restarted) {
+          const again = await tx.repositories.cursors.set(workspaceId, accountId, {
+            scope: MAILBOX_STATE_SCOPE,
+            token: "",
+          });
+          if (!again.ok) return again;
+        }
         const saved = await tx.repositories.cursors.set(
           workspaceId,
           accountId,

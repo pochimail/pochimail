@@ -156,6 +156,8 @@ export function createSqliteRepositories(
       markAccountEvents: lift(core.messages.markAccountEvents),
       markFlagged: lift(core.messages.markFlagged),
       settleFlagged: lift(core.messages.settleFlagged),
+      markTrashed: lift(core.messages.markTrashed),
+      applyMailboxState: lift(core.messages.applyMailboxState),
       setCategory: lift(core.messages.setCategory),
       setTopics: lift(core.messages.setTopics),
     },

@@ -70,7 +70,13 @@ export function messageWrites(
   fail: () => StorageError | null,
 ): Pick<
   WriteRepositories["messages"],
-  "setCategory" | "setTopics" | "markAccountEvents" | "markFlagged" | "settleFlagged"
+  | "setCategory"
+  | "setTopics"
+  | "markAccountEvents"
+  | "markFlagged"
+  | "settleFlagged"
+  | "markTrashed"
+  | "applyMailboxState"
 > {
   const patch = async (ws: string, id: string, change: Partial<Message>) => {
     const failure = fail();
@@ -99,6 +105,26 @@ export function messageWrites(
         if (!marked.ok) return marked;
       }
       return ok(undefined);
+    },
+    markTrashed: async (ws, accountId, ids) => {
+      for (const id of ids) {
+        if (data().messages.get(key(ws, id))?.accountId !== accountId) continue;
+        const marked = await patch(ws, id, { trashed: true });
+        if (!marked.ok) return marked;
+      }
+      return ok(undefined);
+    },
+    applyMailboxState: async (ws, accountId, places) => {
+      const unlisted: Message["id"][] = [];
+      for (const m of [...data().messages.values()]) {
+        if (m.workspaceId !== ws || m.accountId !== accountId) continue;
+        const inbox = places.inbox.includes(m.id);
+        if (inbox || places.kept.includes(m.id))
+          await patch(ws, m.id, { outOfInbox: !inbox, trashed: false });
+        else if (places.trash.includes(m.id)) await patch(ws, m.id, { trashed: true });
+        else if (!m.trashed) unlisted.push(m.id);
+      }
+      return ok(unlisted);
     },
     settleFlagged: async (ws, accountId) => {
       for (const m of [...data().messages.values()]) {
