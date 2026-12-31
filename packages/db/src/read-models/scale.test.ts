@@ -68,6 +68,8 @@ describe("100,000 messages", () => {
         limit: 50,
       }),
     );
+    const ids = Array.from({ length: 20_000 }, (_, n) => `msg-${n * 5 + 1}` as MessageId);
+    const senderKeys = await time(() => h.uow.reads.messages.listSenderKeys(WS_A, ids));
     const figures = await time(() => overviewFiguresOver(h.storage.reader)(WS_A, [ACCOUNT_1]));
     const plan = h.storage.reader
       .prepare(
@@ -94,5 +96,8 @@ describe("100,000 messages", () => {
     expect(bySender.ms).toBeLessThan(1500);
     expect(statsTop.ms).toBeLessThan(100);
     expect(hashed.ms).toBeLessThan(100);
+    // Guards: the bulk sender read walking the whole mailbox once per chunk of ids.
+    expect(unwrap(senderKeys.value)).toHaveLength(20_000);
+    expect(senderKeys.ms).toBeLessThan(300);
   });
 });

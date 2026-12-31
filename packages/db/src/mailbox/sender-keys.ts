@@ -12,7 +12,7 @@ export function senderKeysReader(db: Database) {
       for (let i = 0; i < ids.length; i += CHUNK) {
         const some = ids.slice(i, i + CHUNK);
         for (const r of all(
-          `SELECT id, account_id, sender_hash FROM message
+          `SELECT id, account_id, sender_hash FROM message INDEXED BY sqlite_autoindex_message_1
            WHERE workspace_id = ? AND id IN (${some.map(() => "?").join(", ")})`,
           ws,
           ...some,
