@@ -89,6 +89,9 @@ export function toIncoming(
       }),
     opened: !message.labelIds.includes("UNREAD"),
     flagged: FLAGGED_LABELS.some((label) => message.labelIds.includes(label)),
+    outOfInbox: !message.labelIds.includes("INBOX"),
+    // Spam is binned mail too: Gmail lists neither unless asked.
+    trashed: message.labelIds.includes("TRASH") || message.labelIds.includes("SPAM"),
     ...(message.sizeEstimate === undefined ? {} : { size: message.sizeEstimate }),
     ...(saved === undefined ? {} : { savedCount: saved }),
     topicIds: [],

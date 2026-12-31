@@ -82,6 +82,8 @@ describe("sync.now over the real IPC layer", () => {
     expect(await scanned(first)).toBe(4);
     expect(await scanned(second)).toBe(4);
 
+    // Old mail is still being read after the first sync: that would take the failure instead.
+    await kit.idle();
     one.add(mail(5, "box0"));
     two.add(mail(5, "box1"));
     one.failNext(500);

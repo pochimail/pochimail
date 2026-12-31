@@ -27,6 +27,7 @@ import accountEventSql from "./migrations/0023_message_account_event.sql?raw";
 import connectionsSql from "./migrations/0024_connections.sql?raw";
 import flaggedSql from "./migrations/0025_message_flagged.sql?raw";
 import senderVipSql from "./migrations/0026_drop_sender_vip.sql?raw";
+import outOfInboxSql from "./migrations/0027_message_out_of_inbox.sql?raw";
 
 export interface Migration {
   readonly version: number;
@@ -61,6 +62,7 @@ export const MIGRATIONS: readonly Migration[] = [
   { version: 24, sql: connectionsSql },
   { version: 25, sql: flaggedSql },
   { version: 26, sql: senderVipSql },
+  { version: 27, sql: outOfInboxSql },
 ];
 
 export function migrate(

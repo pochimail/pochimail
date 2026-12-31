@@ -5,6 +5,7 @@ import {
   fullParts,
   metadataParts,
 } from "./fake-gmail-files.ts";
+import { listReply } from "./fake-gmail-list.ts";
 import { project, reply } from "./fake-gmail-reply.ts";
 
 export type { FakeGmailFile };
@@ -47,22 +48,21 @@ export interface FakeGmailServer {
   labelsOf(id: string): readonly string[];
   markRead(id: string): void;
   star(id: string, label?: "STARRED" | "IMPORTANT"): void;
+  /** What the user does in Gmail itself, outside the app. */
+  relabel(id: string, add: readonly string[], remove: readonly string[]): void;
+  /** Deletes for good, as emptying the Trash does. */
+  purge(id: string): void;
   failNext(status: number, options?: { times?: number; skip?: number; retryAfter?: string }): void;
   expireHistory(): void;
   acceptOnly(token: string): void;
   requests(): readonly RecordedRequest[];
 }
 
-// Only the query the adapter sends: `{subject:"a" subject:"b"}`.
-const matchesSubject = (q: string | null, subject: string): boolean =>
-  q === null ||
-  [...q.matchAll(/subject:"([^"]*)"/g)].some((m) => subject.toLowerCase().includes(m[1] ?? ""));
-
 export function createFakeGmailServer(): FakeGmailServer {
   const messages = new Map<string, Stored>();
   const history: {
     id: number;
-    type: "messageAdded" | "labelAdded" | "labelRemoved";
+    type: "messageAdded" | "messageDeleted" | "labelAdded" | "labelRemoved";
     messageId: string;
   }[] = [];
   const labels = new Map<string, string>([
@@ -132,26 +132,7 @@ export function createFakeGmailServer(): FakeGmailServer {
   ): FetchResponse => {
     if (method === "GET" && path === "profile")
       return reply(200, { emailAddress: "owner@example.com", historyId: String(historyId) });
-    if (method === "GET" && path === "messages") {
-      const max = Number(query.get("maxResults") ?? 100);
-      const start = Number(query.get("pageToken") ?? 0);
-      const listed = [...messages.values()]
-        .filter((s) => !s.labels.has("TRASH"))
-        .filter((s) => query.getAll("labelIds").every((l) => s.labels.has(l)))
-        .filter((s) => matchesSubject(query.get("q"), s.message.subject))
-        .sort(
-          (a, b) =>
-            Date.parse(b.message.receivedAt) - Date.parse(a.message.receivedAt) || b.seq - a.seq,
-        );
-      const page = listed.slice(start, start + max);
-      const end = start + page.length;
-      return reply(200, {
-        ...(page.length === 0
-          ? {}
-          : { messages: page.map((s) => ({ id: s.message.id, threadId: s.message.threadId })) }),
-        ...(end < listed.length ? { nextPageToken: String(end) } : {}),
-      });
-    }
+    if (method === "GET" && path === "messages") return listReply(messages.values(), query);
     if (method === "GET" && path === "history") {
       if (Number(query.get("startHistoryId")) < oldestKept)
         return reply(404, { error: { code: 404, message: "Requested entity was not found." } });
@@ -160,6 +141,7 @@ export function createFakeGmailServer(): FakeGmailServer {
       const entries = history.filter((h) => h.id > after && wanted.has(h.type));
       const key = {
         messageAdded: "messagesAdded",
+        messageDeleted: "messagesDeleted",
         labelAdded: "labelsAdded",
         labelRemoved: "labelsRemoved",
       } as const;
@@ -275,6 +257,15 @@ export function createFakeGmailServer(): FakeGmailServer {
         skip: options.skip ?? 0,
         ...(options.retryAfter === undefined ? {} : { retryAfter: options.retryAfter }),
       };
+    },
+    relabel(id, add, remove) {
+      const s = messages.get(id);
+      if (s === undefined) throw new Error(`no fake message ${id}`);
+      relabel(s, add, remove);
+    },
+    purge(id) {
+      if (messages.delete(id))
+        history.push({ id: ++historyId, type: "messageDeleted", messageId: id });
     },
     expireHistory() {
       historyId += 1;

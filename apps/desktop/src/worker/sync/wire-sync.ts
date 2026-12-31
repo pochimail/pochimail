@@ -13,6 +13,7 @@ import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work
 import { ClassifyPending } from "@pochimail/workflows/use-cases/classify-pending";
 import { FindFlaggedMail } from "@pochimail/workflows/use-cases/find-flagged-mail";
 import { FindPastAccountEvents } from "@pochimail/workflows/use-cases/find-past-account-events";
+import { ReadMailboxState } from "@pochimail/workflows/use-cases/read-mailbox-state";
 import { RunIncrementalSync } from "@pochimail/workflows/use-cases/run-incremental-sync";
 import type { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
 import { SyncRunner } from "@pochimail/workflows/use-cases/sync-runner";
@@ -67,6 +68,12 @@ export const wireSync = (deps: {
         uow,
         provider: adapters.providerFor(account),
         clock,
+        pause: yieldToEventLoop,
+      }),
+    stateFor: (account) =>
+      new ReadMailboxState({
+        uow,
+        provider: adapters.providerFor(account),
         pause: yieldToEventLoop,
       }),
     pastFor: (account) =>

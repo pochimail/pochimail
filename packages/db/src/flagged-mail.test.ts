@@ -84,6 +84,7 @@ describe("flagged mail", () => {
       classifyFor: () =>
         new ClassifyPending({ uow, classifier: createFakeClassifier(), clock, ...request }),
       flaggedFor: () => new FindFlaggedMail({ uow, provider, clock, pause: async () => {} }),
+      stateFor: () => ({ execute: async () => ok(undefined) }),
       pastFor: () => ({ execute: async () => ok(undefined) }),
       flush: async () => undefined,
       onPastError: vi.fn(),

@@ -93,6 +93,7 @@ export const ALLOWED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
     "ingest_seq",
     "account_event",
     "flagged",
+    "out_of_inbox",
   ],
   outbox: ["seq", "kind", "workspace_id", "payload", "created_at", "delivered_at", "account_id"],
   removal_guard: ["id", "active"],

@@ -2,6 +2,7 @@ import type { AsyncResult, CancelSignal, Page, PageRequest } from "@pochimail/ke
 import type { NotFound, StorageError } from "@pochimail/kernel/errors";
 import type { AccountId, MessageId, TopicId, WorkspaceId } from "@pochimail/kernel/ids";
 import type { IncomingMessage, Message } from "../model/message.ts";
+import type { MailboxPlace } from "./mail-reader.ts";
 
 export interface MessageQuery extends PageRequest {
   readonly accountId: AccountId;
@@ -51,6 +52,18 @@ interface MessageWriter {
   ): AsyncResult<void, StorageError>;
   /** Every stored message whose flag was never read becomes not flagged. */
   settleFlagged(ws: WorkspaceId, accountId: AccountId): AsyncResult<void, StorageError>;
+  /** Marks stored messages as trashed; unknown ids are left alone. */
+  markTrashed(
+    ws: WorkspaceId,
+    accountId: AccountId,
+    ids: readonly MessageId[],
+  ): AsyncResult<void, StorageError>;
+  /** Writes where the account's mail is, all at once, and returns the stored ids in none of the places. */
+  applyMailboxState(
+    ws: WorkspaceId,
+    accountId: AccountId,
+    places: Readonly<Record<MailboxPlace, readonly MessageId[]>>,
+  ): AsyncResult<readonly MessageId[], StorageError>;
   setCategory(
     ws: WorkspaceId,
     id: MessageId,

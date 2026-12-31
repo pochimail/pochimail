@@ -82,7 +82,11 @@ export function createScanPipeline(deps: ScanPipelineDeps): Pipeline {
     source: async (cursor, signal) => {
       const fetched = await deps.provider.sync(decode(cursor), signal);
       if (!fetched.ok) return fetched;
-      const { messages, nextCursor, hasMore } = fetched.value;
+      const { messages, nextCursor, hasMore, removed = [] } = fetched.value;
+      const gone = await uow.run((tx) =>
+        tx.repositories.messages.markTrashed(workspaceId, accountId, removed),
+      );
+      if (!gone.ok) return gone;
       return ok({
         items: messages.length === 0 ? [] : [{ messages: messages.map(readAccountEvent) }],
         nextCursor: encode(nextCursor),

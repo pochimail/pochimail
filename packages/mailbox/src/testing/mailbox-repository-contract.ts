@@ -205,6 +205,32 @@ export function mailboxRepositoryContract(make: () => { uow: MailboxUnitOfWork }
       expect(rest.items.map((m) => m.id)).toEqual(["msg-1"]);
       expect(rest.nextCursor).toBeNull();
     });
+    it("writes where mail is and names the stored mail no listing held (guards mail trashed or deleted elsewhere still offered)", async () => {
+      const { uow } = make();
+      await put(
+        uow,
+        [1, 2, 3, 4].map((n) => makeIncoming(n)),
+      );
+      const ids = [1, 2, 3, 4].map((n) => makeIncoming(n).id);
+      const [inbox, archived, trashed, gone] = ids as [MessageId, MessageId, MessageId, MessageId];
+      const unlisted = unwrap(
+        await uow.run((tx) =>
+          tx.repositories.messages.applyMailboxState(WS_A, ACCOUNT_1, {
+            inbox: [inbox],
+            kept: [inbox, archived],
+            trash: [trashed],
+          }),
+        ),
+      );
+      expect(unlisted).toEqual([gone]);
+      unwrap(await uow.run((tx) => tx.repositories.messages.markTrashed(WS_A, ACCOUNT_1, [gone])));
+      const read = async (id: MessageId) => unwrap(await uow.reads.messages.get(WS_A, id));
+      expect(await read(inbox)).toMatchObject({ outOfInbox: false, trashed: false });
+      expect(await read(archived)).toMatchObject({ outOfInbox: true, trashed: false });
+      expect((await read(trashed)).trashed).toBe(true);
+      expect((await read(gone)).trashed).toBe(true);
+    });
+
     it("a cursor is null until set, then returned per scope (guards restarting a backfill)", async () => {
       const { uow } = make();
       expect(await uow.reads.cursors.get(WS_A, ACCOUNT_1, "inbox")).toEqual(ok(null));

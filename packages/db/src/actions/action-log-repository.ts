@@ -36,16 +36,19 @@ const logOf = (r: Row) =>
 
 export function createActionLogRepository(db: Database) {
   const { all, one, run } = sqlHelpers(db);
-  const marker = (column: "archived" | "trashed") =>
+  const marker = (set: string) =>
     db.prepare(
-      `UPDATE message SET ${column} = ?
-       WHERE workspace_id = ? AND id IN (SELECT value FROM json_each(?, '$.messageIds'))`,
+      `UPDATE message SET ${set}
+       WHERE workspace_id = @ws AND id IN (SELECT value FROM json_each(@command, '$.messageIds'))`,
     );
+  // An undone archive is back in the inbox before the next sync says so.
+  const archived = marker("archived = @value, out_of_inbox = @value");
+  const trashed = marker("trashed = @value");
   const markers: Partial<Record<string, { mark: Statement; value: 0 | 1 }>> = {
-    archive: { mark: marker("archived"), value: 1 },
-    unarchive: { mark: marker("archived"), value: 0 },
-    trash: { mark: marker("trashed"), value: 1 },
-    untrash: { mark: marker("trashed"), value: 0 },
+    archive: { mark: archived, value: 1 },
+    unarchive: { mark: archived, value: 0 },
+    trash: { mark: trashed, value: 1 },
+    untrash: { mark: trashed, value: 0 },
   };
   const logs = (where: string, ...params: unknown[]) =>
     guard(() =>
@@ -155,7 +158,11 @@ export function createActionLogRepository(db: Database) {
         );
         const effect = markers[v.command.kind];
         if (effect !== undefined && (v.outcome === "applied" || v.outcome === "undone"))
-          effect.mark.run(effect.value, v.workspaceId, JSON.stringify(v.command));
+          effect.mark.run({
+            value: effect.value,
+            ws: v.workspaceId,
+            command: JSON.stringify(v.command),
+          });
       }),
   };
 

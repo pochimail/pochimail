@@ -13,6 +13,7 @@ import type { WorkflowUnitOfWork } from "../ports/unit-of-work.ts";
 import type { ClassifyPending } from "./classify-pending.ts";
 import type { FindFlaggedMail } from "./find-flagged-mail.ts";
 import type { FindPastAccountEvents } from "./find-past-account-events.ts";
+import type { ReadMailboxState } from "./read-mailbox-state.ts";
 import type { RunIncrementalSync } from "./run-incremental-sync.ts";
 import { FIRST_SCAN_DONE } from "./run-scan.ts";
 import type { ScanRunner } from "./scan-runner.ts";
@@ -56,6 +57,7 @@ interface SyncRunnerDeps {
   readonly syncFor: (account: Account) => RunIncrementalSync;
   readonly classifyFor: (account: Account) => ClassifyPending;
   readonly flaggedFor: (account: Account) => Pick<FindFlaggedMail, "execute">;
+  readonly stateFor: (account: Account) => Pick<ReadMailboxState, "execute">;
   readonly pastFor: (account: Account) => Pick<FindPastAccountEvents, "execute">;
   readonly flush: () => Promise<void>;
   /** Told why old mail was not read: an error code only, since a message may quote mail. */
@@ -200,6 +202,7 @@ export class SyncRunner {
     const read = async () => {
       const flags = () => this.deps.flaggedFor(account).execute(request, this.manual.signal);
       this.noteFlags(account.id, await this.attempt(flags));
+      await this.attempt(() => this.deps.stateFor(account).execute(request, this.manual.signal));
       await this.attempt(() => this.deps.pastFor(account).execute(request, this.manual.signal));
     };
     const reading = read().finally(() => this.past.delete(account.id));
