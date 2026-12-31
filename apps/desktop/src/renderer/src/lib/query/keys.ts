@@ -8,6 +8,8 @@ export const queryRoots = {
   syncStatus: ["sync", "status"],
 } as const;
 
+type Narrowed = { readonly mark?: string; readonly search?: string };
+
 export const queryKeys = {
   storageStatus: () => ["storage", "status"] as const,
   updateState: () => ["updates", "state"] as const,
@@ -26,8 +28,8 @@ export const queryKeys = {
   overviewMailbox: (accountId?: string) => ["overview", "mailbox", accountId ?? "all"] as const,
   overviewAsk: (accountId?: string) => ["overview", "ask", accountId ?? "all"] as const,
   overviewWeek: (accountId?: string) => ["overview", "week", accountId ?? "all"] as const,
-  connections: (kind: string, closed: boolean, accountId?: string) =>
-    ["overview", "connections", accountId ?? "all", kind, closed] as const,
+  connections: (kind: string, closed: boolean, accountId?: string, narrowed?: Narrowed) =>
+    ["overview", "connections", accountId ?? "all", kind, closed, narrowed ?? {}] as const,
   connectionHistory: (domain: string, accountId?: string) =>
     ["overview", "connections", accountId ?? "all", "history", domain] as const,
   activity: (accountId?: string, show?: string) =>
