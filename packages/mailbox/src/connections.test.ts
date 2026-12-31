@@ -167,6 +167,24 @@ describe("the list of connections", () => {
     expect(await markOf()).toBe("keep");
   });
 
+  // Guards: a company whose newsletters are never opened buried among the others, or a closed one raised.
+  it("lists the companies never read first", async () => {
+    const uow = world([
+      ...seeds("copper-kettle.example", "password-reset"),
+      ...seeds("open.example", "password-reset"),
+    ]);
+    const page = unwrap(
+      await new ListConnections({ uow }).execute(WS, [ACCOUNT], [], {
+        kind: "accounts",
+        closed: false,
+        unopened: new Set(["open.example"]),
+        offset: 0,
+        now: NOW,
+      }),
+    );
+    expect(page.connections.map((c) => [c.domain, c.shelf])[0]).toEqual(["open.example", "unread"]);
+  });
+
   // Guards: "Show more" offered when the next page is empty, or missing when companies are left.
   it("says whether another page follows", async () => {
     const uow = world(

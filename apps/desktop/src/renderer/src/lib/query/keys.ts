@@ -9,7 +9,11 @@ export const queryRoots = {
   syncStatus: ["sync", "status"],
 } as const;
 
-type Narrowed = { readonly mark?: string; readonly search?: string };
+type Narrowed = {
+  readonly mark?: string;
+  readonly search?: string;
+  readonly unopened?: readonly string[];
+};
 
 export const queryKeys = {
   storageStatus: () => ["storage", "status"] as const,
@@ -31,6 +35,8 @@ export const queryKeys = {
   overviewWeek: (accountId?: string) => ["overview", "week", accountId ?? "all"] as const,
   connections: (kind: string, closed: boolean, accountId?: string, narrowed?: Narrowed) =>
     ["overview", "connections", accountId ?? "all", kind, closed, narrowed ?? {}] as const,
+  connectionCounts: (accountId?: string) =>
+    ["overview", "connections", accountId ?? "all", "counts"] as const,
   connectionHistory: (domain: string, accountId?: string) =>
     ["overview", "connections", accountId ?? "all", "history", domain] as const,
   activity: (accountId?: string, show?: string) =>
@@ -41,6 +47,8 @@ export const queryKeys = {
   activityStarted: (accountId?: string) => ["activity", "started", accountId ?? "all"] as const,
   senderPages: (type: string, accountIds: readonly string[], confidence: string) =>
     ["review", "senders", type, accountIds, confidence] as const,
+  companySenders: (domain: string, accountIds: readonly string[]) =>
+    ["review", "senders", "company", domain, accountIds] as const,
   waiting: (filter: string, accountIds: readonly string[]) =>
     ["review", "waiting", filter, accountIds] as const,
   section: (type: string, accountIds: readonly string[]) =>

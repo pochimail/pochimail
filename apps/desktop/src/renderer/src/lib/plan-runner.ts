@@ -1,6 +1,12 @@
-import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import type { RpcClient } from "#shared/ipc/client.ts";
-import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
+import type { OutputOf } from "#shared/ipc/contract.ts";
+import type { CleanupType, Decision } from "./cleanup-types.ts";
+
+/** A row of Clean up's sender lists: what a move acts on. */
+export type SectionRow = OutputOf<"review.senders">["items"][number];
+
+export const rowKey = (row: Pick<SectionRow, "accountId" | "senderKey">): string =>
+  `${row.accountId}|${row.senderKey}`;
 
 export interface PlanOutcome {
   readonly moved: number;

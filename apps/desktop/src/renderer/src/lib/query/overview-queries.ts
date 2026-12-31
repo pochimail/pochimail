@@ -11,7 +11,11 @@ export const connectionsQuery = (
   kind: ConnectionKind,
   closed: boolean,
   accountId?: string,
-  narrowed: { readonly mark?: "change" | "close"; readonly search?: string } = {},
+  narrowed: {
+    readonly mark?: "change" | "close";
+    readonly search?: string;
+    readonly unopened?: string[];
+  } = {},
 ) =>
   infiniteQueryOptions({
     queryKey: queryKeys.connections(kind, closed, accountId, narrowed),
@@ -31,6 +35,13 @@ export const connectionsQuery = (
       const read = pages.reduce((sum, page) => sum + page.connections.length, 0);
       return last.more ? read : undefined;
     },
+  });
+
+/** What each company sent. Read once and kept: a search or a filter does not change it. */
+export const connectionCountsQuery = (client: RpcClient, accountId?: string) =>
+  queryOptions({
+    queryKey: queryKeys.connectionCounts(accountId),
+    queryFn: () => client.call("connections.counts", scopeInput(accountId)),
   });
 
 export const connectionHistoryQuery = (client: RpcClient, domain: string, accountId?: string) =>

@@ -71,6 +71,11 @@ export interface AttachmentCatalog {
     accountIds: readonly AccountId[],
     domain?: string,
   ): AsyncResult<readonly CatalogKind[], StorageError>;
+  /** How many documents each company sent; companies with none are left out. */
+  countsByDomain(
+    ws: WorkspaceId,
+    accountIds: readonly AccountId[],
+  ): AsyncResult<readonly { readonly domain: string; readonly count: number }[], StorageError>;
   unreadCount(ws: WorkspaceId, accountIds: readonly AccountId[]): AsyncResult<number, StorageError>;
   otherTypes(
     ws: WorkspaceId,

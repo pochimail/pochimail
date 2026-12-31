@@ -1,8 +1,7 @@
 // Guards: an unsubscribe that did not happen being reported as done, or counted as emails left.
 import { describe, expect, it, vi } from "vitest";
 import type { RpcClient } from "#shared/ipc/client.ts";
-import { planRunner } from "./plan-runner.ts";
-import type { SectionRow } from "./section-plan.ts";
+import { planRunner, type SectionRow } from "./plan-runner.ts";
 
 const row = {
   accountId: "a1",

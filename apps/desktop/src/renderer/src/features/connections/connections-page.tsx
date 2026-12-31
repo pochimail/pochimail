@@ -9,14 +9,15 @@ import { Masthead, MastheadSay, MastheadTitle } from "@pochimail/ui/components/m
 import { PochiPresence } from "@pochimail/ui/components/pochi-presence";
 import { TabsContent } from "@pochimail/ui/components/tabs";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
 import type { Reading } from "#renderer/lib/moves.ts";
 import { PageBody } from "#renderer/lib/page-body.tsx";
-import { connectionsQuery } from "#renderer/lib/query/overview-queries.ts";
+import { connectionCountsQuery, connectionsQuery } from "#renderer/lib/query/overview-queries.ts";
 import { type PochiWords, readingWords } from "#renderer/lib/reading-copy.ts";
+import { useScanStatus } from "#renderer/lib/scan-status.tsx";
 import { useReading } from "#renderer/lib/use-cleanup-moves.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
@@ -59,6 +60,26 @@ function useDetail(listed: readonly Connection[] | undefined) {
   };
 }
 
+/** What each company sent, left out while mail is still being read: it would be short. */
+function useCompanyCounts(
+  accountIds: readonly string[],
+  selected: string | null,
+  enabled: boolean,
+) {
+  const client = useWorkerClient();
+  const scan = useScanStatus(accountIds);
+  const counting = enabled && scan.known && !scan.active && !scan.paused;
+  const counts = useQuery({
+    ...connectionCountsQuery(client, selected ?? undefined),
+    enabled: counting,
+  });
+  const companies = counting ? (counts.data?.companies ?? []) : [];
+  const unopened = companies.filter((each) => each.newsletters > 0).map((each) => each.domain);
+  // Not only while fetching: before the scan state is known the counts have not been asked yet.
+  const loading = !scan.known || (counting && counts.isPending);
+  return { companies, unopened, loading };
+}
+
 function ConnectionsMasthead({ words }: { readonly words: PochiWords | undefined }) {
   const t = useT();
   return (
@@ -94,12 +115,15 @@ export function ConnectionsPage({
   const choices = useConnectionChoices();
   const noAccount = loaded && accountIds.length === 0;
   const text = find.trim();
+  const sent = useCompanyCounts(accountIds, selected, loaded && !noAccount);
   const pages = useInfiniteQuery({
     ...connectionsQuery(client, kind, closed, selected ?? undefined, {
       ...(mark === undefined ? {} : { mark }),
       ...(text === "" ? {} : { search: text }),
+      ...(sent.unopened.length === 0 ? {} : { unopened: sent.unopened }),
     }),
-    enabled: loaded && !noAccount,
+    // The counts first, or companies would move to the top after the list is shown.
+    enabled: loaded && !noAccount && !sent.loading,
     placeholderData: keepPreviousData,
   });
   const first = pages.data?.pages[0];
@@ -146,6 +170,7 @@ export function ConnectionsPage({
                 closed={closed}
                 mark={mark}
                 find={find}
+                companies={sent.companies}
                 opened={shown?.connection.domain}
                 onOpen={detail.open}
                 onShow={show}

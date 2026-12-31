@@ -9,12 +9,13 @@ import { guard, sqlHelpers } from "../shared/sql.ts";
 import { exclusiveResult, type Storage } from "../shared/storage.ts";
 import { FROM, IS_SAVED, where } from "./attachment-sql.ts";
 
+const domainRow = z.object({ domain: z.string(), n: z.number() });
 const kindRow = z.object({ kind: z.enum(DOCUMENT_KINDS), n: z.number(), saved_n: z.number() });
 const typeRow = z.object({ type: z.enum(OTHER_TYPES), n: z.number() });
 const hideRow = z.object({ at: z.string(), n: z.number() });
 export function createSqliteAttachmentLibrary(
   storage: Storage,
-): Pick<AttachmentCatalog, "kinds" | "unreadCount" | "otherTypes"> {
+): Pick<AttachmentCatalog, "kinds" | "countsByDomain" | "unreadCount" | "otherTypes"> {
   const { all, one } = sqlHelpers(storage.writer);
   const exclusive = <T>(work: () => T) => exclusiveResult(storage, async () => guard(work));
   return {
@@ -28,6 +29,18 @@ export function createSqliteAttachmentLibrary(
         ).map((r) => {
           const row = kindRow.parse(r);
           return { kind: row.kind, count: row.n, saved: row.saved_n };
+        });
+      }),
+    countsByDomain: (ws, accountIds) =>
+      exclusive(() => {
+        const w = where(ws, { accountIds });
+        return all(
+          `SELECT sd.domain AS domain, count(*) AS n
+           ${FROM} WHERE ${w.sql} AND sd.domain IS NOT NULL GROUP BY sd.domain`,
+          ...w.params,
+        ).map((r) => {
+          const row = domainRow.parse(r);
+          return { domain: row.domain, count: row.n };
         });
       }),
     otherTypes: (ws, accountIds, smallBelow) =>

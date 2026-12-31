@@ -369,6 +369,8 @@ kbd { font: 600 11px var(--font-sans); border: 1px solid currentColor; opacity: 
 .cx .cos li:hover{background:var(--accent)}
 .cx .cos .two{display:flex;flex-direction:column;min-width:0}
 .cx .cos .plan{font-size:13px;font-weight:500}
+.cx .cos .plan svg{width:14px;height:14px;vertical-align:-2px}
+.sheet.cx .ask{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-bottom:14px}
 .cx .more{margin-top:14px}
 .sheet.cx h2{font:450 28px/1.15 var(--font-display)}
 .sheet.cx{width:460px;overflow:visible}

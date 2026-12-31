@@ -55,6 +55,7 @@ export function shelfOf(connection: Connection, lastEmailAt: string, now: Date):
 
 const rankOf = (shelf: string) => {
   if (shelf === "closed") return 2;
+  if (shelf === "unread") return -1;
   return shelf === "quiet" ? 0 : 1;
 };
 
