@@ -5,7 +5,15 @@ import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { SubjectMatches, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { ImapConnection } from "@pochimail/net/egress/imap-connection";
-import { decodeCursor, encodeCursor, type ImapFolderPosition, type ImapMark } from "./cursor.ts";
+import { folderCounts, mailLeft } from "./counts.ts";
+import {
+  decodeCursor,
+  encodeCursor,
+  fromRanges,
+  type ImapFolderPosition,
+  type ImapMark,
+  toRanges,
+} from "./cursor.ts";
 import { readFolders } from "./folders.ts";
 import type { UidHints } from "./hints.ts";
 import { type Identity, SYNC_HEADERS, toIncoming } from "./mapping.ts";
@@ -31,9 +39,35 @@ async function changedUids(
   if (since === undefined) return search({ all: true });
   if (since.modseq !== "0" && head.modseq !== "0")
     return search({ modseq: BigInt(since.modseq) + 1n });
+  // A position written before read marks were kept: everything is read once more.
+  if (since.unseen === undefined && head.unseen !== undefined) return search({ all: true });
   const found = await search({ uid: `${since.uidNext}:*` });
+  if (found === false) return false;
   // `n:*` always matches the last message, even below n.
-  return found === false ? false : found.filter((uid) => uid >= since.uidNext);
+  const added = found.filter((uid) => uid >= since.uidNext);
+  return [...added, ...readChanged(since, head).filter((uid) => uid < since.uidNext)];
+}
+
+/** The UIDs read or marked unread between two positions. */
+function readChanged(since: ImapMark, head: ImapMark): number[] {
+  const before = fromRanges(since.unseen ?? "");
+  const now = fromRanges(head.unseen ?? "");
+  return [
+    ...[...before].filter((uid) => !now.has(uid)),
+    ...[...now].filter((uid) => !before.has(uid)),
+  ];
+}
+
+/** Where a walk starting now will have got to. */
+async function markOf(
+  connection: ImapConnection,
+  folder: Awaited<ReturnType<ImapConnection["mailboxOpen"]>>,
+): Promise<ImapMark | false> {
+  const modseq = String(folder.noModseq ? 0 : (folder.highestModseq ?? 0));
+  const mark = { uidNext: folder.uidNext, modseq };
+  if (modseq !== "0") return mark;
+  const unseen = folder.exists === 0 ? [] : await connection.search({ seen: false }, { uid: true });
+  return unseen ? { ...mark, unseen: toRanges(unseen) } : false;
 }
 
 async function read(
@@ -137,10 +171,8 @@ async function folderPage(
   const restarted = stored !== undefined && stored.uidValidity !== uidValidity;
   const position = restarted ? undefined : stored;
   const since = position?.since;
-  const head = position?.walk?.head ?? {
-    uidNext: folder.uidNext,
-    modseq: String(folder.noModseq ? 0 : (folder.highestModseq ?? 0)),
-  };
+  const head = position?.walk?.head ?? (await markOf(connection, folder));
+  if (!head) return err(new ProviderFailed("The mail server refused the search"));
 
   const found = folder.exists === 0 ? [] : await changedUids(connection, since, head);
   if (!found) return err(new ProviderFailed("The mail server refused the search"));
@@ -161,7 +193,10 @@ async function folderPage(
   });
 }
 
-/** One page of INBOX; once it is read through, one page of the Sent folder comes with it. */
+/**
+ * One page of INBOX; once it is read through, one page of the Sent folder comes with it. Mail
+ * that left any folder since the last time makes the batch `restarted`: where mail is gets read again.
+ */
 export async function syncPage(
   connection: ImapConnection,
   cursor: SyncCursor | null,
@@ -170,6 +205,8 @@ export async function syncPage(
   hints: UidHints,
 ): Promise<Result<SyncBatch, MailProviderError>> {
   const stored = decodeCursor(cursor) ?? undefined;
+  // Counted before the walk, so mail that leaves during it is noticed next time.
+  const counts = await folderCounts(connection);
   const inbox = await folderPage(connection, "INBOX", stored, identity, options, hints);
   if (!inbox.ok) return inbox;
   const path = inbox.value.hasMore ? undefined : (await readFolders(connection)).sent;
@@ -179,13 +216,17 @@ export async function syncPage(
       : await folderPage(connection, path, stored?.sent, identity, options, hints);
   if (sent && !sent.ok) return sent;
 
+  const left = stored?.folders !== undefined && mailLeft(stored.folders, counts);
+  const here = inbox.value.messages.map((m) => ({ ...m, outOfInbox: false, trashed: false }));
   return ok({
-    messages: [...inbox.value.messages, ...(sent?.value.messages ?? [])],
+    // Mail sent to oneself is in both folders: the INBOX copy is stored last.
+    messages: [...(sent?.value.messages ?? []), ...here],
     nextCursor: encodeCursor({
       ...inbox.value.position,
       sent: sent?.value.position ?? stored?.sent,
+      folders: counts,
     }),
     hasMore: inbox.value.hasMore || (sent?.value.hasMore ?? false),
-    restarted: inbox.value.restarted || (sent?.value.restarted ?? false),
+    restarted: left || inbox.value.restarted || (sent?.value.restarted ?? false),
   });
 }

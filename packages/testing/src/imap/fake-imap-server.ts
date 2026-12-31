@@ -66,6 +66,7 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
     const subjects = [...criteria.matchAll(/SUBJECT "?([^\s")]+)/g)].map((m) => m[1] ?? "");
     return folder.messages
       .filter((m) => {
+        if (criteria === "UNSEEN") return !m.flags.has("\\Seen");
         if (subjects.length > 0)
           return subjects.some((word) => m.source.subject.toLowerCase().includes(word));
         if (criteria.includes("FLAGGED"))
@@ -120,6 +121,13 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
             ([path, { use }]) => `* LIST (${use ?? ""}) "/" "${path}"`,
           );
           return send(...listed, `${tag} OK done`);
+        }
+        case "STATUS": {
+          const [path = ""] = words(rest);
+          const folder = folders.get(path);
+          if (!folder) return send(`${tag} NO no such folder`);
+          const counts = `MESSAGES ${folder.messages.length} UIDNEXT ${folder.uidNext} UIDVALIDITY ${uidValidity}`;
+          return send(`* STATUS "${path}" (${counts})`, `${tag} OK done`);
         }
         case "CREATE": {
           const [path = ""] = words(rest);
@@ -236,12 +244,20 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
           m.modseq = modseq;
         }
     },
-    /** Another client files an INBOX message elsewhere. */
+    /** Another client files a message elsewhere. */
     file(id: string, path: string) {
       modseq += 1;
-      const uids = inbox.messages.filter((m) => m.source.id === id).map((m) => m.uid);
-      if (!transfer(inbox, uids.join(","), folders.get(path), true, uidValidity))
-        throw new Error(`No folder ${path}`);
+      for (const [name, folder] of folders) {
+        const uids = folder.messages.filter((m) => m.source.id === id).map((m) => m.uid);
+        if (name === path || uids.length === 0) continue;
+        if (!transfer(folder, uids.join(","), folders.get(path), true, uidValidity))
+          throw new Error(`No folder ${path}`);
+      }
+    },
+    /** Another client deletes a message for good. */
+    remove(id: string) {
+      for (const folder of folders.values())
+        folder.messages = folder.messages.filter((m) => m.source.id !== id);
     },
     /** What a server does when it rebuilds a mailbox: same mail, new validity and UIDs. */
     renumber(from = 100) {
