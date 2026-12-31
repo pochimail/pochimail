@@ -32,7 +32,7 @@ function positionOf(cursor: string | undefined): Position {
   }
 }
 
-/** One page of a domain's mail, newest first: read from each account in turn, nothing stored. */
+/** One page of a domain's mail: read from each account in turn, nothing stored. */
 export class ListSenderMail<E extends Error> {
   constructor(
     private readonly deps: {
@@ -68,7 +68,6 @@ export class ListSenderMail<E extends Error> {
       at = next === null ? { account: at.account + 1, page: null } : { ...at, page: next };
     }
     const more = accountIds[at.account] !== undefined;
-    emails.sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
     return ok({ emails, nextCursor: more ? JSON.stringify(at) : null });
   }
 }

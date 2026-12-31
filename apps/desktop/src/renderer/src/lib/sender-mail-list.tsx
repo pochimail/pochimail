@@ -30,10 +30,16 @@ export function SenderMailList({
   const openEmail = useOpenEmail();
   const { list } = useSelectedAccounts();
   const pages = useInfiniteQuery(senderMailQuery(useWorkerClient(), domain, accountIds));
-  const emails = pages.data?.pages.flatMap((page) => page.emails) ?? [];
-  const [added, setAdded] = useState((): number | undefined => undefined);
+  const loaded = pages.data?.pages ?? [];
+  // A later page can hold newer mail: the accounts are read in turn.
+  const emails = loaded
+    .flatMap((page) => page.emails)
+    .sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
+  const [shown, setShown] = useState((): number | undefined => undefined);
+  const fresh = new Set(shown === undefined ? [] : loaded.slice(shown).flatMap((p) => p.emails));
+  const added = emails.findIndex((email) => fresh.has(email));
   const more = () => {
-    setAdded(emails.length);
+    setShown(loaded.length);
     void pages.fetchNextPage();
   };
   const problem = (retry: () => void) => (

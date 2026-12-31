@@ -116,15 +116,15 @@ const open = (
       "accounts.openableEmail": () => ["g", "m"],
       "mail.fromSender": (input) => {
         sent.push(input as never);
-        const email = (n: number, subject: string) => ({
+        const email = (n: number, subject: string, month = "09") => ({
           accountId: "g",
           messageId: `mail${n}`,
           subject,
-          receivedAt: "2026-09-04T09:00:00.000Z",
+          receivedAt: `2026-${month}-04T09:00:00.000Z`,
         });
         return input.cursor === undefined
           ? { emails: [email(1, "Your statement")], nextCursor: "next" }
-          : { emails: [email(2, "")], nextCursor: null };
+          : { emails: [email(2, "", "10")], nextCursor: null };
       },
       "accounts.openEmail": (input) => {
         sent.push(input as never);
@@ -254,14 +254,18 @@ describe("connections page", () => {
     await waitFor(() => expect(sent).toMatchObject([{ accountId: "m" }]));
   });
 
-  // Guards: a company's list cut short, a row that opens nothing or the wrong email, or no way back.
+  // Guards: a company's list cut short or out of date order, a row that opens nothing or the wrong email, or no way back.
   it("lists all of a company's emails and opens one", async () => {
     const sent: Sent = [];
     open([connection("bank.example", "g")], sent);
     const dialog = await openDetail("bank.example");
     fireEvent.click(await within(dialog).findByRole("button", { name: "All emails" }));
     fireEvent.click(await within(dialog).findByRole("button", { name: "Show more" }));
-    fireEvent.click(await within(dialog).findByRole("button", { name: /^\(no subject\)/u }));
+    const newer = await within(dialog).findByRole("button", { name: /^\(no subject\)/u });
+    const rows = within(dialog).getAllByRole("button", { name: /Open email$/u });
+    expect(rows[0]).toBe(newer);
+    expect(document.activeElement).toBe(newer);
+    fireEvent.click(newer);
     await waitFor(() =>
       expect(sent).toMatchObject([
         { domain: "bank.example" },
