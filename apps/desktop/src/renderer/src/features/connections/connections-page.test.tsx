@@ -67,11 +67,18 @@ const open = (connections: Connections, sent: Sent = [], reading = false) => {
         ...(reading ? {} : { generatedAt: "2026-12-04T12:00:00Z" }),
       }),
       "review.senderNames": () => ({ status: "ok" as const, names: [] }),
-      "connections.list": ({ kind, closed }) => {
-        const listed = kind === "accounts" ? connections : [];
+      "connections.list": ({ kind, closed, mark, search }) => {
+        const listed = (kind === "accounts" ? connections : []).filter(
+          (each) => (!mark || each.mark === mark) && each.domain.includes(search ?? ""),
+        );
         return {
           counts: { accounts: connections.length, subscriptions: 0, orders: 0 },
           closed: listed.filter((each) => each.closed).length,
+          more: false,
+          marked: {
+            change: connections.filter((each) => each.mark === "change").length,
+            close: connections.filter((each) => each.mark === "close").length,
+          },
           connections: listed.filter((each) => closed || !each.closed),
         };
       },
@@ -116,14 +123,35 @@ describe("connections page", () => {
   // Guards: a card without its proof, a closed account that cannot be brought up, or an open button on a provider with no web page for one email.
   it("shelves each company with its proof, keeping closed accounts behind a button", async () => {
     const router = open([connection("bank.example", "g"), connection("shop.example", "m", true)]);
-    await screen.findByText("Password reset, February 2026");
+    await screen.findByText("Password reset");
+    expect(screen.getByText("February 2026")).toBeTruthy();
     expect(
       screen.getByRole("heading", { name: "Account email in the last two years" }),
     ).toBeTruthy();
     expect(screen.queryByText("shop.example")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Show 1 closed account" }));
-    await screen.findByText("Account closed, February 2026");
+    await screen.findByText("Account closed");
     expect(router.state.location.search).toMatchObject({ closed: true });
+  });
+
+  // Guards: a filter for a status nothing has, a filter or search that lists other companies, or a search that cannot be cleared.
+  it("narrows the list by status and by name", async () => {
+    const router = open([
+      connection("bank.example", "g"),
+      { ...connection("shop.example", "g"), mark: "close" },
+    ]);
+    await screen.findByRole("button", { name: "bank.example" });
+    expect(screen.queryByRole("button", { name: /^Change address/u })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^To close/u }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "bank.example" })).toBeNull());
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    await screen.findByRole("button", { name: "bank.example" });
+    const search = screen.getByRole("searchbox");
+    search.focus();
+    fireEvent.change(search, { target: { value: "nothing" } });
+    await screen.findByText("No company matches.");
+    expect(document.activeElement).toBe(search);
+    expect(router.state.location.search).toMatchObject({ find: "nothing" });
   });
 
   it("opens the email only for Gmail", async () => {

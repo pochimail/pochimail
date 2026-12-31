@@ -13,7 +13,6 @@ import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
-import { LoadMore } from "#renderer/lib/load-more.tsx";
 import type { Reading } from "#renderer/lib/moves.ts";
 import { PageBody } from "#renderer/lib/page-body.tsx";
 import { connectionsQuery } from "#renderer/lib/query/overview-queries.ts";
@@ -25,6 +24,7 @@ import { ConnectionKinds } from "./connection-kinds.tsx";
 import type { Connection } from "./connection-list.tsx";
 import { ConnectionSheet } from "./connection-sheet.tsx";
 import { ConnectionsContent, ConnectionsEmpty } from "./connections-content.tsx";
+import type { ConnectionsSearch, MarkFilter } from "./list-filters.tsx";
 import { useConnectionChoices } from "./use-connection-choices.ts";
 
 type Counts = Readonly<Record<ConnectionKind, number>>;
@@ -38,7 +38,9 @@ function wordsOf(
   if (reading?.state === "reading") return { pose: "thinking", title: t("connections.reading") };
   if (reading !== null) return readingWords(reading, t);
   if (counts === undefined) return { pose: "thinking", title: t("connections.loading") };
-  return counts[kind] === 0 ? undefined : { pose: "idle", title: t(`connections.say.${kind}`) };
+  return counts[kind] === 0
+    ? undefined
+    : { pose: "idle", title: t(`connections.say.${kind}`, { count: counts[kind] }) };
 }
 
 const isEmpty = ({ counts, closed }: { readonly counts: Counts; readonly closed: number }) =>
@@ -50,6 +52,9 @@ function useDetail(listed: readonly Connection[] | undefined) {
   return {
     shown: opened === null ? null : { ...opened, connection: current ?? opened.connection },
     open: (connection: Connection, name: string) => setOpened({ connection, name }),
+    // A filtered list drops a company as its mark changes; the panel keeps showing the new one.
+    mark: (mark: Connection["mark"]) =>
+      setOpened((was) => was && { ...was, connection: { ...was.connection, mark } }),
     close: () => setOpened(null),
   };
 }
@@ -73,9 +78,13 @@ function ConnectionsMasthead({ words }: { readonly words: PochiWords | undefined
 export function ConnectionsPage({
   kind,
   closed,
+  mark,
+  find,
 }: {
   readonly kind: ConnectionKind;
   readonly closed: boolean;
+  readonly mark: MarkFilter | undefined;
+  readonly find: string;
 }) {
   const t = useT();
   const navigate = useNavigate();
@@ -84,18 +93,21 @@ export function ConnectionsPage({
   const { reading } = useReading(accountIds);
   const choices = useConnectionChoices();
   const noAccount = loaded && accountIds.length === 0;
+  const text = find.trim();
   const pages = useInfiniteQuery({
-    ...connectionsQuery(client, kind, closed, selected ?? undefined),
+    ...connectionsQuery(client, kind, closed, selected ?? undefined, {
+      ...(mark === undefined ? {} : { mark }),
+      ...(text === "" ? {} : { search: text }),
+    }),
     enabled: loaded && !noAccount,
     placeholderData: keepPreviousData,
   });
   const first = pages.data?.pages[0];
   const listed = pages.data?.pages.flatMap((page) => page.connections);
-  const connections = pages.isPlaceholderData ? undefined : listed;
   const nothing = first !== undefined && isEmpty(first);
   const listing = !noAccount && !pages.isError;
   const words = !listing ? undefined : wordsOf(kind, first?.counts, reading, t);
-  const show = (search: { tab?: ConnectionKind | undefined; closed?: true | undefined }) =>
+  const show = (search: ConnectionsSearch) =>
     void navigate({ to: ".", search: (prev) => ({ ...prev, ...search }), replace: true });
   const detail = useDetail(listed);
   const { shown } = detail;
@@ -119,30 +131,25 @@ export function ConnectionsPage({
             counts={first?.counts}
             className="gap-5"
             onShow={(next) =>
-              show({ tab: next === "accounts" ? undefined : next, closed: undefined })
+              show({
+                tab: next === "accounts" ? undefined : next,
+                closed: undefined,
+                mark: undefined,
+                find: undefined,
+              })
             }
           >
             <TabsContent value={kind} className="flex min-w-0 flex-col gap-5">
               <ConnectionsContent
+                pages={pages}
                 kind={kind}
-                connections={connections}
-                counts={first?.counts}
+                closed={closed}
+                mark={mark}
+                find={find}
+                opened={shown?.connection.domain}
                 onOpen={detail.open}
+                onShow={show}
               />
-              <LoadMore pages={pages} variant="ghost">
-                {t("review.list.more")}
-              </LoadMore>
-              {first !== undefined && first.closed > 0 && (
-                <Button
-                  variant="ghost"
-                  className="self-start"
-                  onClick={() => show({ closed: closed ? undefined : true })}
-                >
-                  {closed
-                    ? t("connections.closed.hide")
-                    : t("connections.closed.show", { count: first.closed })}
-                </Button>
-              )}
             </TabsContent>
           </ConnectionKinds>
         )}
@@ -153,7 +160,10 @@ export function ConnectionsPage({
           name={shown.name}
           mark={shown.connection.mark}
           onClose={detail.close}
-          onMark={(mark) => choices.mark(shown.connection.domain, mark)}
+          onMark={(chosen) => {
+            detail.mark(chosen);
+            choices.mark(shown.connection.domain, chosen);
+          }}
           onDismiss={() => {
             detail.close();
             choices.dismiss(shown.connection.domain, shown.name);
