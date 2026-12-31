@@ -46,7 +46,9 @@ export function createAccountRepository(db: Database) {
       }),
     list: (ws: string) =>
       guard(() =>
-        all("SELECT * FROM account WHERE workspace_id = ? ORDER BY id", ws).map(accountOf),
+        all("SELECT * FROM account WHERE workspace_id = ? ORDER BY connected_at, id", ws).map(
+          accountOf,
+        ),
       ),
     save: (a: z.infer<typeof accountSchema>) =>
       guard(() => {
