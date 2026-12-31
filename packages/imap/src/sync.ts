@@ -1,11 +1,13 @@
 import type { MailProviderError } from "@pochimail/actions/ports/mail-commands";
 import { ProviderFailed } from "@pochimail/kernel/errors";
+import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { SubjectMatches, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { ImapConnection } from "@pochimail/net/egress/imap-connection";
 import { decodeCursor, encodeCursor, type ImapFolderPosition, type ImapMark } from "./cursor.ts";
 import { readFolders } from "./folders.ts";
+import type { UidHints } from "./hints.ts";
 import { type Identity, SYNC_HEADERS, toIncoming } from "./mapping.ts";
 
 export interface ImapSyncOptions {
@@ -39,6 +41,7 @@ async function read(
   uids: number[],
   identity: Identity,
   options: ImapSyncOptions,
+  seen?: (id: MessageId, uid: number) => void,
 ): Promise<IncomingMessage[]> {
   if (uids.length === 0) return [];
   const fetched = await connection.fetchAll(
@@ -57,7 +60,9 @@ async function read(
   const messages: IncomingMessage[] = [];
   for (const raw of fetched.sort((a, b) => b.uid - a.uid)) {
     const message = toIncoming(raw, identity);
-    if (message) messages.push(message);
+    if (!message) continue;
+    messages.push(message);
+    seen?.(message.id, raw.uid);
   }
   if (messages.length < fetched.length) options.onSkipped?.(fetched.length - messages.length);
   return messages;
@@ -125,6 +130,7 @@ async function folderPage(
   stored: ImapFolderPosition | undefined,
   identity: Identity,
   options: ImapSyncOptions,
+  hints: UidHints,
 ): Promise<Result<FolderPage, MailProviderError>> {
   const folder = await connection.mailboxOpen(path, { readOnly: true });
   const uidValidity = String(folder.uidValidity);
@@ -144,7 +150,9 @@ async function folderPage(
   const hasMore = page.length < left.length;
 
   return ok({
-    messages: await read(connection, page, identity, options),
+    messages: await read(connection, page, identity, options, (id, uid) =>
+      hints.remember(path, id, uid),
+    ),
     position: hasMore
       ? { uidValidity, since, walk: { head, below: page[0] as number } }
       : { uidValidity, since: head },
@@ -159,15 +167,16 @@ export async function syncPage(
   cursor: SyncCursor | null,
   identity: Identity,
   options: ImapSyncOptions,
+  hints: UidHints,
 ): Promise<Result<SyncBatch, MailProviderError>> {
   const stored = decodeCursor(cursor) ?? undefined;
-  const inbox = await folderPage(connection, "INBOX", stored, identity, options);
+  const inbox = await folderPage(connection, "INBOX", stored, identity, options, hints);
   if (!inbox.ok) return inbox;
   const path = inbox.value.hasMore ? undefined : (await readFolders(connection)).sent;
   const sent =
     path === undefined
       ? undefined
-      : await folderPage(connection, path, stored?.sent, identity, options);
+      : await folderPage(connection, path, stored?.sent, identity, options, hints);
   if (sent && !sent.ok) return sent;
 
   return ok({

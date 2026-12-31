@@ -156,10 +156,10 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
         case "COPY":
         case "MOVE": {
           const [set = "", path = ""] = words(rest);
-          const lines = transfer(open, set, folders.get(path), command === "MOVE");
+          const lines = transfer(open, set, folders.get(path), command === "MOVE", uidValidity);
           if (!lines) return send(`${tag} NO [TRYCREATE] no such folder`);
           if (fault === "lose-reply") return socket.destroy();
-          return send(...lines, `${tag} OK done`);
+          return send(...lines.untagged, `${tag} OK ${lines.copied}done`);
         }
         case "STORE": {
           const [, set = "", operation = "", flags = ""] =
@@ -250,9 +250,9 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
         }
     },
     /** What a server does when it rebuilds a mailbox: same mail, new validity and UIDs. */
-    renumber() {
+    renumber(from = 100) {
       uidValidity += 1;
-      inbox.uidNext = 100;
+      inbox.uidNext = from;
       inbox.messages = inbox.messages.map((m) => ({ ...m, uid: inbox.uidNext++ }));
     },
     /** `after` lets that many of the same command through first. */

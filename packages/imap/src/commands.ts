@@ -6,7 +6,8 @@ import { err, ok } from "@pochimail/kernel/result";
 import type { ImapConnection } from "@pochimail/net/egress/imap-connection";
 import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
 import { FolderOptInRequired } from "./errors.ts";
-import { changeInBatches, findUids, readFolders, refused } from "./folders.ts";
+import { changeInBatches, locate, readFolders, refused } from "./folders.ts";
+import type { UidHints } from "./hints.ts";
 import { readHeaders, UNSUBSCRIBE_HEADERS } from "./mapping.ts";
 import { type Done, gone, move, type Progress, trash, untrash } from "./moves.ts";
 
@@ -17,6 +18,7 @@ export interface CommandSettings {
   readonly unsubscribe: OneClickSender | undefined;
   /** Where mail sent to Trash came from, kept in memory for a replay whose reply was lost. */
   readonly trashed: Map<MessageId, string>;
+  readonly hints: UidHints;
 }
 
 function appliedOf(command: Command, progress: Progress): AppliedCommand {
@@ -45,16 +47,15 @@ async function setKeyword(
   command: Command,
   label: string,
   progress: Progress,
+  hints: UidHints,
 ): Done {
   const { archive, sent } = await readFolders(connection);
   const left = new Set(command.messageIds);
-  for (const path of ["INBOX", archive, sent]) {
-    if (path === undefined || left.size === 0) continue;
-    const found = await findUids(connection, path, left);
-    if (found.size === 0) continue;
+  const paths = ["INBOX", archive, sent];
+  for await (const { path, messages } of locate(connection, paths, command.messageIds, hints)) {
     const flags = [keywordOf(label)];
     const stored = await changeInBatches(
-      found,
+      messages,
       async (uids) => {
         const done =
           command.kind === "apply-label"
@@ -80,15 +81,18 @@ async function organize(
 ): Done {
   const { label, messageIds, kind } = command;
   if (label === undefined) return err(new ProviderFailed("A label command needs a label"));
-  if (settings.keywords) return setKeyword(connection, command, label, progress);
+  const { hints } = settings;
+  if (settings.keywords) return setKeyword(connection, command, label, progress, hints);
   if (!settings.allowFolders) return err(new FolderOptInRequired());
   const folders = await readFolders(connection);
   const existing = folders.labelled(label);
   if (kind === "apply-label") {
     const destination = existing ?? (await folders.createLabelled(label));
-    return move(connection, messageIds, ["INBOX"], destination, progress, { stays: folders.sent });
+    const options = { hints, stays: folders.sent };
+    return move(connection, messageIds, ["INBOX"], destination, progress, options);
   }
-  return move(connection, messageIds, [existing], "INBOX", progress, { stays: folders.sent });
+  const options = { hints, stays: folders.sent };
+  return move(connection, messageIds, [existing], "INBOX", progress, options);
 }
 
 /** One request per sender: `sent` remembers what each unsubscribe target answered. */
@@ -121,14 +125,14 @@ async function unsubscribe(
   ids: readonly MessageId[],
   send: OneClickSender | undefined,
   progress: Progress,
+  hints: UidHints,
 ): Done {
   if (send === undefined) return err(new ProviderFailed("Unsubscribe is not available"));
   const { archive } = await readFolders(connection);
   const left = new Set(ids);
   const sent = new Map<string, boolean>();
-  for (const path of ["INBOX", archive]) {
-    if (path === undefined || left.size === 0) continue;
-    for (const [id, [uid]] of await findUids(connection, path, left)) {
+  for await (const { path, messages } of locate(connection, ["INBOX", archive], ids, hints)) {
+    for (const [id, [uid]] of messages) {
       if (uid === undefined || !(await sendOnce(connection, uid, send, sent))) continue;
       progress.set(id, path);
       left.delete(id);
@@ -150,21 +154,23 @@ async function run(
     case "archive": {
       const folders = await readFolders(connection);
       const archive = folders.archive ?? (await folders.createArchive());
-      return move(connection, ids, ["INBOX"], archive, progress, { stays: folders.sent });
+      const options = { hints: settings.hints, stays: folders.sent };
+      return move(connection, ids, ["INBOX"], archive, progress, options);
     }
     case "unarchive": {
       const { archive, sent } = await readFolders(connection);
-      return move(connection, ids, [archive], "INBOX", progress, { stays: sent });
+      const options = { hints: settings.hints, stays: sent };
+      return move(connection, ids, [archive], "INBOX", progress, options);
     }
     case "trash":
-      return trash(connection, ids, settings.trashed, progress);
+      return trash(connection, ids, settings.trashed, progress, settings.hints);
     case "untrash":
-      return untrash(connection, command, progress);
+      return untrash(connection, command, progress, settings.hints);
     case "apply-label":
     case "remove-label":
       return organize(connection, command, settings, progress);
     case "unsubscribe":
-      return unsubscribe(connection, ids, settings.unsubscribe, progress);
+      return unsubscribe(connection, ids, settings.unsubscribe, progress, settings.hints);
     default:
       for (const id of ids) progress.set(id, undefined);
       return ok(undefined);

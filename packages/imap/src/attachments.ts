@@ -1,18 +1,23 @@
 import type { AttachmentInfo } from "@pochimail/documents/model/attachment-info";
 import type { AttachmentSourceError } from "@pochimail/documents/ports/attachment-source";
 import { ProviderFailed } from "@pochimail/kernel/errors";
+import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { ImapConnection } from "@pochimail/net/egress/imap-connection";
 import { downloadPart } from "./body.ts";
-import { locate } from "./folders.ts";
+import { byUid, keptFolders, locate } from "./folders.ts";
+import type { UidHints } from "./hints.ts";
 import { filesOf } from "./structure.ts";
 
 export async function listAttachments(
   connection: ImapConnection,
   ids: readonly string[],
+  hints: UidHints,
 ): Promise<Result<readonly AttachmentInfo[], AttachmentSourceError>> {
   const out: AttachmentInfo[] = [];
-  for await (const idOf of locate(connection, ids)) {
+  const folders = await keptFolders(connection);
+  for await (const found of locate(connection, folders, ids as MessageId[], hints, true)) {
+    const idOf = byUid(found);
     const listed = await connection.fetchAll(
       [...idOf.keys()],
       { uid: true, bodyStructure: true },
@@ -31,9 +36,11 @@ export async function downloadAttachment(
   connection: ImapConnection,
   messageId: string,
   partId: string,
+  hints: UidHints,
 ): Promise<Result<Uint8Array, AttachmentSourceError>> {
-  for await (const idOf of locate(connection, [messageId])) {
-    const [uid] = idOf.keys();
+  const folders = await keptFolders(connection);
+  for await (const place of locate(connection, folders, [messageId as MessageId], hints, true)) {
+    const [uid] = byUid(place).keys();
     if (uid === undefined) break;
     const found = await connection.fetchOne(String(uid), { bodyStructure: true }, { uid: true });
     const structure = found === false ? undefined : found.bodyStructure;
