@@ -55,7 +55,11 @@ const mainEntry = join(appRoot, E2E_OUT_DIR, "main", "index.js");
 const BLOCKED = /^(ELECTRON_RENDERER_URL|ELECTRON_RUN_AS_NODE|NODE_OPTIONS|POCHIMAIL_)/;
 
 const environment = (options: AppOptions): Record<string, string> => {
-  const env: Record<string, string> = { TZ: "UTC" };
+  const env: Record<string, string> = {
+    TZ: "UTC",
+    // POCHIMAIL_BACKGROUND=0 shows the window.
+    POCHIMAIL_BACKGROUND: process.env.POCHIMAIL_BACKGROUND ?? "1",
+  };
   if (options.real === undefined) env.POCHIMAIL_DEMO = "small";
   for (const [name, value] of Object.entries(process.env)) {
     if (value !== undefined && !BLOCKED.test(name) && name !== "TZ") env[name] = value;

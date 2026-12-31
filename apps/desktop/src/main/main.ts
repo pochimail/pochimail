@@ -26,6 +26,12 @@ import { processTimer } from "#shared/process-timer.ts";
 import { separateFromRelease } from "./app-identity.ts";
 import { appMenuTemplate } from "./app-menu.ts";
 import { sendBackOnSwipe } from "./back-swipe.ts";
+import {
+  backgroundRun,
+  backgroundWindowOptions,
+  showBehind,
+  stayBehind,
+} from "./background-run.ts";
 import { databasePathFor } from "./database-path.ts";
 import { e2eVaultOr } from "./e2e-vault.ts";
 import { finishPendingErase, restartToErase } from "./erase-local-data.ts";
@@ -54,6 +60,9 @@ const devServerUrl = app.isPackaged ? undefined : process.env.ELECTRON_RENDERER_
 const devServerOrigin = devServerUrl === undefined ? undefined : new URL(devServerUrl).origin;
 const rendererFile = join(import.meta.dirname, "../renderer/index.html");
 const devIconPath = app.isPackaged ? undefined : join(import.meta.dirname, "../../build/icon.png");
+
+const background = backgroundRun(process.env);
+if (background) stayBehind(app, process.platform);
 
 const logger = createProcessLogger();
 const keyVault = e2eVaultOr(
@@ -140,6 +149,7 @@ const createWindow = (): BrowserWindow => {
     minWidth: 720,
     minHeight: 560,
     show: false,
+    ...(background ? backgroundWindowOptions(process.platform) : {}),
     ...(devIconPath !== undefined && process.platform !== "darwin" ? { icon: devIconPath } : {}),
     ...windowChromeOptions(process.platform, nativeTheme.shouldUseDarkColors ? "dark" : "light"),
     webPreferences: {
@@ -147,7 +157,9 @@ const createWindow = (): BrowserWindow => {
       preload: join(import.meta.dirname, "../preload/index.cjs"),
     },
   });
-  window.once("ready-to-show", () => window.show());
+  window.once("ready-to-show", () =>
+    background ? showBehind(window, process.platform) : window.show(),
+  );
   sendBackOnSwipe(window, process.platform);
   window.webContents.on("console-message", (details) => {
     if (details.message.includes('"event":"renderer-error"'))

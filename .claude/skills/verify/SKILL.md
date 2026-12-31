@@ -14,11 +14,12 @@ V="${TMPDIR:-/tmp}/pochimail-verify-$(printf %s "$PWD" | cksum | cut -d' ' -f1)"
 APP_LANG=en-US   # then fr, ja
 mkdir -p "$V/profile"
 node -e 'const s=require("node:net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})' > "$V/port"
-POCHIMAIL_DEMO=small nohup pnpm --filter @pochimail/desktop exec electron-vite dev \
+POCHIMAIL_BACKGROUND=1 POCHIMAIL_DEMO=small nohup pnpm --filter @pochimail/desktop exec electron-vite dev \
   --remoteDebuggingPort "$(cat "$V/port")" -- --user-data-dir="$V/profile" --lang="$APP_LANG" > "$V/app.log" 2>&1 &
 for i in $(seq 60); do curl -sf "http://127.0.0.1:$(cat "$V/port")/json/list" | grep -q '"page"' && break; sleep 1; done
 ```
 
+- `POCHIMAIL_BACKGROUND=1` keeps a run out of the way: no focus, no Dock or taskbar entry, an unseen window that still renders. Always set it. Leave it out only when the person at the computer asks to see the window.
 - `POCHIMAIL_DEMO` must be `small` or `full`. Anything else starts the real app.
 - The free port and private profile let other copies keep running. Never take a port or stop a process you did not start.
 - Other states: `POCHIMAIL_DEMO_FIRST_RUN=1`, `POCHIMAIL_DEMO_SIGNED_OUT=1`, `POCHIMAIL_DEMO_SCAN_PACE_MS=200`, `POCHIMAIL_DEMO_DOCUMENTS=500`.
@@ -60,7 +61,7 @@ Open the images. Check:
 - light and dark, 1100×760 and the 720×560 minimum;
 - `fr` and `ja` (stop, launch again): nothing clipped, overlapping or left in English;
 - the screen matches [the reference](../../../docs/design/screens/index.html) and [design.md](../../../docs/design.md);
-- no error printed, no flash, jump or empty state while loading (watch the window).
+- no error printed, no flash, jump or empty state while loading (screenshot during the load; the window is unseen).
 
 ## Stop
 
@@ -85,5 +86,7 @@ Stop Storybook, this copy only: `pkill -f "$PWD/packages/ui/.*storybook"`.
 | Screens, IPC, main or preload | `pnpm --filter @pochimail/desktop e2e` (add a file name such as `smoke` to run part) |
 | UI components | `pnpm --filter @pochimail/ui storybook`, stopped as below |
 | Website | `pnpm --filter @pochimail/website build`, then `check` |
+
+E2e runs in the background too; `POCHIMAIL_BACKGROUND=0` shows the windows.
 
 Picture baselines are made on Linux only ([ADR 0017](../../../docs/adr/0017-electron-e2e-and-visual-tests.md)): on another system, read picture differences as expected and let CI judge.

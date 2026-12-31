@@ -5,6 +5,8 @@ export const e2eSeamLeaksIn = (asar: Uint8Array): string[] =>
     .filter(
       ({ path, bytes }) =>
         path.endsWith(".js") &&
-        (bytes.includes("POCHIMAIL_E2E_SEAM") || bytes.includes("e2e_test_vault")),
+        ["POCHIMAIL_E2E_SEAM", "e2e_test_vault", "POCHIMAIL_BACKGROUND"].some((marker) =>
+          bytes.includes(marker),
+        ),
     )
     .map(({ path }) => `${path} (E2E seam)`);
