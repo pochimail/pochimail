@@ -116,7 +116,8 @@ export async function launchApp(options: AppOptions = {}): Promise<RunningApp> {
         if (window === undefined) throw new Error("no window");
         window.setContentSize(size.width, size.height);
         if (window.isVisible()) done();
-        else window.once("show", () => done());
+        // The app shows it on this event. A locked Mac never sends `show`.
+        else window.once("ready-to-show", () => done());
       }),
     size,
   );

@@ -16,11 +16,14 @@ export const stayBehind = (
   if (platform === "darwin") app.setActivationPolicy("accessory");
 };
 
-/** No taskbar entry. Linux has no `skipTaskbar`; window managers leave toolbars out. */
+/**
+ * No taskbar entry, and the size a test asks for: macOS shrinks a window shown inactive to the
+ * screen. Linux has no `skipTaskbar`; window managers leave toolbars out.
+ */
 export const backgroundWindowOptions = (
   platform: NodeJS.Platform,
 ): BrowserWindowConstructorOptions =>
-  platform === "linux" ? { type: "toolbar" } : { skipTaskbar: true };
+  platform === "linux" ? { type: "toolbar" } : { skipTaskbar: true, enableLargerThanScreen: true };
 
 type BackgroundWindow = Pick<
   BrowserWindow,
