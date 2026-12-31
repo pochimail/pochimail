@@ -27,6 +27,8 @@ const secretSchema = z.object({
   host: z.string().min(1),
   port: z.int().min(1).max(65535),
   password: z.string().min(1),
+  /** The name the server took, when it refused the full address. */
+  user: z.string().min(1).optional(),
 });
 type ImapSecret = z.infer<typeof secretSchema>;
 
@@ -80,7 +82,7 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
   const providers = new Map<string, ImapProvider>();
   const signIn = (
     owner: Pick<Account, "workspaceId" | "id">,
-    { address, host, port, password }: ImapLogin,
+    { address, host, port, password, user = address }: ImapLogin,
     signal: CancelSignal,
   ) =>
     createImapProvider(
@@ -92,7 +94,7 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
           port,
           ...(deps.ca !== undefined && host === "127.0.0.1" ? { ca: deps.ca } : {}),
         },
-        user: address,
+        user,
         auth: { kind: "password", secrets: holding(password), key: "" },
         unsubscribe: deps.unsubscribe,
         sync: { onSkipped: deps.onSkipped },
@@ -125,6 +127,15 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
       login,
       signal,
     );
+  /** Apple documents both forms of an iCloud user name, and some clients only get in with the short one. */
+  const signInNames = async (login: ImapLogin, signal: CancelSignal) => {
+    const full = await check(login, signal);
+    const refused = !full.ok && refusalOf(full.error) === "wrong-password";
+    if (!refused || resolvePreset(login.address)?.provider !== "icloud")
+      return { signedIn: full, user: undefined };
+    const user = login.address.slice(0, login.address.lastIndexOf("@"));
+    return { signedIn: await check({ ...login, user }, signal), user };
+  };
   const connect = async (
     { address, password, provider, server }: InputOf<"accounts.connectImap">,
     signal: CancelSignal,
@@ -133,10 +144,10 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
     if (endpoint === null) return failed("unreachable");
     const { host, port } = endpoint;
     const login = { address: address.trim().toLowerCase(), host, port, password };
-    const signedIn = await check(login, signal);
+    const { signedIn, user } = await signInNames(login, signal);
     if (signal.aborted) return { status: "cancelled" };
     if (!signedIn.ok) return failed(refusalOf(signedIn.error));
-    const credentials = JSON.stringify({ host, port, password } satisfies ImapSecret);
+    const credentials = JSON.stringify({ host, port, password, user } satisfies ImapSecret);
     const connected = await deps.connectAccount.execute(
       { workspaceId: deps.workspaceId, provider: "imap", address: login.address, credentials },
       signal,
