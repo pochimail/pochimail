@@ -181,6 +181,8 @@ export async function createSyncKit(accounts = 1) {
         },
       };
     },
+    /** Resolves once every sync, and the reading of old mail that follows one, is done. */
+    idle: () => runtime.idle(),
     parked: () => parked,
     hold(): () => void {
       let release: () => void = () => {};
