@@ -18,6 +18,7 @@ import { readBody } from "./body.ts";
 import { applyCommands } from "./commands.ts";
 import { readDisplayFields } from "./display.ts";
 import { flaggedPage } from "./flagged.ts";
+import { UidHints } from "./hints.ts";
 import { idleInbox } from "./idle.ts";
 import type { Identity } from "./mapping.ts";
 import { type ImapAccount, withConnection } from "./session.ts";
@@ -66,11 +67,12 @@ export async function createImapProvider(
   });
   if (!probed.ok) return probed;
   const trashed = new Map<MessageId, string>();
+  const hints = new UidHints();
   return ok({
     capabilities: probed.value,
     sync: (cursor, signal) =>
       withConnection(deps, signal, (connection) =>
-        syncPage(connection, cursor, deps, deps.sync ?? {}),
+        syncPage(connection, cursor, deps, deps.sync ?? {}, hints),
       ),
     searchSubjects: (terms, page, signal) =>
       withConnection(deps, signal, (connection) =>
@@ -81,15 +83,15 @@ export async function createImapProvider(
         flaggedPage(connection, page, deps, deps.sync ?? {}),
       ),
     fetchBody: (id, signal) =>
-      withConnection(deps, signal, (connection) => readBody(connection, id)),
+      withConnection(deps, signal, (connection) => readBody(connection, id, hints)),
     fetchDisplayFields: (ids, signal) =>
-      withConnection(deps, signal, (connection) => readDisplayFields(connection, ids)),
+      withConnection(deps, signal, (connection) => readDisplayFields(connection, ids, hints)),
     watch: (onChange, signal) => idleInbox(deps, onChange, signal),
     listAttachments: (ids, signal) =>
-      withConnection(deps, signal, (connection) => listAttachments(connection, ids)),
+      withConnection(deps, signal, (connection) => listAttachments(connection, ids, hints)),
     downloadAttachment: (messageId, partId, signal) =>
       withConnection(deps, signal, (connection) =>
-        downloadAttachment(connection, messageId, partId),
+        downloadAttachment(connection, messageId, partId, hints),
       ),
     applyCommands: async (commands, signal) => {
       const settings = {
@@ -97,6 +99,7 @@ export async function createImapProvider(
         allowFolders: deps.allowFolders ?? false,
         unsubscribe: deps.unsubscribe,
         trashed,
+        hints,
       };
       const applied: AppliedCommand[] = [];
       const done = await withConnection(deps, signal, (connection) =>
