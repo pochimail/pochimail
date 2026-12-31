@@ -30,8 +30,6 @@ const connection = (domain: string, accountId: string, closed = false): Connecti
   closed,
   shelf: closed ? "closed" : "recent",
   mark: null,
-  newsletters: 0,
-  documents: 0,
   proof: {
     kind: closed ? "account-closed" : "password-reset",
     accountId,
@@ -109,6 +107,10 @@ const open = (
         const end = offset + limit;
         return { files: from.slice(offset, end), nextOffset: end < from.length ? end : null };
       },
+      "connections.counts": () => ({
+        companies:
+          senders.length === 0 ? [] : [{ domain: "bank.example", newsletters: 4, documents: 0 }],
+      }),
       "review.senders": () => ({
         total: senders.length,
         items: senders,
@@ -288,6 +290,7 @@ describe("connections page", () => {
       sender("s:one", "n1"),
       sender("s:two", "n2"),
     ]);
+    await screen.findByText("4 newsletters");
     const dialog = await openDetail("bank.example");
     const action = { name: "Unsubscribe and archive 4 emails" };
     fireEvent.click(await within(dialog).findByRole("button", action));

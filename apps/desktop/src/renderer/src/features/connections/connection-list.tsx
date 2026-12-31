@@ -8,6 +8,7 @@ import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 
 export type Connection = OutputOf<"connections.list">["connections"][number];
+export type CompanyCounts = OutputOf<"connections.counts">["companies"][number];
 type Kind = keyof OutputOf<"connections.list">["counts"];
 
 const shelvesOf = (connections: readonly Connection[]) => {
@@ -49,24 +50,28 @@ function Matter({
 export function ConnectionList({
   kind,
   connections,
+  companies,
   opened,
   onOpen,
 }: {
   readonly kind: Kind;
   readonly connections: readonly Connection[];
+  readonly companies: readonly CompanyCounts[];
   readonly opened: string | undefined;
   readonly onOpen: (connection: Connection, name: string) => void;
 }) {
   const t = useT();
   const locale = useLocale();
   const titleOf = useShelfTitle(kind);
+  const sentBy = new Map(companies.map((each) => [each.domain, each]));
   const { nameOf, settled } = useSenderNames(connections.map(({ proof }) => proof));
   return shelvesOf(connections).map(([shelf, held]) => (
     <section key={shelf} className="flex min-w-0 flex-col gap-2">
       <SectionTitle className="m-0">{titleOf(shelf)}</SectionTitle>
       <ul className="m-0 flex list-none flex-col divide-y border-y p-0">
         {held.map((connection) => {
-          const { domain, closed, mark, proof, newsletters, documents } = connection;
+          const { domain, closed, mark, proof } = connection;
+          const { newsletters = 0, documents = 0 } = sentBy.get(domain) ?? {};
           const name = nameOf(proof.accountId, proof.messageId) ?? (settled ? domain : "\u00a0");
           return (
             <li

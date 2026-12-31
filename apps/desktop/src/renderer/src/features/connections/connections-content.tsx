@@ -10,7 +10,7 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { InfiniteData, UseInfiniteQueryResult } from "@tanstack/react-query";
 import { LoadMore } from "#renderer/lib/load-more.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
-import { type Connection, ConnectionList } from "./connection-list.tsx";
+import { type CompanyCounts, type Connection, ConnectionList } from "./connection-list.tsx";
 import { type ConnectionsSearch, ListFilters, type MarkFilter } from "./list-filters.tsx";
 
 function Loading() {
@@ -41,6 +41,7 @@ export function ConnectionsContent({
   closed,
   mark,
   find,
+  companies,
   opened,
   onOpen,
   onShow,
@@ -50,6 +51,7 @@ export function ConnectionsContent({
   readonly closed: boolean;
   readonly mark: MarkFilter | undefined;
   readonly find: string;
+  readonly companies: readonly CompanyCounts[];
   readonly opened: string | undefined;
   readonly onOpen: (connection: Connection, name: string) => void;
   readonly onShow: (search: ConnectionsSearch) => void;
@@ -86,7 +88,13 @@ export function ConnectionsContent({
         </p>
       )}
       {connections !== undefined && (
-        <ConnectionList kind={kind} connections={connections} opened={opened} onOpen={onOpen} />
+        <ConnectionList
+          kind={kind}
+          connections={connections}
+          companies={companies}
+          opened={opened}
+          onOpen={onOpen}
+        />
       )}
       <LoadMore pages={pages} variant="ghost">
         {t("review.list.more")}

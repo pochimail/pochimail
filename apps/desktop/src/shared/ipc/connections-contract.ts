@@ -15,6 +15,8 @@ const proof = z.object({
   receivedAt: z.iso.datetime(),
 });
 
+export const CONNECTION_COUNTS_MAX = 20_000;
+
 export const connectionsQueries = {
   "connections.list": {
     input: z.object({
@@ -23,8 +25,8 @@ export const connectionsQueries = {
       closed: z.boolean(),
       mark: z.enum(["change", "close"]).optional(),
       search: z.string().max(100).optional(),
-      /** Counts what each company sent; left off while mail is still being read. */
-      counted: z.boolean().optional(),
+      /** Companies with newsletters never opened, as `connections.counts` found them. */
+      unopened: z.array(domain).max(CONNECTION_COUNTS_MAX).optional(),
       offset: count,
     }),
     output: z.object({
@@ -38,13 +40,19 @@ export const connectionsQueries = {
             domain,
             closed: z.boolean(),
             shelf: z.string().regex(/^(unread|quiet|recent|closed|\d{4})$/),
-            newsletters: count,
-            documents: count,
             mark,
             proof,
           }),
         )
         .max(CONNECTION_PAGE_SIZE),
+    }),
+  },
+  "connections.counts": {
+    input: z.object({ accountId: accountId.optional() }),
+    output: z.object({
+      companies: z
+        .array(z.object({ domain, newsletters: count, documents: count }))
+        .max(CONNECTION_COUNTS_MAX),
     }),
   },
   "connections.history": {

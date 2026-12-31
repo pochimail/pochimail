@@ -31,8 +31,9 @@
   const filters = (marks) => `<div class="row toolbar">${marks ? `<div class="seg"><span class="on">All</span><span>To close 1</span><span>Change address 1</span></div>` : ""}<span class="find">Find a company</span></div>`;
   const page = (say, on, body, marks = false) => `${banner({ pose: "idle", say })}<div class="pad cx" style="padding-top:14px">${tabs(on)}${filters(marks)}${body}</div>`;
   const accounts = () => page("11 accounts in your email.", "accounts",
-  `${shelf("No account email for two years", [
-    ["Cloudnest", "New sign-in", "September 2024"], ["Quillpad", "Account created", "March 2023"], ["Ferry & Co", "Account created", "October 2022"],
+  `${shelf("Newsletters never opened", [["Tuneloft", "Account created", "May 2024", `${ICON.unsub} 24 newsletters`]])}
+  ${shelf("No account email for two years", [
+    ["Cloudnest", "New sign-in", "September 2024", `${ICON.clip} 2 documents`], ["Quillpad", "Account created", "March 2023"], ["Ferry & Co", "Account created", "October 2022"],
     ["Glasshouse", "Password reset", "May 2021"], ["Birchmail", "Account created", "January 2020", "Marked to change address"], ["Mapfold", "Password reset", "October 2019", "Marked to close"]])}
   ${shelf("Account email in the last two years", [["Northbank", "New sign-in", "December 2026"], ["Paperkite", "Password reset", "February 2026"], ["Tramline Rail", "Account created", "June 2025"]])}
   <span class="btn ghost more">Show 2 closed accounts</span>`, true);
@@ -43,7 +44,8 @@
   const fact = (k, v) => `<div class="ledger"><span class="lbl" style="margin:0">${k}</span><span style="flex:1;margin:0 8px;border-bottom:1px dotted var(--border)"></span><span>${v}</span></div>`;
   const detail = () => `${accounts()}<div class="scrim"></div><aside class="sheet cx">
   <div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2>Mapfold</h2><p class="cap">mapfold.example</p></div><span class="btn icon ghost" aria-label="Close">${ICON.x}</span></div>
-  <div>${fact("Emails", 4)}${fact("Opened", 1)}${fact("Last email", "October 2019")}${fact("Status", `<span class="btn sm" aria-expanded="true">Close ${ICON.down}</span>`)}</div>
+  <div class="ask"><b>24 newsletters, none opened</b><span class="btn primary">Unsubscribe and archive 24 emails</span></div>
+  <div>${fact("Emails", 26)}${fact("Opened", 1)}${fact("Last email", "October 2019")}${fact("Status", `<span class="btn sm" aria-expanded="true">Close ${ICON.down}</span>`)}</div>
   <div class="menu" role="menu"><div role="menuitemradio">Keep</div><div role="menuitemradio">Change address</div><div class="on" role="menuitemradio" aria-checked="true">Close<span style="margin-left:auto;display:flex">${ICON.check}</span></div><div role="menuitemradio">No status</div></div>
   ${links("Account emails", [["Password reset", "October 2019"], ["Account created", "August 2017"]])}
   ${links("Documents", [["Invoice", "September 2019"], ["Contract", "August 2017"]], 2)}

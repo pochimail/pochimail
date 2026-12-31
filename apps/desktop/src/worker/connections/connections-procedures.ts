@@ -10,6 +10,7 @@ import { ListConnections } from "@pochimail/mailbox/use-cases/list-connections";
 import { MarkConnection } from "@pochimail/mailbox/use-cases/mark-connection";
 import { RestoreConnection } from "@pochimail/mailbox/use-cases/restore-connection";
 import { RestoreConnectionMarks } from "@pochimail/mailbox/use-cases/restore-connection-marks";
+import { CONNECTION_COUNTS_MAX } from "#shared/ipc/connections-contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import { createCompanyCounts } from "./company-counts.ts";
 
@@ -36,15 +37,13 @@ export function createConnectionsProcedures(deps: {
   };
   const { unopenedBy, documentsBy, documentsFrom } = createCompanyCounts(deps);
   return {
-    "connections.list": async ({ accountId, mark: only, search, counted, ...q }) => {
+    "connections.list": async ({ accountId, mark: only, search, unopened, ...q }) => {
       const [accountIds, ownAddresses] = await scope(accountId);
-      const newsletters = counted ? await unopenedBy(accountIds) : new Map<string, number>();
-      const documents = counted ? await documentsBy(accountIds) : new Map<string, number>();
       const page = await list.execute(deps.workspaceId, accountIds, ownAddresses, {
         ...q,
         ...(only === undefined ? {} : { mark: only }),
         ...(search === undefined ? {} : { search }),
-        unopened: new Set(newsletters.keys()),
+        unopened: new Set(unopened),
         now: deps.clock.now(),
       });
       if (!page.ok) throw page.error;
@@ -59,8 +58,6 @@ export function createConnectionsProcedures(deps: {
           shelf,
           mark,
           proof,
-          newsletters: newsletters.get(domain) ?? 0,
-          documents: documents.get(domain) ?? 0,
         })),
       };
     },
@@ -82,6 +79,19 @@ export function createConnectionsProcedures(deps: {
       );
       if (!restored.ok) throw restored.error;
       return {};
+    },
+    "connections.counts": async ({ accountId }) => {
+      const [accountIds] = await scope(accountId);
+      const newsletters = await unopenedBy(accountIds);
+      const documents = await documentsBy(accountIds);
+      const domains = new Set([...newsletters.keys(), ...documents.keys()]);
+      return {
+        companies: [...domains].slice(0, CONNECTION_COUNTS_MAX).map((domain) => ({
+          domain,
+          newsletters: newsletters.get(domain) ?? 0,
+          documents: documents.get(domain) ?? 0,
+        })),
+      };
     },
     "connections.history": async ({ accountId, domain }) => {
       const [accountIds] = await scope(accountId);

@@ -11,7 +11,7 @@ export const queryRoots = {
 type Narrowed = {
   readonly mark?: string;
   readonly search?: string;
-  readonly counted?: boolean;
+  readonly unopened?: readonly string[];
 };
 
 export const queryKeys = {
@@ -34,6 +34,8 @@ export const queryKeys = {
   overviewWeek: (accountId?: string) => ["overview", "week", accountId ?? "all"] as const,
   connections: (kind: string, closed: boolean, accountId?: string, narrowed?: Narrowed) =>
     ["overview", "connections", accountId ?? "all", kind, closed, narrowed ?? {}] as const,
+  connectionCounts: (accountId?: string) =>
+    ["overview", "connections", accountId ?? "all", "counts"] as const,
   connectionHistory: (domain: string, accountId?: string) =>
     ["overview", "connections", accountId ?? "all", "history", domain] as const,
   activity: (accountId?: string, show?: string) =>
