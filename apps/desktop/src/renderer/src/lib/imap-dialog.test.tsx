@@ -3,9 +3,10 @@
 import { Dialog, DialogContent } from "@pochimail/ui/components/dialog";
 import { I18nProvider } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
+import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import type { InputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
@@ -60,4 +61,58 @@ it("takes a known address typed under Another provider as that provider", async 
   await user.click(screen.getByRole("button", { name: "Connect" }));
   await screen.findByRole("alert");
   expect(sent).toEqual([{ address: "owner@icloud.com", password: "made-up", provider: "icloud" }]);
+});
+
+async function typeUnderOther(typed: string, outlook: boolean) {
+  const { port1, port2 } = new MessageChannel();
+  port1.start();
+  port2.start();
+  serveRpc(fromDomPort(port2), silentLogger, {
+    procedures: {
+      "accounts.imapPreset": () => ({ provider: null }),
+      "accounts.providers": () => ({ outlook }),
+      "accounts.cancelConnect": () => undefined,
+    },
+    subscriptions: {},
+  });
+  const queries = new QueryClient();
+  render(
+    <I18nProvider locale="en">
+      <QueryClientProvider client={queries}>
+        <WorkerClientProvider client={createRpcClient(fromDomPort(port1))}>
+          <Dialog open>
+            <DialogContent aria-describedby={undefined}>
+              <ImapSignIn choice="other" onBack={() => {}} onConnected={async () => {}} />
+            </DialogContent>
+          </Dialog>
+        </WorkerClientProvider>
+      </QueryClientProvider>
+    </I18nProvider>,
+  );
+  const user = userEvent.setup();
+  const address = await screen.findByLabelText("Email address");
+  await user.type(address, typed);
+  return { user, address, queries };
+}
+
+// Guards: a Gmail or Outlook address left with only "the server refused it".
+it("points a Gmail or Outlook address to its own sign-in", async () => {
+  const { user, address } = await typeUnderOther("owner@gmail.com", true);
+  await screen.findByText("For a Gmail address, go back and choose Gmail.");
+  await user.clear(address);
+  await user.type(address, "owner@hotmail.co.uk");
+  await screen.findByText("For an Outlook address, go back and choose Outlook.");
+});
+
+// Guards: a build without Outlook telling people to choose a menu entry it does not have.
+it("says an Outlook address cannot connect yet in a build without Outlook", async () => {
+  await typeUnderOther("owner@outlook.com", false);
+  await screen.findByText("I can’t connect Outlook addresses yet.");
+});
+
+// Guards: an address of any other provider being sent away from the server fields.
+it("points no other address anywhere", async () => {
+  const { queries } = await typeUnderOther("owner@example.com", true);
+  await waitFor(() => expect(queries.getQueryData(queryKeys.providers())).toBeDefined());
+  expect(screen.queryByRole("status")).toBeNull();
 });

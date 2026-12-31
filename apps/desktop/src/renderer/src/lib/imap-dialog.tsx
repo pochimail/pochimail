@@ -9,7 +9,7 @@ import { type ReactNode, useState } from "react";
 import { z } from "zod";
 import { type ImapChoice, ImapForm } from "#renderer/lib/imap-form.tsx";
 import { logFailure } from "#renderer/lib/log-failure.ts";
-import { imapPresetQuery } from "#renderer/lib/query/account-queries.ts";
+import { imapPresetQuery, providersQuery } from "#renderer/lib/query/account-queries.ts";
 import type { Connected } from "#renderer/lib/use-connect-account.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { MAIL_SERVICES } from "#shared/mail-services.ts";
@@ -55,9 +55,31 @@ export function AccountDialogHead({
   );
 }
 
+// Google and Microsoft sign in on their own pages; their menu entry is the way in.
+const GOOGLE_ADDRESS = /@(gmail|googlemail)\.com$/iu;
+const MICROSOFT_ADDRESS = /@((outlook|hotmail|live)(\.[a-z]{2,3}){1,2}|msn\.com)$/iu;
+
+const isAddress = (address: string) => z.email().max(320).safeParse(address).success;
+
+/** Under a Gmail or Outlook address typed for "Another provider": where it connects instead. */
+function SignInPointer({ address }: { readonly address: string }) {
+  const t = useT();
+  const outlook = useQuery(providersQuery(useWorkerClient())).data?.outlook;
+  let message: MessageKey | undefined;
+  if (GOOGLE_ADDRESS.test(address)) message = "connect.imap.useGmail";
+  else if (MICROSOFT_ADDRESS.test(address) && outlook !== undefined)
+    message = outlook ? "connect.imap.useOutlook" : "connect.imap.noOutlook";
+  if (message === undefined || !isAddress(address)) return null;
+  return (
+    <p role="status" className="m-0 rounded-xl bg-muted px-4 py-3 text-ui">
+      {t(message)}
+    </p>
+  );
+}
+
 /** The choice made, or for "Another provider" the one the typed address belongs to. */
 function useKnownChoice(choice: ImapChoice, address: string): ImapChoice {
-  const complete = choice === "other" && z.email().max(320).safeParse(address).success;
+  const complete = choice === "other" && isAddress(address);
   const preset = useQuery({
     ...imapPresetQuery(useWorkerClient(), address),
     enabled: complete,
@@ -134,6 +156,7 @@ export function ImapSignIn({
         onConnected={onConnected}
       >
         {choice === "other" && guide}
+        {choice === "other" && address === undefined && <SignInPointer address={typed} />}
       </ImapForm>
     </>
   );
