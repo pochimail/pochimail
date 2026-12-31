@@ -130,12 +130,13 @@ describe("IMAP archive and trash", () => {
     expect(server.commands.join()).not.toMatch(/EXPUNGE|UIDSTORE|UIDCOPY|UIDMOVE/);
   });
 
-  it("refuses to trash on a server without a Trash folder", async () => {
-    // Guards: a delete that goes somewhere the provider does not treat as Trash.
+  it("creates a Trash folder on a server without one", async () => {
+    // Guards: an account that can never delete, or a delete that destroys mail.
     const { server, provider } = await filled({ folders: {} });
-    const result = await provider.applyCommands([command("trash", [1])], live());
-    expect(result.ok).toBe(false);
-    expect(ids(server.folder("INBOX"))).toEqual(all);
+    const applied = await apply(provider, command("trash", [1]));
+    expect(ids(server.folder("Trash"))).toEqual(["msg-1"]);
+    await undo(provider, applied);
+    expect(ids(server.folder("INBOX"))?.toSorted()).toEqual(all);
   });
 
   it("reports what was done when a later command fails", async () => {

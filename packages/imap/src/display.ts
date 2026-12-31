@@ -4,7 +4,7 @@ import { ok, type Result } from "@pochimail/kernel/result";
 import { senderDisplay } from "@pochimail/mailbox/policies/sender-display";
 import type { DisplayFields } from "@pochimail/mailbox/ports/display-fields-reader";
 import type { ImapConnection } from "@pochimail/net/egress/imap-connection";
-import { byUid, keptFolders, locate } from "./folders.ts";
+import { byUid, locate, storedFolders } from "./folders.ts";
 import type { UidHints } from "./hints.ts";
 
 /** Sender names, read live from wherever each message now sits; nothing is kept. */
@@ -14,7 +14,7 @@ export async function readDisplayFields(
   hints: UidHints,
 ): Promise<Result<readonly DisplayFields[], MailProviderError>> {
   const fields: DisplayFields[] = [];
-  const folders = await keptFolders(connection);
+  const folders = await storedFolders(connection);
   for await (const found of locate(connection, folders, ids as MessageId[], hints, true)) {
     const idOf = byUid(found);
     const listed = await connection.fetchAll(
