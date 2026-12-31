@@ -6,8 +6,7 @@ import { ProviderFailed } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import { type OneClickSender, unsubscribeEach } from "@pochimail/net/egress/one-click-unsubscribe";
-import { GMAIL_QUOTA_UNITS } from "@pochimail/net/egress/rate-limit";
-import { createdLabelSchema, EXTRA_QUOTA_UNITS, labelsSchema } from "./api.ts";
+import { createdLabelSchema, EXTRA_QUOTA_UNITS, GMAIL_QUOTA_UNITS, labelsSchema } from "./api.ts";
 import type { GmailClient } from "./client.ts";
 import { readUnsubscribeHeaders } from "./unsubscribe-headers.ts";
 

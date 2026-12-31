@@ -3,13 +3,6 @@ export const canonicalHost = (host: string): string => {
   return lower.length > 1 && lower.endsWith(".") ? lower.slice(0, -1) : lower;
 };
 
-export const STATIC_EGRESS_HOSTS: readonly string[] = [
-  "gmail.googleapis.com",
-  "oauth2.googleapis.com",
-  "graph.microsoft.com",
-  "login.microsoftonline.com",
-];
-
 const MODEL_DOWNLOAD_HOSTS: readonly string[] = [
   "huggingface.co",
   "us.aws.cdn.hf.co",
@@ -77,9 +70,7 @@ export const matchesAllowlistEntry = (entry: string, url: URL): boolean => {
 
 const NETWORK_PROTOCOLS = new Set(["http:", "https:"]);
 
-export const createHostAllowlist = (
-  staticHosts: readonly string[] = STATIC_EGRESS_HOSTS,
-): HostAllowlist => {
+export const createHostAllowlist = (staticHosts: readonly string[]): HostAllowlist => {
   const staticEntries = staticHosts.map(normaliseHost);
 
   return {
@@ -98,8 +89,6 @@ export const createHostAllowlist = (
 };
 
 export const egressPolicy = {
-  staticHosts: STATIC_EGRESS_HOSTS,
-  create: (): HostAllowlist => createHostAllowlist(STATIC_EGRESS_HOSTS),
   createForModelDownloads: (): HostAllowlist => createHostAllowlist(MODEL_DOWNLOAD_HOSTS),
   createForUpdateCheck: (): HostAllowlist => createHostAllowlist(UPDATE_CHECK_HOSTS),
 } as const;

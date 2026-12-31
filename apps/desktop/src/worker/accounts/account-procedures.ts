@@ -13,20 +13,19 @@ import {
 import { AccountId } from "@pochimail/kernel/ids";
 import { InvalidCallback, MissingClientConfig, SignInCancelled } from "@pochimail/net/oauth/errors";
 import type { SignInError, SignInGrant } from "@pochimail/net/oauth/sign-in";
+import { declarationOf, PROVIDERS } from "#providers/registry.ts";
 import { causeName } from "#shared/cause-name.ts";
 import type { EventOf, InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import type { createImapAccounts } from "./imap-account.ts";
 import { createWebPageProcedures, type WebPageProcedureDeps } from "./web-page-procedures.ts";
 
-type OAuthAccount = Exclude<Account["provider"], "imap">;
-
 interface AccountProcedureDeps extends WebPageProcedureDeps {
   readonly connectAccount: ConnectAccount;
   readonly removeAccount: RemoveAccount;
   readonly imap: Pick<ReturnType<typeof createImapAccounts>, "preset" | "server" | "connect">;
   readonly signIn: (
-    provider: OAuthAccount,
+    provider: string,
     signal: CancelSignal,
   ) => AsyncResult<SignInGrant, SignInError>;
   readonly outlookAvailable: boolean;
@@ -44,9 +43,10 @@ interface AccountProcedureDeps extends WebPageProcedureDeps {
 }
 
 type ConnectInput = InputOf<"accounts.connect">;
-const PROVIDER_KINDS: Record<ConnectInput["provider"], OAuthAccount> = {
-  google: "gmail",
-  microsoft: "graph",
+const storedProviderOf = (kind: ConnectInput["provider"]): string => {
+  const found = PROVIDERS.find((entry) => entry.kind === kind);
+  if (found === undefined) throw new Error("No registration for this sign-in");
+  return found.id;
 };
 
 type ConnectOutcome = OutputOf<"accounts.connect">;
@@ -160,17 +160,14 @@ export const createAccountProcedures = (
   };
   const accountToReconnect = async (
     accountId: string,
-  ): Promise<
-    (Account & { provider: OAuthAccount }) | ReconnectFailure | { status: "password-needed" }
-  > => {
+  ): Promise<Account | ReconnectFailure | { status: "password-needed" }> => {
     const id = AccountId(accountId);
     if (!id.ok || removing.has(accountId)) return reconnectFailure("not-found");
     const found = await deps.uow.reads.accounts.get(deps.workspaceId, id.value);
-    if (found.ok) {
-      const { provider } = found.value;
-      if (provider === "imap") return { status: "password-needed" };
-      return { ...found.value, provider };
-    }
+    if (found.ok)
+      return declarationOf(found.value.provider).oauth === undefined
+        ? { status: "password-needed" }
+        : found.value;
     return reconnectFailure(found.error instanceof NotFound ? "not-found" : "storage-unavailable");
   };
   const startScanWithoutFailingConnect = async (accountId: string) => {
@@ -193,7 +190,7 @@ export const createAccountProcedures = (
     "accounts.providers": () => ({ outlook: deps.outlookAvailable }),
     "accounts.connect": ({ provider }): Promise<ConnectOutcome> =>
       whileWaiting(undefined, async (signal) => {
-        const grant = await deps.signIn(PROVIDER_KINDS[provider], signal);
+        const grant = await deps.signIn(storedProviderOf(provider), signal);
         if (!grant.ok) return signInFailed(grant.error);
         if (grant.value.address === undefined) {
           await revokeGrant(grant.value);

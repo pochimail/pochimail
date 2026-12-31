@@ -1,9 +1,9 @@
-import { oauthProviderConfig } from "@pochimail/net/oauth/providers";
+import { gmail } from "#providers/registry.ts";
 import { causeName } from "#shared/cause-name.ts";
 import { e2eSeam } from "#shared/e2e-seam.ts";
 import type { AccountsRuntimeOptions } from "./accounts-runtime.ts";
 
-const GMAIL_HOST = "https://gmail.googleapis.com";
+const API_ORIGIN = `https://${gmail.hosts[0]}`;
 
 export const e2eNetwork = (
   env: Readonly<Record<string, string | undefined>>,
@@ -12,7 +12,7 @@ export const e2eNetwork = (
   if (seam === undefined) return undefined;
   return {
     ...(seam.imapCa === undefined ? {} : { imapCa: seam.imapCa }),
-    oauthConfig: { ...oauthProviderConfig("google"), ...seam.oauth },
+    oauthConfigs: { [gmail.id]: { ...gmail.oauth, ...seam.oauth } },
     oauthFetch: async (url, init) => {
       const response = await fetch(url, {
         method: init.method,
@@ -21,9 +21,9 @@ export const e2eNetwork = (
       });
       return { ok: response.ok, status: response.status, body: await response.text() };
     },
-    gmailFetch: (url, init) =>
+    fetch: (url, init) =>
       fetch(
-        url.startsWith(GMAIL_HOST) ? `${seam.gmailOrigin}${url.slice(GMAIL_HOST.length)}` : url,
+        url.startsWith(API_ORIGIN) ? `${seam.gmailOrigin}${url.slice(API_ORIGIN.length)}` : url,
         init,
       ),
   };

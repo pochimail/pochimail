@@ -2,21 +2,21 @@ import type { SecretStore } from "@pochimail/accounts/ports/secret-store";
 import { createInMemorySecretStore } from "@pochimail/accounts/testing/in-memory-secret-store";
 import { Cancelled, Offline, StorageError } from "@pochimail/kernel/errors";
 import { err } from "@pochimail/kernel/result";
-import { egressPolicy } from "@pochimail/net/egress/allowlist";
+import { createHostAllowlist } from "@pochimail/net/egress/allowlist";
 import { createHttpClient, type Fetch } from "@pochimail/net/egress/http-client";
 import { createOAuthFetch, type FetchLike } from "@pochimail/net/oauth/http";
-import { oauthProviderConfig } from "@pochimail/net/oauth/providers";
 import { createAccessTokenSource } from "@pochimail/net/oauth/tokens";
 import { startFakeOAuthServer } from "@pochimail/testing/fake-oauth-server";
 import { loopbackFetch } from "@pochimail/testing/loopback-fetch";
 import { runOAuthTokenSourceContract } from "@pochimail/testing/oauth-token-source-contract";
 import { expect, it } from "vitest";
 import { createFakeClock } from "../fake-clock.ts";
+import { SAMPLE_HOSTS, SAMPLE_OAUTH } from "./provider-samples.ts";
 
 const SECRET_KEY = "account/ws-a/acc_1";
 const CLIENT_ID = "test-client-id";
 
-const googleConfig = oauthProviderConfig("google");
+const googleConfig = SAMPLE_OAUTH.google;
 
 runOAuthTokenSourceContract(async () => {
   const server = await startFakeOAuthServer();
@@ -70,7 +70,7 @@ it("a token endpoint that never answers fails as Offline, not a hang (guards a r
       init.signal.addEventListener("abort", () => reject(new Error("aborted")));
     });
   const fetch = createOAuthFetch(
-    createHttpClient({ allowlist: egressPolicy.create(), fetch: hang }),
+    createHttpClient({ allowlist: createHostAllowlist(SAMPLE_HOSTS), fetch: hang }),
     { timeoutMs: 20 },
   );
   const result = await sourceWith(fetch).refresh(new AbortController().signal);

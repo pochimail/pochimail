@@ -1,4 +1,5 @@
 // Guards: a connected account that never syncs, a sync that stores mail text, or scan events that never reach the renderer.
+
 import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -7,11 +8,11 @@ import { createInMemorySecretStore } from "@pochimail/accounts/testing/in-memory
 import { createFakeClassifier } from "@pochimail/classification/testing/fake-ai";
 import { openStorage } from "@pochimail/db/open-storage";
 import { createLogger } from "@pochimail/logger/logger";
-import { oauthProviderConfig } from "@pochimail/net/oauth/providers";
 import { createFakeGmailServer } from "@pochimail/testing/fake-gmail-server";
 import { startFakeOAuthServer } from "@pochimail/testing/fake-oauth-server";
 import { loopbackFetch } from "@pochimail/testing/loopback-fetch";
 import { afterEach, expect, it, vi } from "vitest";
+import { gmail as registration } from "#providers/registry.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
 import { ALWAYS_VISIBLE } from "#worker/environment/static-environment.ts";
 import { createAccountsRuntime } from "#worker/runtime/accounts-runtime.ts";
@@ -74,14 +75,16 @@ it("connecting starts the first scan on the real database, tells the renderer an
       activity: ALWAYS_VISIBLE,
       classifier: createFakeClassifier(),
       network: {
-        oauthConfig: {
-          ...oauthProviderConfig("google"),
-          authorizeUrl: oauth.authorizeUrl,
-          tokenUrl: oauth.tokenUrl,
-          revokeUrl: oauth.revokeUrl,
+        oauthConfigs: {
+          [registration.id]: {
+            ...registration.oauth,
+            authorizeUrl: oauth.authorizeUrl,
+            tokenUrl: oauth.tokenUrl,
+            revokeUrl: oauth.revokeUrl,
+          },
         },
         oauthFetch: loopbackFetch,
-        gmailFetch: gmail.fetch,
+        fetch: gmail.fetch,
       },
     },
   );

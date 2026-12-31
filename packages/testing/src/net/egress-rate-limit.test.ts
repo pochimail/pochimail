@@ -16,11 +16,18 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createFakeClock } from "../fake-clock.ts";
 
 registerRateLimitContract(({ inner, clock, random, sleep, onEvent }) =>
-  createRateLimitedClient({ inner, clock, random, sleep, onEvent }),
+  createRateLimitedClient({
+    inner,
+    clock,
+    random,
+    sleep,
+    onEvent,
+    quota: { capacity: 6_000, refillPerMinute: 6_000 },
+  }),
 );
 
 describe("a wait that is pending when the caller aborts", () => {
-  const account = { id: unwrap(AccountId("acc-wait")), provider: "gmail" as const };
+  const account = { id: unwrap(AccountId("acc-wait")) };
   const setup = (statuses: number[]) => {
     vi.useFakeTimers();
     const calls: number[] = [];
@@ -36,6 +43,7 @@ describe("a wait that is pending when the caller aborts", () => {
       clock: { now: () => new Date(Date.now()) },
       random: () => 0.5,
       sleep: systemSleep,
+      quota: { capacity: 6_000, refillPerMinute: 6_000 },
     });
     return { client, calls };
   };
@@ -111,13 +119,14 @@ it("RunIncrementalSync pauses the account at Retry-After and resumes once the pr
     clock,
     random: () => 0.5,
     sleep: async () => true,
+    quota: { capacity: 6_000, refillPerMinute: 6_000 },
   });
   const provider: MailProvider = {
     ...fake,
     async sync(cursor, signal) {
       const response = await client.request({
         url: "https://gmail.googleapis.com/gmail/v1/users/me/history",
-        account: { id: account.id, provider: "gmail" },
+        account: { id: account.id },
         cost: 2,
       });
       if (!response.ok) {

@@ -5,8 +5,7 @@ import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import { messageIdSchema } from "@pochimail/kernel/schemas";
 import type { FlaggedIds, MailboxStatePage } from "@pochimail/mailbox/ports/mail-reader";
-import { GMAIL_QUOTA_UNITS } from "@pochimail/net/egress/rate-limit";
-import { messageListSchema } from "./api.ts";
+import { GMAIL_QUOTA_UNITS, messageListSchema } from "./api.ts";
 import type { GmailClient } from "./client.ts";
 import { FLAGGED_LABELS } from "./mapping.ts";
 

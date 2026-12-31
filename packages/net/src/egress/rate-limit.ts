@@ -2,7 +2,6 @@ import type { Clock } from "@pochimail/kernel/clock";
 import type { CancelSignal } from "@pochimail/kernel/common";
 import { RateLimited } from "@pochimail/kernel/errors";
 import type { AccountId } from "@pochimail/kernel/ids";
-import type { ProviderKind } from "@pochimail/kernel/provider-kind";
 import { err, type Result } from "@pochimail/kernel/result";
 import { DEFAULT_RETRY_POLICY, type RetryPolicy, retryDelayMs } from "@pochimail/pipeline/retry";
 import {
@@ -13,30 +12,10 @@ import {
   RequestCancelledError,
 } from "./http-client.ts";
 
-export const GMAIL_QUOTA_UNITS = {
-  messagesGet: 20,
-  messagesList: 5,
-  historyList: 2,
-  messagesBatchModify: 50,
-} as const;
-
 interface BucketConfig {
   readonly capacity: number;
   readonly refillPerMinute: number;
 }
-
-const DEFAULT_BUCKETS: Readonly<Record<ProviderKind, BucketConfig>> = {
-  gmail: { capacity: 6_000, refillPerMinute: 6_000 },
-  graph: { capacity: 1_000, refillPerMinute: 1_000 },
-  // IMAP opens its own connections; only HTTP calls are limited here.
-  imap: { capacity: 1_000, refillPerMinute: 1_000 },
-};
-
-const PROVIDER_DISPLAY_NAMES: Readonly<Record<ProviderKind, string>> = {
-  gmail: "Google",
-  graph: "Microsoft",
-  imap: "The mail server",
-};
 
 export type Sleep = (ms: number, signal?: CancelSignal) => Promise<boolean>;
 
@@ -55,17 +34,11 @@ export const systemSleep: Sleep = (ms, signal) =>
   });
 
 export type RateLimitEvent =
-  | {
-      readonly type: "RateLimited";
-      readonly provider: string;
-      readonly accountId: AccountId;
-      readonly providerKind: ProviderKind;
-      readonly resumeAt: number;
-    }
+  | { readonly type: "RateLimited"; readonly accountId: AccountId; readonly resumeAt: number }
   | { readonly type: "SyncResumed" };
 
 export interface RateLimitedRequest extends HttpRequest {
-  readonly account: { readonly id: AccountId; readonly provider: ProviderKind };
+  readonly account: { readonly id: AccountId };
   readonly cost?: number;
   readonly idempotent?: boolean;
 }
@@ -111,16 +84,18 @@ export const createRateLimitedClient = (options: {
   readonly random: () => number;
   readonly sleep: Sleep;
   readonly onEvent?: (event: RateLimitEvent) => void;
-  readonly buckets?: Partial<Record<ProviderKind, BucketConfig>>;
+  /** What each account may spend; one client serves one provider. */
+  readonly quota: BucketConfig;
   readonly retry?: RetryPolicy;
   readonly maxBucketWaitMs?: number;
 }): RateLimitedClient => {
   const policy = options.retry ?? DEFAULT_RETRY_POLICY;
   const maxBucketWaitMs = options.maxBucketWaitMs ?? 60_000;
+  const bucket = options.quota;
   const states = new Map<AccountId, AccountState>();
   const now = () => options.clock.now().getTime();
 
-  const stateOf = (id: AccountId, bucket: BucketConfig): AccountState => {
+  const stateOf = (id: AccountId): AccountState => {
     let state = states.get(id);
     if (state === undefined) {
       state = { tokens: bucket.capacity, updatedAt: now(), cooldownUntil: 0, announced: false };
@@ -139,9 +114,7 @@ export const createRateLimitedClient = (options: {
     state.announced = true;
     options.onEvent?.({
       type: "RateLimited",
-      provider: PROVIDER_DISPLAY_NAMES[account.provider],
       accountId: account.id,
-      providerKind: account.provider,
       resumeAt: state.cooldownUntil,
     });
     return err(new RateLimited({ retryAfterMs }));
@@ -150,11 +123,7 @@ export const createRateLimitedClient = (options: {
   return {
     async request(request) {
       const { account } = request;
-      const bucket = {
-        ...DEFAULT_BUCKETS[account.provider],
-        ...options.buckets?.[account.provider],
-      };
-      const state = stateOf(account.id, bucket);
+      const state = stateOf(account.id);
       const cost = Math.min(Math.max(request.cost ?? 1, 0), bucket.capacity);
       const idempotent = request.idempotent ?? IDEMPOTENT_METHODS.has(request.method ?? "GET");
       const { account: _account, cost: _cost, idempotent: _idempotent, ...httpRequest } = request;

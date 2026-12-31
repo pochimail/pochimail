@@ -3,13 +3,13 @@ import { AuthExpired, Offline, ProviderFailed, RateLimited } from "@pochimail/ke
 import type { MessageId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import type { SubjectMatches, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
-import { oauthProviderConfig } from "@pochimail/net/oauth/providers";
 import { OAuthSignIn } from "@pochimail/net/oauth/sign-in";
 import { createAccessTokenSource } from "@pochimail/net/oauth/tokens";
 import { describe, expect, it } from "vitest";
 import { startFakeOAuthServer } from "../fake-oauth-server.ts";
 import { makeIncomingMessage } from "../fixtures.ts";
 import { loopbackFetch } from "../loopback-fetch.ts";
+import { SAMPLE_OAUTH } from "../net/provider-samples.ts";
 import { createGraphHarness } from "./graph-harness.ts";
 
 const live = () => new AbortController().signal;
@@ -188,7 +188,7 @@ describe("Graph adapter", () => {
     const oauth = await startFakeOAuthServer();
     try {
       const config = {
-        ...oauthProviderConfig("microsoft"),
+        ...SAMPLE_OAUTH.microsoft,
         authorizeUrl: oauth.authorizeUrl,
         tokenUrl: oauth.tokenUrl,
       };
@@ -201,9 +201,7 @@ describe("Graph adapter", () => {
           void fetch(consent.headers.get("location") ?? "").catch(() => undefined);
         },
       });
-      const grant = unwrap(
-        await signIn.execute({ provider: "microsoft", tier: "modify", config }, live()),
-      );
+      const grant = unwrap(await signIn.execute({ tier: "modify", config }, live()));
       expect(grant.accountProvider).toBe("graph");
       const secrets = createInMemorySecretStore();
       unwrap(await secrets.set("account", grant.refreshToken));

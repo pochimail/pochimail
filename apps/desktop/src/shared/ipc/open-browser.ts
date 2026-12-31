@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { MAIL_SERVICES } from "#shared/mail-services.ts";
+import { MAIL_SERVICES, OAUTH_CONFIGS, PROVIDERS } from "#providers/registry.ts";
 import type { Transport } from "./transport.ts";
 
 type BrowserTransport = Pick<Transport, "post" | "onMessage">;
 
-const SIGN_IN_HOSTS = ["accounts.google.com", "login.microsoftonline.com"] as const;
+const SIGN_IN_HOSTS = OAUTH_CONFIGS.map((config) => new URL(config.authorizeUrl).hostname);
 
 const PASSWORD_PAGES: readonly string[] = Object.values(MAIL_SERVICES).flatMap(
   (service) => service.passwordPage ?? [],
@@ -12,8 +12,7 @@ const PASSWORD_PAGES: readonly string[] = Object.values(MAIL_SERVICES).flatMap(
 
 export const isPasswordPage = (raw: string): boolean => PASSWORD_PAGES.includes(raw);
 
-/** Where Outlook on the web shows a message: work or school accounts, then personal ones. */
-const OUTLOOK_HOSTS = ["outlook.office365.com", "outlook.office.com", "outlook.live.com"] as const;
+const WEB_MAIL_HOSTS = PROVIDERS.flatMap((entry) => entry.webHosts ?? []);
 
 const isPageOn = (hosts: readonly string[], raw: string): boolean => {
   let url: URL;
@@ -33,7 +32,7 @@ const isPageOn = (hosts: readonly string[], raw: string): boolean => {
 
 export const isSignInUrl = (raw: string): boolean => isPageOn(SIGN_IN_HOSTS, raw);
 
-export const isOutlookPage = (raw: string): boolean => isPageOn(OUTLOOK_HOSTS, raw);
+export const isWebMailPage = (raw: string): boolean => isPageOn(WEB_MAIL_HOSTS, raw);
 
 const requestSchema = z.object({
   id: z.number().int().nonnegative(),
@@ -56,7 +55,7 @@ export const serveOpenBrowser = (
     const { id, url } = request.data;
     const answer = (opened: boolean): void =>
       transport.post({ id, type: "open-browser", ok: opened });
-    if (!isSignInUrl(url) && !isPasswordPage(url) && !isOutlookPage(url)) {
+    if (!isSignInUrl(url) && !isPasswordPage(url) && !isWebMailPage(url)) {
       answer(false);
       return;
     }

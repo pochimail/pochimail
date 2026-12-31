@@ -1,5 +1,5 @@
 import type { CancelSignal } from "@pochimail/kernel/common";
-import { egressPolicy } from "../egress/allowlist.ts";
+import { createHostAllowlist } from "../egress/allowlist.ts";
 import { createHttpClient, type HttpClient, type HttpClientError } from "../egress/http-client.ts";
 
 export interface HttpResponse {
@@ -68,12 +68,13 @@ export const createOAuthFetch = (http: HttpClient, options: OAuthFetchOptions = 
   };
 };
 
-export const platformFetch: FetchLike = createOAuthFetch(
-  createHttpClient({
-    allowlist: egressPolicy.create(),
-    defaultTimeoutMs: DEFAULT_OAUTH_REQUEST_TIMEOUT_MS,
-  }),
-);
+export const platformFetch = (hosts: readonly string[]): FetchLike =>
+  createOAuthFetch(
+    createHttpClient({
+      allowlist: createHostAllowlist(hosts),
+      defaultTimeoutMs: DEFAULT_OAUTH_REQUEST_TIMEOUT_MS,
+    }),
+  );
 
 const formBody = (fields: Readonly<Record<string, string>>): string =>
   new URLSearchParams(fields).toString();

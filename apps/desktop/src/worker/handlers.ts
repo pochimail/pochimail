@@ -22,6 +22,11 @@ interface HandlerDeps {
   readonly listAccounts: ListAccounts;
   /** The name of an account's IMAP provider, when the app knows it. */
   readonly serviceOf: (account: Account) => string | undefined;
+  /** How an account's registration shows it. */
+  readonly providerOf: (id: string) => {
+    readonly kind: OutputOf<"accounts.list">[number]["provider"];
+    readonly name?: string;
+  };
   readonly getOverview: GetOverview;
   readonly types: CountTypes;
   readonly unclassified: CountUnclassified;
@@ -33,17 +38,6 @@ interface HandlerDeps {
   readonly syncs: Pick<SyncRunner, "now" | "status" | "onChange" | "settled">;
   readonly events: Pick<EventBus<DomainEvent>, "subscribe">;
 }
-
-const PROVIDERS: Record<Account["provider"], OutputOf<"accounts.list">[number]["provider"]> = {
-  gmail: "google",
-  graph: "microsoft",
-  imap: "imap",
-};
-
-const nameOf = ({ provider, address }: Account, service: string | undefined): string => {
-  if (provider === "imap") return service ?? address;
-  return provider === "graph" ? "Outlook" : "Gmail";
-};
 
 type FailureReason = Extract<EventOf<"app.events">, { type: "ActionFailed" }>["reason"];
 
@@ -78,6 +72,8 @@ export interface WorkerHandlers extends Handlers {
 
 export function createHandlers(deps: HandlerDeps): WorkerHandlers {
   const { workspaceId } = deps;
+  const nameOf = (account: Account) =>
+    deps.providerOf(account.provider).name ?? deps.serviceOf(account) ?? account.address;
   const appEventEmitters = new Set<(event: EventOf<"app.events">) => void>();
   const needsReauth = new Map<string, string>();
   const emitAppEvent = (event: EventOf<"app.events">) => {
@@ -95,7 +91,7 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
     emitAppEvent({
       type: "NeedsReauth",
       accountId,
-      provider: nameOf(account, deps.serviceOf(account)),
+      provider: nameOf(account),
     });
   });
   return {
@@ -114,7 +110,7 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
           const service = deps.serviceOf(account);
           return {
             id: account.id,
-            provider: PROVIDERS[account.provider],
+            provider: deps.providerOf(account.provider).kind,
             displayName: account.address,
             ...(service === undefined ? {} : { service }),
           };

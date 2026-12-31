@@ -4,9 +4,9 @@ import { TextField } from "@pochimail/ui/components/text-field";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import { MAIL_SERVICES } from "#providers/registry.ts";
 import { type Connected, useConnectImap } from "#renderer/lib/use-connect-account.ts";
 import type { InputOf } from "#shared/ipc/contract.ts";
-import { MAIL_SERVICES } from "#shared/mail-services.ts";
 
 const TLS_PORT = "993";
 

@@ -8,13 +8,14 @@ import { StorageError } from "@pochimail/kernel/errors";
 import { WorkspaceId } from "@pochimail/kernel/ids";
 import { err, ok, unwrap } from "@pochimail/kernel/result";
 import { createLogger } from "@pochimail/logger/logger";
-import { type OAuthProviderConfig, oauthProviderConfig } from "@pochimail/net/oauth/providers";
+import type { OAuthProviderConfig } from "@pochimail/net/oauth/providers";
 import { createOAuthRevoker } from "@pochimail/net/oauth/revoke";
 import { OAuthSignIn } from "@pochimail/net/oauth/sign-in";
 import { type FakeOAuthServer, startFakeOAuthServer } from "@pochimail/testing/fake-oauth-server";
 import { createInMemoryUnitOfWork } from "@pochimail/testing/in-memory-store";
 import { loopbackFetch } from "@pochimail/testing/loopback-fetch";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { gmail } from "#providers/registry.ts";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
@@ -47,7 +48,7 @@ const setup = async (options: {
   servers.push(server);
   if (options.deny) server.denyNextConsent();
   const config: OAuthProviderConfig = {
-    ...oauthProviderConfig("google"),
+    ...gmail.oauth,
     authorizeUrl: server.authorizeUrl,
     tokenUrl: server.tokenUrl,
   };
@@ -92,7 +93,7 @@ const setup = async (options: {
   const secrets = createInMemorySecretStore();
   const revoker = createOAuthRevoker({
     fetch: loopbackFetch,
-    configs: { google: { ...config, revokeUrl: server.revokeUrl } },
+    configOf: () => ({ ...config, revokeUrl: server.revokeUrl }),
   });
   const procedures = createAccountProcedures({
     openBrowser: async () => undefined,
@@ -133,8 +134,7 @@ const setup = async (options: {
       clock: { now: () => new Date("2026-11-21T10:00:00.000Z") },
       ids: { next: (prefix) => `${prefix}_${crypto.randomUUID()}` },
     }),
-    signIn: (_provider, signal) =>
-      signIn.execute({ provider: "google", tier: "modify", config }, signal),
+    signIn: (_provider, signal) => signIn.execute({ tier: "modify", config }, signal),
   });
   const { port1, port2 } = new MessageChannel();
   const listed = new ListAccounts({ uow });

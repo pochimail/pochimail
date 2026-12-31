@@ -5,9 +5,9 @@ import type { MailProviderError } from "@pochimail/actions/ports/mail-commands";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
 import type { Logger } from "@pochimail/logger/logger";
-import { isOutlookPage } from "#shared/ipc/open-browser.ts";
+import { MAIL_SERVICES } from "#providers/registry.ts";
+import { isWebMailPage } from "#shared/ipc/open-browser.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
-import { MAIL_SERVICES } from "#shared/mail-services.ts";
 
 export interface WebPageProcedureDeps {
   readonly openBrowser: (url: string) => Promise<void>;
@@ -35,7 +35,7 @@ export const createWebPageProcedures = (
     const account = listed.value.find(({ id }) => id === accountId);
     if (account?.provider !== "graph") return { opened: false };
     const link = await deps.outlookLink(account, messageId, new AbortController().signal);
-    if (!link.ok || !isOutlookPage(link.value)) {
+    if (!link.ok || !isWebMailPage(link.value)) {
       // The link names the message, so it is never logged.
       const cause = link.ok ? "unexpected host" : link.error.name;
       deps.logger.error(`email could not be opened (${cause})`);

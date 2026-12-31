@@ -1,8 +1,7 @@
 import type { MailProviderError } from "@pochimail/actions/ports/mail-commands";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { ok } from "@pochimail/kernel/result";
-import { GMAIL_QUOTA_UNITS } from "@pochimail/net/egress/rate-limit";
-import { displaySchema } from "./api.ts";
+import { displaySchema, GMAIL_QUOTA_UNITS } from "./api.ts";
 import type { GmailClient } from "./client.ts";
 import { inChunks, LIVE_READS_AT_ONCE } from "./in-chunks.ts";
 import { senderAccountMail, senderDomain, senderName } from "./sender-name.ts";

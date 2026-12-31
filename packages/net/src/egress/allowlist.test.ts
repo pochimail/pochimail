@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  createHostAllowlist,
-  egressPolicy,
-  matchesAllowlistEntry,
-  STATIC_EGRESS_HOSTS,
-} from "./allowlist.ts";
+import { createHostAllowlist, egressPolicy, matchesAllowlistEntry } from "./allowlist.ts";
 
 describe("host allow-list", () => {
   // Guards: a mis-set wildcard would turn the deny-by-default policy into allow-all for that suffix.
@@ -18,7 +13,8 @@ describe("host allow-list", () => {
 describe("egress policy matching", () => {
   // Guards: a lookalike host, another scheme or port, or a trailing-dot spelling slipping past the exact-host rule.
   it("allows exact hosts only, whatever the case or trailing dot, and refuses other schemes, ports, credentials and junk", () => {
-    const policy = egressPolicy.create();
+    const hosts = ["gmail.googleapis.com", "oauth2.googleapis.com"];
+    const policy = createHostAllowlist(hosts);
     expect(policy.allows("https://gmail.googleapis.com/gmail/v1/users/me")).toBe(true);
     expect(policy.allows("https://GMAIL.googleapis.com./x")).toBe(true);
     expect(policy.allows(new URL("https://oauth2.googleapis.com/token"))).toBe(true);
@@ -32,7 +28,7 @@ describe("egress policy matching", () => {
       "https://example.com/",
     ])
       expect(policy.allows(denied), denied).toBe(false);
-    expect(policy.hosts()).toEqual([...STATIC_EGRESS_HOSTS]);
+    expect(policy.hosts()).toEqual(hosts);
   });
 
   // Guards: ports ignored in an entry, or an IPv6 entry mis-split.
@@ -47,9 +43,8 @@ describe("egress policy matching", () => {
     expect(matchesAllowlistEntry("[::1]", new URL("http://[::1]:9000/"))).toBe(false);
   });
 
-  // Guards: the model-download and update-check hosts leaking into the mail client's policy.
-  it("keeps the model-download and update hosts out of the mail policy", () => {
-    expect(egressPolicy.create().allows("https://huggingface.co/x")).toBe(false);
+  // Guards: the model-download and update-check policies widening into each other or into mail.
+  it("keeps the model-download and update policies to their own hosts", () => {
     expect(egressPolicy.createForModelDownloads().allows("https://huggingface.co/x")).toBe(true);
     expect(egressPolicy.createForUpdateCheck().allows("https://github.com/x")).toBe(true);
     expect(egressPolicy.createForUpdateCheck().allows("https://gmail.googleapis.com/x")).toBe(

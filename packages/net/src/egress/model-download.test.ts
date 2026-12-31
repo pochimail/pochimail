@@ -127,12 +127,10 @@ describe("model download egress", () => {
     ).rejects.toThrow();
   });
 
-  // Guards: the model hosts leaking into the mail allow-list or the session filter.
-  it("keeps the model hosts out of the static policy", () => {
+  // Guards: the model download reaching a host it has no reason to.
+  it("keeps the model hosts exact", () => {
     const models = egressPolicy.createForModelDownloads();
     expect(models.hosts()).toEqual(["huggingface.co", ...CDN_HOSTS]);
-    const mail = egressPolicy.create();
-    for (const host of models.hosts()) expect(mail.allows(`https://${host}/x`)).toBe(false);
     expect(models.allows("https://gmail.googleapis.com/x")).toBe(false);
   });
 

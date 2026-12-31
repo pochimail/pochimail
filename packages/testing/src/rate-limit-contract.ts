@@ -39,7 +39,7 @@ export type RateLimitHarnessFactory = (deps: RateLimitHarnessDeps) => RateLimite
 
 const A = unwrap(AccountId("acc-a"));
 const B = unwrap(AccountId("acc-b"));
-const gmail = (id = A) => ({ id, provider: "gmail" as const });
+const gmail = (id = A) => ({ id });
 const get = (account = gmail(), extra: Partial<RateLimitedRequest> = {}): RateLimitedRequest => ({
   url: "https://gmail.googleapis.com/v1/messages",
   account,
@@ -75,9 +75,7 @@ export const rateLimitChecks: readonly Check<RateLimitHarness>[] = [
       expect(h.events()).toEqual([
         {
           type: "RateLimited",
-          provider: "Google",
           accountId: A,
-          providerKind: "gmail",
           resumeAt: t0 + 30_000,
         },
       ]);

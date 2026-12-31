@@ -18,22 +18,15 @@ import type { Clock } from "@pochimail/kernel/clock";
 import { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { ok, unwrap } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
-import { egressPolicy } from "@pochimail/net/egress/allowlist";
-import { createHttpClient, type Fetch } from "@pochimail/net/egress/http-client";
 import { createOneClickUnsubscribe } from "@pochimail/net/egress/one-click-unsubscribe";
-import { createRateLimitedClient, systemSleep } from "@pochimail/net/egress/rate-limit";
-import { type FetchLike, platformFetch } from "@pochimail/net/oauth/http";
-import {
-  clientIdFrom,
-  type OAuthProviderConfig,
-  oauthProviderConfig,
-} from "@pochimail/net/oauth/providers";
+import { clientIdFrom } from "@pochimail/net/oauth/providers";
 import { createOAuthRevoker } from "@pochimail/net/oauth/revoke";
 import { OAuthSignIn } from "@pochimail/net/oauth/sign-in";
 import { createAccessTokenSource } from "@pochimail/net/oauth/tokens";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import type { PowerMonitor } from "@pochimail/pipeline/power-monitor";
 import type { WindowActivity } from "@pochimail/pipeline/window-activity";
+import { declarationOf, gmail, graph } from "#providers/registry.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import type { NotifyMessage } from "#shared/notifications.ts";
 import type { OsScopeMessage } from "#shared/os-scope.ts";
@@ -48,17 +41,12 @@ import type { WorkerStart } from "#worker/start.ts";
 import { createAccountAttachments } from "./account-attachments.ts";
 import { fetchOutlookAddress } from "./outlook-address.ts";
 import { perAccount } from "./per-account.ts";
+import { createProviderNetwork, type ProviderNetworkOverrides } from "./provider-network.ts";
 import { publishOsScope, republishingOsScope } from "./publish-os-scope.ts";
+import { onlyRegistered } from "./registered-accounts.ts";
 
 const LOCAL_WORKSPACE = unwrap(WorkspaceId("wsp_00000000-0000-4000-8000-000000000001"));
 const QUEUE_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
-
-const providerFetch =
-  (network: NonNullable<AccountsRuntimeOptions["network"]>): Fetch =>
-  (url, init) =>
-    network.graph !== undefined && new URL(url).host === "graph.microsoft.com"
-      ? network.graph.fetch(url, init)
-      : network.gmailFetch(url, init);
 
 export interface AccountsRuntimeOptions {
   readonly env: Readonly<Record<string, string | undefined>>;
@@ -73,13 +61,7 @@ export interface AccountsRuntimeOptions {
   readonly clock?: Clock;
   readonly activity: WindowActivity;
   readonly models?: ModelsControl;
-  readonly network?: {
-    readonly oauthConfig: OAuthProviderConfig;
-    readonly oauthFetch: FetchLike;
-    readonly gmailFetch: Fetch;
-    readonly graph?: { readonly oauthConfig: OAuthProviderConfig; readonly fetch: Fetch };
-    readonly imapCa?: string;
-  };
+  readonly network?: ProviderNetworkOverrides & { readonly imapCa?: string };
 }
 
 export const createAccountsRuntime = (
@@ -103,24 +85,14 @@ export const createAccountsRuntime = (
       if (!pruned.ok) throw pruned.error;
     })
     .catch(() => options.logger.error("old queue rows not pruned", { code: "storage.failed" }));
-  const { uow, outboxStore } = createSqliteUnitOfWork(storage.value, clock);
-  const oauthConfigs: Record<Exclude<Account["provider"], "imap">, OAuthProviderConfig> = {
-    gmail: options.network?.oauthConfig ?? oauthProviderConfig("google"),
-    graph: options.network?.graph?.oauthConfig ?? oauthProviderConfig("microsoft"),
-  };
-  const oauthFetch = options.network?.oauthFetch ?? platformFetch;
-
-  const http = createRateLimitedClient({
-    inner: createHttpClient({
-      allowlist: egressPolicy.create(),
-      ...(options.network === undefined ? {} : { fetch: providerFetch(options.network) }),
-    }),
+  const { uow: stored, outboxStore } = createSqliteUnitOfWork(storage.value, clock);
+  const uow = onlyRegistered(stored);
+  const { oauthConfigs, oauthConfigOf, oauthFetch, httpOf } = createProviderNetwork(
+    options.network,
     clock,
-    random: Math.random,
-    sleep: systemSleep,
-  });
+  );
   const tokenSources = perAccount((account): OAuthTokenSource => {
-    const config = oauthConfigs[account.provider === "graph" ? "graph" : "gmail"];
+    const config = oauthConfigOf(account.provider);
     const clientId = clientIdFrom(config, options.env);
     if (!clientId.ok) throw clientId.error;
     return createAccessTokenSource({
@@ -143,7 +115,7 @@ export const createAccountsRuntime = (
   const oauthAdapterDeps = (account: Account) => ({
     workspaceId: account.workspaceId,
     accountId: account.id,
-    http,
+    http: httpOf(account.provider),
     tokens: tokenSources.of(account),
     unsubscribe: oneClick,
     sync: { onSkipped },
@@ -169,7 +141,8 @@ export const createAccountsRuntime = (
   // Kept per account: it remembers where the mail it moved came from.
   const graphs = perAccount((account) => createGraphProvider(oauthAdapterDeps(account)));
   const adapters = { gmail: gmailFor, graph: graphs.of, imap: imap.providerFor };
-  const providerFor = (account: Account) => adapters[account.provider](account);
+  const providerFor = (account: Account) =>
+    adapters[declarationOf(account.provider).id as keyof typeof adapters](account);
   const documentStore = createSqliteDocumentStore(storage.value);
   const attachmentCatalog = createSqliteAttachmentCatalog(storage.value);
 
@@ -213,11 +186,11 @@ export const createAccountsRuntime = (
   });
   const revoker = createOAuthRevoker({
     fetch: oauthFetch,
-    configs: { google: oauthConfigs.gmail, microsoft: oauthConfigs.graph },
+    configOf: (provider) => oauthConfigs[provider],
   });
   const accounts = createAccountProcedures({
     revoke: (provider, token, signal) => revoker.revoke(provider, token, signal),
-    outlookAvailable: clientIdFrom(oauthConfigs.graph, options.env).ok,
+    outlookAvailable: clientIdFrom(oauthConfigOf(graph.id), options.env).ok,
     forgetTokens: (accountId) => {
       tokenSources.forget(accountId);
       graphs.forget(accountId);
@@ -238,10 +211,10 @@ export const createAccountsRuntime = (
     removeAccount: new RemoveAccount({ uow, secrets: start.secrets, revoker, clock }),
     connectAccount,
     signIn: async (provider, signal) => {
-      const config = oauthConfigs[provider];
-      const grant = await signIn.execute({ provider: config.id, tier: "modify", config }, signal);
-      if (!grant.ok || provider === "gmail") return grant;
-      const address = await fetchOutlookAddress(http, grant.value, signal);
+      const config = oauthConfigOf(provider);
+      const grant = await signIn.execute({ tier: "modify", config }, signal);
+      if (!grant.ok || provider === gmail.id) return grant;
+      const address = await fetchOutlookAddress(httpOf(graph.id), grant.value, signal);
       return address.ok ? ok({ ...grant.value, address: address.value }) : address;
     },
     startScan: async (accountId) => {

@@ -2,11 +2,12 @@ import type { OAuthTokenSource } from "@pochimail/accounts/ports/oauth";
 import { createGraphProvider, type GraphProvider } from "@pochimail/graph/provider";
 import type { AccountId } from "@pochimail/kernel/ids";
 import { ok } from "@pochimail/kernel/result";
-import { egressPolicy } from "@pochimail/net/egress/allowlist";
+import { createHostAllowlist } from "@pochimail/net/egress/allowlist";
 import { createHttpClient } from "@pochimail/net/egress/http-client";
 import { createRateLimitedClient } from "@pochimail/net/egress/rate-limit";
 import { createFakeClock } from "../fake-clock.ts";
 import { ACCOUNT_1, WS_A } from "../fixtures.ts";
+import { SAMPLE_HOSTS } from "../net/provider-samples.ts";
 import { createFakeGraphServer, type FakeGraphMessage } from "./fake-graph-server.ts";
 
 const fixedTokens = (): OAuthTokenSource => {
@@ -50,7 +51,8 @@ export function createGraphHarness(
   });
   const clock = createFakeClock();
   const http = createRateLimitedClient({
-    inner: createHttpClient({ allowlist: egressPolicy.create(), fetch: server.fetch }),
+    quota: { capacity: 1_000, refillPerMinute: 1_000 },
+    inner: createHttpClient({ allowlist: createHostAllowlist(SAMPLE_HOSTS), fetch: server.fetch }),
     clock,
     random: () => 0,
     sleep: async () => true,

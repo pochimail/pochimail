@@ -3,6 +3,7 @@
 import { WorkspaceId } from "@pochimail/kernel/ids";
 import { ok, unwrap } from "@pochimail/kernel/result";
 import { expect, it } from "vitest";
+import { declarationOf } from "#providers/registry.ts";
 import { serviceOf } from "./accounts/imap-account.ts";
 import { createHandlers } from "./handlers.ts";
 
@@ -19,6 +20,7 @@ it.each([
     workspaceId,
     listAccounts: { execute: async () => ok([{ id: "a1", provider: "imap", address }]) },
     serviceOf,
+    providerOf: declarationOf,
     events: {
       subscribe: (_type: string, handler: (event: unknown) => Promise<void>) => {
         signOut = handler;

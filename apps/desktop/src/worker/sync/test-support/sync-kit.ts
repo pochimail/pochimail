@@ -7,7 +7,6 @@ import { createFakeClassifier } from "@pochimail/classification/testing/fake-ai"
 import { openStorage } from "@pochimail/db/open-storage";
 import { createLogger } from "@pochimail/logger/logger";
 import type { FetchInit } from "@pochimail/net/egress/http-client";
-import { oauthProviderConfig } from "@pochimail/net/oauth/providers";
 import { createFakeClock } from "@pochimail/testing/fake-clock";
 import {
   createFakeGmailServer,
@@ -20,6 +19,7 @@ import { createFakeTimer } from "@pochimail/testing/fake-timer";
 import { createFakeWindowActivity } from "@pochimail/testing/fake-window-activity";
 import { loopbackFetch } from "@pochimail/testing/loopback-fetch";
 import { expect, vi } from "vitest";
+import { gmail } from "#providers/registry.ts";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
@@ -110,14 +110,16 @@ export async function createSyncKit(accounts = 1) {
         logger: createLogger({ sink: { write: () => undefined } }),
         classifier,
         network: {
-          oauthConfig: {
-            ...oauthProviderConfig("google"),
-            authorizeUrl: oauth.authorizeUrl,
-            tokenUrl: oauth.tokenUrl,
-            revokeUrl: oauth.revokeUrl,
+          oauthConfigs: {
+            [gmail.id]: {
+              ...gmail.oauth,
+              authorizeUrl: oauth.authorizeUrl,
+              tokenUrl: oauth.tokenUrl,
+              revokeUrl: oauth.revokeUrl,
+            },
           },
           oauthFetch,
-          gmailFetch,
+          fetch: gmailFetch,
         },
       },
     );

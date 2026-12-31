@@ -1,4 +1,3 @@
-import { PROVIDER_KINDS } from "@pochimail/kernel/provider-kind";
 import {
   accountIdSchema,
   schemaVersion,
@@ -7,13 +6,14 @@ import {
 } from "@pochimail/kernel/schemas";
 import { z } from "zod";
 
-export const providerKindSchema = z.enum(PROVIDER_KINDS);
+/** The id of the registration that serves the account; the app rejects one it does not know. */
+export const providerIdSchema = z.string().min(1);
 
 export const accountSchema = z.object({
   schemaVersion,
   id: accountIdSchema,
   workspaceId: workspaceIdSchema,
-  provider: providerKindSchema,
+  provider: providerIdSchema,
   address: z.email(),
   connectedAt: timestampSchema,
   grantedScopes: z.array(z.string()).default([]),
