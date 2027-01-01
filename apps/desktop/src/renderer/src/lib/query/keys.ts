@@ -3,6 +3,7 @@ export const queryRoots = {
   mailbox: ["mailbox"],
   overview: ["overview"],
   overviewAsk: ["overview", "ask"],
+  connectionLists: ["overview", "connections", "list"],
   activity: ["activity"],
   scan: ["scan"],
   scanStatus: ["scan", "status"],
@@ -38,7 +39,7 @@ export const queryKeys = {
   overviewAsk: (accountId?: string) => [...queryRoots.overviewAsk, accountId ?? "all"] as const,
   overviewWeek: (accountId?: string) => ["overview", "week", accountId ?? "all"] as const,
   connections: (kind: string, closed: boolean, accountId?: string, narrowed?: Narrowed) =>
-    ["overview", "connections", accountId ?? "all", kind, closed, narrowed ?? {}] as const,
+    [...queryRoots.connectionLists, accountId ?? "all", kind, closed, narrowed ?? {}] as const,
   connectionCounts: (accountId?: string) =>
     ["overview", "connections", accountId ?? "all", "counts"] as const,
   connectionHistory: (domain: string, accountId?: string) =>

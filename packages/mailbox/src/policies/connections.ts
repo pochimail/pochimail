@@ -7,6 +7,10 @@ export type ConnectionKind = (typeof CONNECTION_KINDS)[number];
 export const CONNECTION_MARKS = ["keep", "change", "close"] as const;
 export type ConnectionMark = (typeof CONNECTION_MARKS)[number];
 
+/** The one mark a company shows when its accounts hold different ones. */
+export const shownMark = (held: readonly (ConnectionMark | null)[]): ConnectionMark | null =>
+  CONNECTION_MARKS.findLast((mark) => held.includes(mark)) ?? null;
+
 const QUIET_YEARS = 2;
 
 export interface Proof {

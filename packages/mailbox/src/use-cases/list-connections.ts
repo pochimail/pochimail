@@ -6,12 +6,12 @@ import { ok } from "@pochimail/kernel/result";
 import {
   byShelfThenNewest,
   CONNECTION_KINDS,
-  CONNECTION_MARKS,
   type Connection,
   type ConnectionKind,
   type ConnectionMark,
   connectionOf,
   shelfOf,
+  shownMark,
 } from "../policies/connections.ts";
 import type { CompanyProof } from "../ports/connection-reads.ts";
 import type { ConnectionUnitOfWork } from "../ports/connection-unit-of-work.ts";
@@ -76,9 +76,7 @@ export class ListConnections {
     const marks = await connectionMarks.list(workspaceId, accountIds);
     if (!marks.ok) return marks;
     const markOf = (domain: string) =>
-      CONNECTION_MARKS.findLast((mark) =>
-        marks.value.some((m) => m.domain === domain && m.mark === mark),
-      ) ?? null;
+      shownMark(marks.value.flatMap((m) => (m.domain === domain ? [m.mark] : [])));
     const ofKind = found.value
       .filter((each) => each.kind === q.kind)
       .map((each) => ({ ...each, mark: markOf(each.domain) }));
