@@ -4,6 +4,7 @@ import { BuildDigest } from "@pochimail/cleanup/use-cases/build-digest";
 import { type AsyncResult, type CancelSignal, createCancelSource } from "@pochimail/kernel/common";
 import { type DomainError, RateLimited, StorageError } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
+import { MISREAD_HEALED } from "@pochimail/mailbox/ports/cursor-repository";
 import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { DomainEventOf } from "../events.ts";
 import { createScanPipeline, type ScanPipelineDeps } from "../jobs/scan-pipeline.ts";
@@ -79,6 +80,16 @@ export class RunScan {
     let processed = request.processedBefore ?? 0;
     let step = 0;
     const append = (event: Parameters<typeof emit>[1]) => emit(uow, event);
+
+    // An account with nothing sorted yet has nothing to heal.
+    const sorted = await uow.reads.derived.list(workspaceId, accountId, { limit: 1 });
+    if (!sorted.ok) return sorted;
+    if (sorted.value.items.length === 0) {
+      const healed = await uow.run((tx) =>
+        tx.repositories.cursors.set(workspaceId, accountId, MISREAD_HEALED),
+      );
+      if (!healed.ok) return healed;
+    }
 
     const pipeline = createScanPipeline({
       ...this.deps,

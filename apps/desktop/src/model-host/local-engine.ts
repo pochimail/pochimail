@@ -31,9 +31,7 @@ const present = (where: Path) => async (): Promise<string | undefined> => {
   }
 };
 
-export const createLocalEngine = (
-  paths: ModelPaths,
-): ModelHostEngine & { readonly unloadLlm: () => Promise<boolean> } => {
+export const createLocalEngine = (paths: ModelPaths): ModelHostEngine => {
   const llm = createLlmProvider({
     runtime: createLlamaRuntime(),
     modelPath: present(paths.llmModel),
@@ -51,5 +49,5 @@ export const createLocalEngine = (
       ? []
       : [createHeadsClassifier({ embedder, embedderId: bundledHeads.embedderId, weights })];
   const classifier = createAppClassifier(heads);
-  return { classifier, llm, embedder, unloadLlm: () => llm.unload() };
+  return { classifier, llm, embedder };
 };

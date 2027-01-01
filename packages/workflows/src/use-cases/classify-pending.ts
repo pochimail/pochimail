@@ -19,6 +19,7 @@ interface ClassifyPendingReport {
 }
 
 const BATCH_SIZE = 100;
+const RETRY_UNREADABLE_AFTER_MS = 86_400_000;
 
 const fatal = (error: DomainError): error is StorageError => error instanceof StorageError;
 
@@ -34,15 +35,14 @@ export class ClassifyPending {
     let classified = 0;
     let unavailable = false;
     while (!signal.aborted) {
-      const size = this.deps.batchSize ?? BATCH_SIZE;
-      // Mail that could not be read stays listed: ask past it, so it does not hide the rest.
       const listed = await this.deps.uow.reads.messages.listUnclassified(
         this.deps.workspaceId,
         this.deps.accountId,
-        size + attempted.size - classified,
+        this.deps.batchSize ?? BATCH_SIZE,
+        new Date(this.deps.clock.now().getTime() - RETRY_UNREADABLE_AFTER_MS).toISOString(),
       );
       if (!listed.ok) return listed;
-      const ids = listed.value.filter((id) => !attempted.has(id)).slice(0, size);
+      const ids = listed.value.filter((id) => !attempted.has(id));
       if (ids.length === 0) break;
       for (const id of ids) attempted.add(id);
 

@@ -21,10 +21,6 @@ export function useModelActions() {
     verify: () => run(() => client.call("models.verify")),
     retry: () => run(() => client.call("models.retry")),
     remove: (modelId: string) => run(() => client.call("models.delete", { modelId })),
-    select: (modelId: string | null) =>
-      run(async () => {
-        if (!(await client.call("models.select", { modelId }))) throw new Error("refused");
-      }),
     redownload: (modelId: string) =>
       run(async () => {
         await client.call("models.delete", { modelId });

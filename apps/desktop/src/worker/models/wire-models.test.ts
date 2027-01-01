@@ -25,7 +25,6 @@ const reclassifyWith = async (list: () => Promise<unknown>) => {
     providerFor: () => ({}) as never,
     clock: { now: () => new Date(0) },
     logger: createLogger({ sink: { write: (record) => void records.push(record) } }),
-    settings: { get: async () => ok({ aiModel: null }) } as never,
   });
   await vi.waitFor(() => expect(read).toHaveBeenCalled());
   await new Promise((resolve) => setImmediate(resolve));

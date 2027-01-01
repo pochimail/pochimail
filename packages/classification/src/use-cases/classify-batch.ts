@@ -118,7 +118,7 @@ export class ClassifyBatch {
     { workspaceId, messageIds }: ClassifyBatchRequest,
     signal: CancelSignal,
   ): AsyncResult<readonly ClassifiableMessage[], ClassifyBatchError> {
-    const { uow, content } = this.deps;
+    const { uow, content, clock } = this.deps;
     const held = await uow.reads.messages.readContent(workspaceId, messageIds);
     if (!held.ok) return held;
     const byId = new Map(held.value.map((m) => [m.id, m]));
@@ -127,6 +127,15 @@ export class ClassifyBatch {
       const again = await content.fetch(missing, signal);
       if (!again.ok) return again;
       for (const m of again.value) if (missing.includes(m.id)) byId.set(m.id, m);
+      const lost = missing.filter((id) => !byId.has(id));
+      if (lost.length > 0) {
+        const marked = await uow.run(
+          (tx) =>
+            tx.repositories.messages.markUnreadable(workspaceId, lost, clock.now().toISOString()),
+          signal,
+        );
+        if (!marked.ok) return marked;
+      }
     }
     return ok(messageIds.flatMap((id) => byId.get(id) ?? []));
   }

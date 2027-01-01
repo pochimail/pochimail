@@ -28,6 +28,7 @@
     "./rules/app-classifier": "./src/rules/app-classifier.ts",
     "./rules/layered-classifier": "./src/rules/layered-classifier.ts",
     "./rules/learned-layer": "./src/rules/learned-layer.ts",
+    "./rules/rule-engine": "./src/rules/rule-engine.ts",
     "./rules/rules-classifier": "./src/rules/rules-classifier.ts",
     "./testing/*": "./src/testing/*.ts",
     "./use-cases/classify-batch": "./src/use-cases/classify-batch.ts",

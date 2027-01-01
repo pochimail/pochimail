@@ -1,7 +1,6 @@
 export const aiModelMessages = {
   en: {
     "settings.ai": { text: "AI model", params: [] },
-    "ai.role.generative": { text: "Explains why an email has its type", params: [] },
     "ai.role.embedding": { text: "Compares emails by meaning", params: [] },
     "ai.detail": { text: "{publisher}, {license}", params: ["publisher", "license"] },
     "ai.state.ready": { text: "Ready", params: [] },
@@ -21,30 +20,16 @@ export const aiModelMessages = {
     "ai.downloadAgain": { text: "Download again", params: [] },
     "ai.delete": { text: "Delete…", params: [] },
     "ai.delete.title": { text: "Delete {name}?", params: ["name"] },
-    "ai.delete.body.inUse": {
+    "ai.delete.body": {
       text: "This frees {size}. Pochimail goes back to simple rules until you download it again.",
-      params: ["size"],
-    },
-    "ai.delete.body.spare": {
-      text: "This frees {size}. It is not in use, and you can download it again.",
       params: ["size"],
     },
     "ai.delete.cancel": { text: "Cancel", params: [] },
     "ai.delete.confirm": { text: "Delete", params: [] },
-    "ai.advanced": { text: "Advanced", params: [] },
-    "ai.option.detail": {
-      text: "{size}, needs {ram, number} GB of memory",
-      params: ["size", "ram"],
-    },
-    "ai.recommended": { text: "Recommended", params: [] },
-    "ai.use": { text: "Use this model", params: [] },
-    "ai.inUse": { text: "In use", params: [] },
-    "ai.backToRecommended": { text: "Back to recommended", params: [] },
     "ai.actionFailed": { text: "I couldn’t do that. Your models are unchanged.", params: [] },
   },
   fr: {
     "settings.ai": { text: "Modèle d’IA", params: [] },
-    "ai.role.generative": { text: "Explique le classement d’un e-mail", params: [] },
     "ai.role.embedding": { text: "Compare le sens des e-mails", params: [] },
     "ai.detail": { text: "{publisher}, {license}", params: ["publisher", "license"] },
     "ai.state.ready": { text: "Prêt", params: [] },
@@ -64,25 +49,12 @@ export const aiModelMessages = {
     "ai.downloadAgain": { text: "Retélécharger", params: [] },
     "ai.delete": { text: "Supprimer…", params: [] },
     "ai.delete.title": { text: "Supprimer {name} ?", params: ["name"] },
-    "ai.delete.body.inUse": {
+    "ai.delete.body": {
       text: "{size} seront libérés. Pochimail reviendra aux règles simples tant que vous ne l’aurez pas retéléchargé.",
-      params: ["size"],
-    },
-    "ai.delete.body.spare": {
-      text: "{size} seront libérés. Ce modèle n’est pas utilisé, et vous pourrez le retélécharger.",
       params: ["size"],
     },
     "ai.delete.cancel": { text: "Annuler", params: [] },
     "ai.delete.confirm": { text: "Supprimer", params: [] },
-    "ai.advanced": { text: "Avancé", params: [] },
-    "ai.option.detail": {
-      text: "{size}, nécessite {ram, number} Go de mémoire",
-      params: ["size", "ram"],
-    },
-    "ai.recommended": { text: "Recommandé", params: [] },
-    "ai.use": { text: "Utiliser ce modèle", params: [] },
-    "ai.inUse": { text: "En service", params: [] },
-    "ai.backToRecommended": { text: "Revenir au modèle recommandé", params: [] },
     "ai.actionFailed": {
       text: "L’action a échoué. Vos modèles n’ont pas changé.",
       params: [],
@@ -90,7 +62,6 @@ export const aiModelMessages = {
   },
   ja: {
     "settings.ai": { text: "AIモデル", params: [] },
-    "ai.role.generative": { text: "メールの分類理由を説明します", params: [] },
     "ai.role.embedding": { text: "メールを意味の近さで比較します", params: [] },
     "ai.detail": { text: "{publisher}、{license}", params: ["publisher", "license"] },
     "ai.state.ready": { text: "準備完了", params: [] },
@@ -110,22 +81,12 @@ export const aiModelMessages = {
     "ai.downloadAgain": { text: "再ダウンロード", params: [] },
     "ai.delete": { text: "削除…", params: [] },
     "ai.delete.title": { text: "{name}を削除しますか？", params: ["name"] },
-    "ai.delete.body.inUse": {
+    "ai.delete.body": {
       text: "{size}の空き容量が増えます。再ダウンロードするまで、Pochimailは簡単なルールで動作します。",
-      params: ["size"],
-    },
-    "ai.delete.body.spare": {
-      text: "{size}の空き容量が増えます。このモデルは使用していません。あとで再ダウンロードできます。",
       params: ["size"],
     },
     "ai.delete.cancel": { text: "キャンセル", params: [] },
     "ai.delete.confirm": { text: "削除", params: [] },
-    "ai.advanced": { text: "詳細設定", params: [] },
-    "ai.option.detail": { text: "{size}、メモリ{ram, number}GBが必要", params: ["size", "ram"] },
-    "ai.recommended": { text: "おすすめ", params: [] },
-    "ai.use": { text: "このモデルを使う", params: [] },
-    "ai.inUse": { text: "使用中", params: [] },
-    "ai.backToRecommended": { text: "おすすめに戻す", params: [] },
     "ai.actionFailed": {
       text: "実行できませんでした。モデルは変更されていません。",
       params: [],

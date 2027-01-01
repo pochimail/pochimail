@@ -27,10 +27,12 @@ export interface MessageSource extends UnclassifiedSource {
 }
 
 interface UnclassifiedSource {
+  /** Mail the provider did not return since `retryBefore` is left out. */
   listUnclassified(
     ws: WorkspaceId,
     accountId: AccountId,
     limit: number,
+    retryBefore: string,
   ): AsyncResult<readonly MessageId[], StorageError>;
 }
 
@@ -40,6 +42,11 @@ export interface MessageLabeler {
     id: MessageId,
     category: string,
   ): AsyncResult<void, StorageError | NotFound>;
+  markUnreadable(
+    ws: WorkspaceId,
+    ids: readonly MessageId[],
+    at: string,
+  ): AsyncResult<void, StorageError>;
   setTopics(
     ws: WorkspaceId,
     id: MessageId,

@@ -7,15 +7,11 @@ export const modelId = z
 
 const modelInfoSchema = z.object({
   id: modelId,
-  role: z.enum(["embedding", "generative"]),
   name: z.string().max(100),
   publisher: z.string().max(100),
   license: z.string().max(50),
-  minRamGiB: z.number().int().positive(),
   sizeBytes: z.number().int().nonnegative(),
   diskBytes: z.number().int().nonnegative(),
-  inUse: z.boolean(),
-  recommended: z.boolean(),
   state: z.enum(["not-downloaded", "downloading", "verifying", "ready", "failed"]),
 });
 export type ModelInfo = z.infer<typeof modelInfoSchema>;

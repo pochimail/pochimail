@@ -211,15 +211,17 @@ export function createMessageRepository(db: Database, context: RepositoryContext
         );
         return countRow.parse(r).value;
       }),
-    listUnclassified: (ws: string, account: string, limit: number) =>
+    listUnclassified: (ws: string, account: string, limit: number, retryBefore: string) =>
       guard(() =>
         all(
           `SELECT m.id AS value FROM message m
              WHERE m.workspace_id = ? AND m.account_id = ?
+               AND (m.unreadable_at IS NULL OR m.unreadable_at < ?)
                AND NOT EXISTS (SELECT 1 FROM derived d WHERE d.workspace_id = m.workspace_id AND d.message_id = m.id)
              ORDER BY m.id LIMIT ?`,
           ws,
           account,
+          retryBefore,
           Math.max(0, Math.floor(limit)),
         ).map((r) => text(r.value) as MessageId),
       ),

@@ -44,6 +44,7 @@ export interface Data {
   messageSequence: Map<string, number>;
   counters: Map<string, number>;
   digestSequence: Map<string, number>;
+  unreadable: Map<string, string>;
   outbox: OutboxEntry[];
 }
 
@@ -68,6 +69,7 @@ export const emptyData = (): Data => ({
   messageSequence: new Map(),
   counters: new Map(),
   digestSequence: new Map(),
+  unreadable: new Map(),
   outbox: [],
 });
 

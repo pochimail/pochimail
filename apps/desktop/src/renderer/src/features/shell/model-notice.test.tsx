@@ -28,15 +28,11 @@ const open = (path: string, failure: ModelsStatus["failure"] = "failed") => {
     models: [
       {
         id: "big",
-        role: "generative",
         name: "Big model",
         publisher: "Test lab",
         license: "Apache-2.0",
-        minRamGiB: 8,
         sizeBytes: 2,
         diskBytes: 1,
-        inUse: true,
-        recommended: true,
         state: "failed",
       },
     ],

@@ -27,20 +27,14 @@ const fileSchema = z.object({
 });
 export type ModelFile = z.infer<typeof fileSchema>;
 
-const modelSchema = z
-  .object({
-    id: z.string().regex(/^[a-z0-9][a-z0-9.-]*$/),
-    role: z.enum(["embedding", "generative"]),
-    tiers: z.array(tierSchema).min(1),
-    name: z.string().min(1),
-    publisher: z.string().min(1),
-    minRamGiB: z.number().int().positive(),
-    license: z.string().min(1),
-    files: z.array(fileSchema).min(1),
-  })
-  .refine((model) => model.role === "embedding" || !model.tiers.includes("T0"), {
-    message: "T0 runs no generative model (ADR 0006)",
-  });
+const modelSchema = z.object({
+  id: z.string().regex(/^[a-z0-9][a-z0-9.-]*$/),
+  tiers: z.array(tierSchema).min(1),
+  name: z.string().min(1),
+  publisher: z.string().min(1),
+  license: z.string().min(1),
+  files: z.array(fileSchema).min(1),
+});
 export type ModelEntry = z.infer<typeof modelSchema>;
 
 export const manifestSchema = z
@@ -67,11 +61,9 @@ const bundled = {
   models: [
     {
       id: "multilingual-e5-small",
-      role: "embedding",
       tiers: ["T0", "T1", "T2"],
       name: "Multilingual E5 Small",
       publisher: "Microsoft",
-      minRamGiB: 1,
       license: "MIT",
       files: [
         {
@@ -106,62 +98,10 @@ const bundled = {
         },
       ],
     },
-    {
-      id: "qwen3.5-2b",
-      role: "generative",
-      tiers: ["T1"],
-      name: "Qwen3.5 2B",
-      publisher: "Alibaba Cloud",
-      minRamGiB: 8,
-      license: "Apache-2.0",
-      files: [
-        {
-          name: "Qwen3.5-2B-Q4_K_M.gguf",
-          url: "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf",
-          bytes: 1280835840,
-          sha256: "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
-        },
-      ],
-    },
-    {
-      id: "gemma-4-e4b-it",
-      role: "generative",
-      tiers: ["T2"],
-      name: "Gemma 4 E4B-it",
-      publisher: "Google",
-      minRamGiB: 16,
-      license: "Apache-2.0",
-      files: [
-        {
-          name: "gemma-4-E4B-it-Q4_K_M.gguf",
-          url: "https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/bfc15c382204943c3a8fff0c750b94ae2364d7a3/gemma-4-E4B-it-Q4_K_M.gguf",
-          bytes: 4977171584,
-          sha256: "85a896a047553e842f25297ee5b031d64ff30147d9c4af17b1e4b394cd1fab87",
-        },
-      ],
-    },
   ],
 } satisfies z.input<typeof manifestSchema>;
 
 export const bundledManifest: ModelManifest = manifestSchema.parse(bundled);
 
-const tierRank = (tier: Tier): number => tierSchema.options.indexOf(tier);
-
-export const generativeChoices = (manifest: ModelManifest, tier: Tier): readonly ModelEntry[] =>
-  manifest.models.filter(
-    (model) =>
-      model.role === "generative" && Math.max(...model.tiers.map(tierRank)) <= tierRank(tier),
-  );
-
-export const modelsToUse = (
-  manifest: ModelManifest,
-  tier: Tier,
-  choice?: string,
-): readonly ModelEntry[] => {
-  const picked = generativeChoices(manifest, tier).find((model) => model.id === choice);
-  return manifest.models.filter((model) =>
-    picked !== undefined && model.role === "generative"
-      ? model === picked
-      : model.tiers.includes(tier),
-  );
-};
+export const modelsToUse = (manifest: ModelManifest, tier: Tier): readonly ModelEntry[] =>
+  manifest.models.filter((model) => model.tiers.includes(tier));

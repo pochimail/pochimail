@@ -9,7 +9,6 @@ export function createModelsWatch(options: {
   readonly models: ModelsControl;
   readonly timer: Timer;
   readonly emit: (event: EventOf<"app.events">) => void;
-  readonly choice: () => Promise<string | undefined>;
   readonly onReady?: () => void;
 }) {
   let last: ModelsStatus | undefined;
@@ -46,7 +45,7 @@ export function createModelsWatch(options: {
   options.models.onRestart(() => void poll());
   return {
     async start(): Promise<void> {
-      await options.models.start(await options.choice());
+      await options.models.start();
       if (cancel === undefined) await poll();
     },
     async retry(): Promise<void> {

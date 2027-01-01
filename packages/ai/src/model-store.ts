@@ -17,7 +17,6 @@ type UnavailableReason = "not-downloaded" | "hash-mismatch" | "disk-full" | "off
 
 interface ResolvedModel {
   readonly id: string;
-  readonly role: ModelEntry["role"];
   readonly files: readonly { readonly name: string; readonly path: string }[];
 }
 
@@ -33,11 +32,10 @@ export interface DownloadProgress {
 }
 
 export interface ModelStore {
-  resolve(tier: Tier, choice?: string): Promise<ModelResolution>;
+  resolve(tier: Tier): Promise<ModelResolution>;
   download(
     tier: Tier,
     options?: {
-      readonly choice?: string | undefined;
       readonly signal?: AbortSignal;
       readonly onProgress?: (p: DownloadProgress) => void;
     },
@@ -186,9 +184,9 @@ export const createModelStore = (options: {
   };
 
   return {
-    async resolve(tier, choice) {
+    async resolve(tier) {
       const models: ResolvedModel[] = [];
-      for (const model of modelsToUse(ctx.manifest, tier, choice)) {
+      for (const model of modelsToUse(ctx.manifest, tier)) {
         for (const file of model.files) {
           if (!(await isInstalled(ctx, model, file)))
             return {
@@ -198,15 +196,14 @@ export const createModelStore = (options: {
         }
         models.push({
           id: model.id,
-          role: model.role,
           files: model.files.map((file) => ({ name: file.name, path: pathOf(ctx, model, file) })),
         });
       }
       return { status: "ready", models };
     },
 
-    async download(tier, { choice, signal = new AbortController().signal, onProgress } = {}) {
-      const wanted = modelsToUse(ctx.manifest, tier, choice);
+    async download(tier, { signal = new AbortController().signal, onProgress } = {}) {
+      const wanted = modelsToUse(ctx.manifest, tier);
       try {
         await mkdir(ctx.partialDir, { recursive: true });
         const missing = await bytesToFetch(ctx, wanted);
