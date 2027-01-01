@@ -1,6 +1,6 @@
 # 0001 — Monorepo layout and package manager
 
-Status: Accepted (2026-11-17) · Amended by [0015](0015-bounded-context-packages-and-quality-gates.md) (package layout)
+Status: Accepted (2026-11-17) · Amended by [0015](0015-bounded-context-packages-and-quality-gates.md) (package layout) and [0029](0029-shared-packages-for-apps.md) (apps)
 
 ## Context
 One desktop app now, a mobile companion later, shared domain code.

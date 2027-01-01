@@ -9,7 +9,7 @@ import { main } from "./main.ts";
 import { runScenario } from "./scenario.ts";
 
 const golden = readFileSync(new URL("./golden/mock-small.txt", import.meta.url), "utf8");
-const cliDir = fileURLToPath(new URL("..", import.meta.url));
+const packageDir = fileURLToPath(new URL("..", import.meta.url));
 
 async function run(argv: string[], overrides?: Parameters<typeof main>[2]) {
   const lines: string[] = [];
@@ -37,7 +37,7 @@ describe("pochi:run fixtures/mock", () => {
         process.execPath,
         ["--import", "tsx", "src/main.ts", "fixtures/mock"],
         {
-          cwd: cliDir,
+          cwd: packageDir,
           encoding: "utf8",
         },
       );

@@ -1,4 +1,4 @@
-# @pochimail/cli
+# @pochimail/sandbox
 
 ## Why this package exists
 A developer tool, never shipped: runs the whole pipeline (sync → classify → signals → suggestions → apply → undo) on the fixture mailbox from a terminal, so domains and workflows can be exercised and debugged without Electron (ADR 0001).

@@ -1,6 +1,6 @@
 # 0015 — Bounded-context packages and enforced quality gates
 
-Status: Accepted (2026-11-19) · Amends: [ADR 0001](0001-monorepo-and-package-manager.md), [ADR 0003](0003-hexagonal-core-events-outbox.md)
+Status: Accepted (2026-11-19) · Amends: [ADR 0001](0001-monorepo-and-package-manager.md), [ADR 0003](0003-hexagonal-core-events-outbox.md) · Amended by [0029](0029-shared-packages-for-apps.md) (shared packages)
 
 ## Context
 `packages/core` grew into one package holding six business areas (accounts, sync, classification, recommendations, actions, documents) plus infrastructure (event bus, jobs, outbox, logger, OS ports). Nothing stopped one area from reaching into another, and rules in prose were not followed.
