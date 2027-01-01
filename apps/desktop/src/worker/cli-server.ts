@@ -1,5 +1,5 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { chmodSync, rmSync, writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 import { createServer, type Socket } from "node:net";
 import { join } from "node:path";
 import type { Logger } from "@pochimail/logger/logger";
@@ -10,6 +10,7 @@ import { fromSocket } from "#shared/ipc/socket-transport.ts";
 
 const HELLO_MAX_CHARS = 500;
 const HELLO_TIMEOUT_MS = 5_000;
+export const MAX_CONNECTIONS = 8;
 
 const sameToken = (given: string, expected: Buffer): boolean => {
   const bytes = Buffer.from(given);
@@ -86,11 +87,17 @@ export const openCliServer = async (options: {
   // A crash leaves the socket file behind, and only one app runs on a profile.
   rmSync(file, { force: true });
   if (!windows) rmSync(path, { force: true });
+  server.maxConnections = MAX_CONNECTIONS;
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
-    server.listen(path, resolve);
+    // `listen` creates the socket file at once: the mask leaves no moment when others can open it.
+    const mask = process.umask(0o177);
+    try {
+      server.listen(path, resolve);
+    } finally {
+      process.umask(mask);
+    }
   });
-  if (!windows) chmodSync(path, 0o600);
   writeFileSync(file, JSON.stringify({ path, token, version }), { mode: 0o600, flag: "wx" });
 
   return {

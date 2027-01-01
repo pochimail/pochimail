@@ -2,6 +2,7 @@ import { dirname } from "node:path";
 import { e2eNetwork, e2eOpenBrowser } from "#providers/e2e-network.ts";
 import { offered } from "#providers/registry.ts";
 import { causeName } from "#shared/cause-name.ts";
+import { CLI_SOCKET_ENABLED } from "#shared/cli-socket.ts";
 import { type DemoScale, demoScale } from "#shared/demo.ts";
 import { type Handlers, serveRpc } from "#shared/ipc/server.ts";
 import { UNAVAILABLE_STATUS } from "#shared/models-status.ts";
@@ -191,20 +192,23 @@ const handlers: Promise<Handlers> =
         return emptyHandlers;
       });
 
-void started
-  .then(async (start) => {
-    const opened = await openCliServer({
-      directory: dirname(start.databasePath),
-      version: start.appVersion,
-      handlers,
-      logger,
+if (CLI_SOCKET_ENABLED)
+  void started
+    .then(async (start) => {
+      const opened = await openCliServer({
+        directory: dirname(start.databasePath),
+        version: start.appVersion,
+        handlers,
+        logger,
+      });
+      if (shuttingDown) opened.close();
+      else cli = opened;
+    })
+    .catch((cause: unknown) => {
+      logger.error(`command line socket did not open (${causeName(cause)})`, {
+        operation: "start",
+      });
     });
-    if (shuttingDown) opened.close();
-    else cli = opened;
-  })
-  .catch((cause: unknown) => {
-    logger.error(`command line socket did not open (${causeName(cause)})`, { operation: "start" });
-  });
 
 acceptPorts(process.parentPort, (port) => {
   let dispose: (() => void) | undefined;

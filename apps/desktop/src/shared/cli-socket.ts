@@ -3,6 +3,8 @@ import { z } from "zod";
 /** What a client on this computer needs to reach the running app. The worker writes it (ADR 0028). */
 export const CLI_FILE = "cli.json";
 export const CLI_SOCKET_FILE = "cli.sock";
+/** Off while no command line ships: no socket opens and no `cli.json` is written. */
+export const CLI_SOCKET_ENABLED = false;
 
 export const cliEndpointSchema = z.object({
   path: z.string().min(1),

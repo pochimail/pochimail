@@ -10,7 +10,7 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import { fromSocket } from "#shared/ipc/socket-transport.ts";
 import { silentLogger } from "#test-support/silent-logger.ts";
-import { type CliServer, openCliServer } from "./cli-server.ts";
+import { type CliServer, MAX_CONNECTIONS, openCliServer } from "./cli-server.ts";
 
 const handlers: Handlers = {
   procedures: { "mailbox.unclassified": () => 7, "models.retry": () => undefined },
@@ -25,11 +25,11 @@ const handlers: Handlers = {
 let directory: string;
 let server: CliServer | undefined;
 
-const open = async (): Promise<void> => {
+const open = async (ready: Promise<Handlers> = Promise.resolve(handlers)): Promise<void> => {
   server = await openCliServer({
     directory,
     version: "1.2.0",
-    handlers: Promise.resolve(handlers),
+    handlers: ready,
     logger: silentLogger,
   });
 };
@@ -83,6 +83,60 @@ describe("command line socket", () => {
     await closed;
   });
 
+  it("answers requests sent with the hello, before the handlers are ready", async () => {
+    let release: (ready: Handlers) => void = () => undefined;
+    await open(new Promise((resolve) => (release = resolve)));
+    const { token, version } = endpoint();
+    const { client, socket } = dial(undefined);
+    socket.cork();
+    socket.write(`${JSON.stringify({ token, version })}\n`);
+    const answer = client.call("mailbox.unclassified", { accountIds: [] });
+    socket.uncork();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    release(handlers);
+    await expect(answer).resolves.toBe(7);
+    socket.destroy();
+  });
+
+  it.each([
+    ["a message over the limit", `${JSON.stringify("x".repeat(1_000_001))}\n`],
+    ["an unfinished line over the limit", "x".repeat(1_000_002)],
+    ["a line that is not JSON", "nope\n"],
+  ])("closes an accepted connection that sends %s", async (_label, sent) => {
+    await open();
+    const { token, version } = endpoint();
+    const { client, socket, closed } = dial({ token, version });
+    await client.call("models.retry");
+    socket.write(sent);
+    await closed;
+  });
+
+  it(`holds at most ${MAX_CONNECTIONS} connections at once`, async () => {
+    await open();
+    const { token, version } = endpoint();
+    const held = Array.from({ length: MAX_CONNECTIONS }, () => dial({ token, version }));
+    for (const { client } of held) await client.call("models.retry");
+    const extra = dial({ token, version });
+    await expect(extra.client.call("models.retry")).rejects.toMatchObject({ code: "CLOSED" });
+    for (const { socket } of held) socket.destroy();
+  });
+
+  // The screens' contract is the whole surface: main's ports (secrets, browser) are not on it.
+  it.each(["secrets.get", "protection", "open-browser", "constructor", "__proto__"])(
+    "knows no procedure named %s",
+    async (procedure) => {
+      await open();
+      const { token, version } = endpoint();
+      const socket = connect(endpoint().path);
+      const transport = fromSocket(socket, () => 1_000_000);
+      const reply = new Promise((resolve) => transport.onMessage(resolve));
+      transport.post({ token, version });
+      transport.post({ kind: "call", id: 1, procedure, input: {} });
+      await expect(reply).resolves.toMatchObject({ error: { code: "UNKNOWN_PROCEDURE" } });
+      socket.destroy();
+    },
+  );
+
   it("gives a new token at every start and replaces what a crash left", async () => {
     writeFileSync(join(directory, CLI_FILE), "left over");
     if (process.platform !== "win32") writeFileSync(join(directory, CLI_SOCKET_FILE), "");
@@ -95,9 +149,14 @@ describe("command line socket", () => {
   });
 
   it.skipIf(process.platform === "win32")("keeps the socket and token to their owner", async () => {
-    await open();
-    for (const name of [CLI_FILE, CLI_SOCKET_FILE])
-      expect(statSync(join(directory, name)).mode & 0o777).toBe(0o600);
+    const mask = process.umask(0);
+    try {
+      await open();
+      for (const name of [CLI_FILE, CLI_SOCKET_FILE])
+        expect(statSync(join(directory, name)).mode & 0o777).toBe(0o600);
+    } finally {
+      process.umask(mask);
+    }
   });
 
   it.runIf(process.platform === "win32")("names the Windows pipe at random", async () => {

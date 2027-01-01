@@ -1,12 +1,13 @@
 // Guards: a worker that serves the connect dead end instead of opening the database it was handed at startup.
 import { randomBytes } from "node:crypto";
 import { EventEmitter } from "node:events";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { openStorage } from "@pochimail/db/open-storage";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { realSavedPath } from "#main/saved-path.ts";
+import { CLI_FILE, CLI_SOCKET_FILE } from "#shared/cli-socket.ts";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 
@@ -117,6 +118,17 @@ describe("worker entry", () => {
     } finally {
       storage.value.close();
     }
+    close();
+  });
+
+  // Guards: a release opening a way into the app before any command line ships to use it.
+  it("opens no command line socket and writes no token while the socket is off", async () => {
+    const databasePath = join(tempDir(), "pochimail.db");
+    const { client, close } = await boot(databasePath, randomBytes(32));
+    await client.call("accounts.connect", { provider: "gmail" });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    for (const name of [CLI_FILE, CLI_SOCKET_FILE])
+      expect(existsSync(join(dirname(databasePath), name))).toBe(false);
     close();
   });
 
