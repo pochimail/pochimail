@@ -8,11 +8,13 @@ import type { Transport } from "#shared/ipc/transport.ts";
 const startSchema = z.object({
   type: z.literal("start"),
   databasePath: z.string().min(1),
+  appVersion: z.string().min(1),
   databaseKey: z.instanceof(Uint8Array).optional(),
 });
 
 export type WorkerStart = {
   readonly databasePath: string;
+  readonly appVersion: string;
   databaseKey: Buffer | undefined;
   secrets: SecretStore & { protection: () => Promise<ProtectionState> };
   openBrowser: (url: string) => Promise<void>;
@@ -53,6 +55,7 @@ export const acceptStart = (
     port.start();
     onStart({
       databasePath: parsed.data.databasePath,
+      appVersion: parsed.data.appVersion,
       databaseKey:
         parsed.data.databaseKey === undefined
           ? undefined

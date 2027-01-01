@@ -30,6 +30,7 @@ it("a scan that fails after sign-in logs its error code and cause, and says so t
   const runtime = createAccountsRuntime(
     {
       databasePath: join(dir, "pochimail.db"),
+      appVersion: "1.2.0",
       databaseKey: Buffer.from(randomBytes(32)),
       secrets: Object.assign(secrets, {
         protection: async () => ({ level: "os-keychain" as const, backend: "test" }),

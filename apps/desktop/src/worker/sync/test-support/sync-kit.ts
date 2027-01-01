@@ -92,6 +92,7 @@ export async function createSyncKit(accounts = 1) {
     const runtime = createAccountsRuntime(
       {
         databasePath,
+        appVersion: "1.2.0",
         databaseKey: Buffer.from(key),
         chooseFolder: async () => null,
         secrets,

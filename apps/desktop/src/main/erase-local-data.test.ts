@@ -39,6 +39,8 @@ const ERASED = [
   "update-preferences.json.tmp",
   "reconnect-needed",
   "reconnect-needed.tmp",
+  "cli.json",
+  "cli.sock",
 ];
 
 const profile = () => {

@@ -4,6 +4,7 @@ import type { Logger } from "@pochimail/logger/logger";
 import { t } from "@pochimail/ui/i18n/format.ts";
 import { localeFromLanguages } from "@pochimail/ui/i18n/locale.ts";
 import { causeName } from "#shared/cause-name.ts";
+import { CLI_FILE, CLI_SOCKET_FILE } from "#shared/cli-socket.ts";
 import { RECONNECT_FILE } from "#shared/reconnect-marker.ts";
 import { tempPathFor, writeFileAtomic } from "./atomic-write.ts";
 import { databasePathFor } from "./database-path.ts";
@@ -25,6 +26,8 @@ const localFiles = (userData: string): string[] => {
     SECRETS_FILE,
     UPDATE_PREFERENCES_FILE,
     RECONNECT_FILE,
+    CLI_FILE,
+    CLI_SOCKET_FILE,
   ].map((name) => join(userData, name));
   return [
     ...written.flatMap((path) => [path, tempPathFor(path)]),

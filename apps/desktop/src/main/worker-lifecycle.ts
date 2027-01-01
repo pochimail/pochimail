@@ -27,6 +27,7 @@ type WorkerLifecyclePorts<W extends WindowPort = WindowPort> = {
   timer: Timer;
   secrets: SecretVault;
   databasePath: string;
+  appVersion: string;
   loadKey: () => Promise<Result<Buffer | undefined, DatabaseKeyError>>;
   openExternal: (url: string) => Promise<void>;
   chooseFolder?: () => Promise<string | null>;
@@ -82,6 +83,7 @@ export const createWorkerLifecycle = <W extends WindowPort>(ports: WorkerLifecyc
           worker,
           secrets: ports.secrets,
           databasePath: ports.databasePath,
+          appVersion: ports.appVersion,
           loadKey: ports.loadKey,
           createChannel: ports.createChannel,
           openExternal: ports.openExternal,

@@ -21,7 +21,7 @@ export class RpcError extends Error {
   }
 }
 
-const MAX_MESSAGE_CHARS = 1_000_000;
+export const MAX_MESSAGE_CHARS = 1_000_000;
 export const withinMessageLimit = (data: unknown): boolean => {
   try {
     return (JSON.stringify(data)?.length ?? 0) <= MAX_MESSAGE_CHARS;
@@ -34,16 +34,17 @@ const name = z.string().min(1).max(100);
 const message = z.string().max(500);
 const id = z.number().int().nonnegative();
 
+// A socket carries JSON, which drops a key that is `undefined`.
 export const clientMessageSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("call"), id, procedure: name, input: z.unknown() }),
-  z.object({ kind: z.literal("subscribe"), id, topic: name, input: z.unknown() }),
+  z.object({ kind: z.literal("call"), id, procedure: name, input: z.unknown().optional() }),
+  z.object({ kind: z.literal("subscribe"), id, topic: name, input: z.unknown().optional() }),
   z.object({ kind: z.literal("unsubscribe"), id }),
   z.object({ kind: z.literal("ack") }),
 ]);
 export type ClientMessage = z.infer<typeof clientMessageSchema>;
 
 export const serverMessageSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("result"), id, output: z.unknown() }),
+  z.object({ kind: z.literal("result"), id, output: z.unknown().optional() }),
   z.object({
     kind: z.literal("failure"),
     id,
