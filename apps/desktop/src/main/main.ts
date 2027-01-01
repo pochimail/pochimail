@@ -43,7 +43,7 @@ import { createOsScope } from "./os-scope.ts";
 import { isReleaseBuild } from "./release-build.ts";
 import { createSecretVault, SECRETS_FILE, type SecretVault } from "./secret-vault.ts";
 import { hardenWebContents, isAppUrl, lockDownSession, webPreferences } from "./security.ts";
-import { setAsidePassphraseData } from "./set-aside.ts";
+import { setAsidePassphraseData, setAsideUnsavedKeyData } from "./set-aside.ts";
 import { focusOrCreateWindow, holdSingleInstanceLock, onSecondLaunch } from "./single-instance.ts";
 import { smokeRuntimes } from "./smoke-runtimes.ts";
 import { smokeStorage } from "./smoke-storage.ts";
@@ -224,6 +224,7 @@ if (holdsLock)
     });
     if (!(await onSecondLaunch(app, erased, openOrFocus))) return;
     keyVault.setAsideOldData?.(logger);
+    await setAsideUnsavedKeyData(app.getPath("userData"), keyVault, process.platform, logger);
     setAsidePassphraseData(app.getPath("userData"), logger);
     nativeTheme.themeSource = "system";
     if (devIconPath !== undefined && process.platform === "darwin")
