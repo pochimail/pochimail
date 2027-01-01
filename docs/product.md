@@ -45,7 +45,7 @@ Welcome → Connect (Gmail, Outlook, Yahoo, iCloud or IMAP) → Set up (Read my 
 ## Scope
 - **v1**: macOS, Windows and Linux; light and dark; keyboard shortcuts; WCAG AA; multiple accounts with a unified view and per-account filters.
 - **Out of v1**: reading or composing mail, permanent deletion, mobile, any cloud AI, Teams.
-- **v1.x**: Connections, IMAP mailboxes and Outlook (v1.1); a command line for the computer you sit at, not servers or SSH (v1.2, [ADR 0028](adr/0028-terminal-client-of-the-app.md)), then MCP (v1.3); an optional notification relay, rclone export, custom rules.
+- **v1.x**: Connections, IMAP mailboxes and Outlook (v1.1); a command line, in English only, for the computer you sit at, not servers or SSH (v1.2, [ADR 0028](adr/0028-terminal-client-of-the-app.md)), then MCP (v1.3); an optional notification relay, rclone export, custom rules.
 - **v2**: natural-language search, a mobile companion, encrypted device sync through the user's own drive.
 - **Teams** (later): shared workspaces and handover when someone leaves. v1 keeps `workspaceId` on every entity.
 

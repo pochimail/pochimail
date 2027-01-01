@@ -10,6 +10,7 @@ import { silentLogger } from "#test-support/silent-logger.ts";
 import { type CliServer, openCliServer } from "#worker/cli-server.ts";
 import { connectToApp, hasDesktopSession } from "./connect.ts";
 import { runCli } from "./run.ts";
+import { checkText, scanText, statusText } from "./text.ts";
 
 let profile: string;
 let server: CliServer | undefined;
@@ -119,9 +120,10 @@ describe("reaching the app", () => {
 });
 
 describe("commands", () => {
-  it("prints the state of the app and its accounts as JSON", async () => {
+  // Guards: a script reading --json getting sentences, or a person getting JSON.
+  it("prints the state of the app and its accounts as JSON with --json", async () => {
     await openApp();
-    const { code, out } = await run("status");
+    const { code, out } = await run("status --json");
     expect(code).toBe(0);
     expect(JSON.parse(out.mock.calls[0]?.[0])).toMatchObject({
       app: { status: "ready" },
@@ -129,6 +131,16 @@ describe("commands", () => {
       scans: [{ jobId: "job-1" }],
       sync: [],
     });
+  });
+
+  it.each([
+    ["status", "Pochimail is ready.\nAccounts:\n  one: reading, 3 emails so far"],
+    ["check", "Nothing was checked."],
+    ["scan pause", "one: reading, 3 emails so far"],
+  ])("%s reads as text", async (command, text) => {
+    await openApp();
+    const { out } = await run(command);
+    expect(out).toHaveBeenCalledExactlyOnceWith(text);
   });
 
   it.each([
@@ -159,5 +171,50 @@ describe("commands", () => {
     const { code, fail } = await run("status");
     expect(code).toBe(1);
     expect(fail).toHaveBeenCalledOnce();
+  });
+});
+
+// Guards: an account's trouble reading as fine, or as a code word.
+describe("what a person reads", () => {
+  const accounts = [
+    { id: "a", provider: "gmail" as const, displayName: "one" },
+    { id: "b", provider: "gmail" as const, displayName: "two" },
+  ];
+
+  it("says which account needs a sign-in and what the last check found", () => {
+    expect(
+      statusText({
+        app: {
+          status: "ready",
+          hasConnectedAccount: true,
+          needsReauth: [{ accountId: "a", provider: "gmail" }],
+        },
+        accounts,
+        scans: [],
+        sync: [
+          {
+            accountId: "b",
+            running: false,
+            flagsUnread: false,
+            last: { result: { status: "completed", stored: 1, restarted: false }, at: 0 },
+          },
+        ],
+      }),
+    ).toBe(
+      "Pochimail is ready.\nAccounts:\n  one: sign in again in the Pochimail window\n  two: 1 email new or changed",
+    );
+  });
+
+  it.each([
+    [{ status: "offline" as const }, "one: offline"],
+    [{ status: "failed" as const }, "one: the check failed"],
+    [{ status: "completed" as const, stored: 0, restarted: false }, "one: up to date"],
+  ])("reports a check ending %j", (result, text) => {
+    expect(checkText([{ accountId: "a", result }], accounts)).toBe(text);
+  });
+
+  it("says there is no account rather than nothing to report", () => {
+    for (const text of [scanText([], []), checkText([], [])]) expect(text).toContain("No account");
+    expect(scanText([], accounts)).toBe("Nothing is being read.");
   });
 });
