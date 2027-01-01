@@ -3,6 +3,8 @@ import { rmSync, writeFileSync } from "node:fs";
 import { createServer, type Socket } from "node:net";
 import { join } from "node:path";
 import type { Logger } from "@pochimail/logger/logger";
+import type { Timer } from "@pochimail/pipeline/event-batching";
+import { causeName } from "#shared/cause-name.ts";
 import { CLI_FILE, CLI_SOCKET_FILE, cliHelloSchema } from "#shared/cli-socket.ts";
 import { MAX_MESSAGE_CHARS } from "#shared/ipc/protocol.ts";
 import { type Handlers, serveRpc } from "#shared/ipc/server.ts";
@@ -11,10 +13,19 @@ import { fromSocket } from "#shared/ipc/socket-transport.ts";
 const HELLO_MAX_CHARS = 500;
 const HELLO_TIMEOUT_MS = 5_000;
 export const MAX_CONNECTIONS = 8;
+export const IDLE_MS = 5 * 60_000;
 
 const sameToken = (given: string, expected: Buffer): boolean => {
   const bytes = Buffer.from(given);
   return bytes.length === expected.length && timingSafeEqual(bytes, expected);
+};
+
+/** A scan the person started would stop with the app. */
+const isScanning = async ({ procedures }: Handlers): Promise<boolean> => {
+  const accounts = (await procedures["accounts.list"]?.(undefined)) ?? [];
+  const accountIds = accounts.map((account) => account.id);
+  const scans = (await procedures["scan.status"]?.({ accountIds })) ?? [];
+  return scans.some((scan) => scan.status === "running" && scan.waiting !== true);
 };
 
 export type CliServer = { readonly close: () => void };
@@ -25,8 +36,11 @@ export const openCliServer = async (options: {
   version: string;
   handlers: Promise<Handlers>;
   logger: Logger;
+  timer: Timer;
+  /** Called after `IDLE_MS` with no client and no running scan, and again after each next one. */
+  onIdle: () => void;
 }): Promise<CliServer> => {
-  const { directory, version, handlers, logger } = options;
+  const { directory, version, handlers, logger, timer, onIdle } = options;
   const windows = process.platform === "win32";
   const token = randomBytes(32).toString("base64url");
   const expected = Buffer.from(token);
@@ -35,6 +49,24 @@ export const openCliServer = async (options: {
     ? `\\\\.\\pipe\\pochimail-${randomBytes(16).toString("hex")}`
     : join(directory, CLI_SOCKET_FILE);
   const sockets = new Set<Socket>();
+
+  const clients = new Set<Socket>();
+  let cancelIdle = (): void => undefined;
+  const awaitIdle = (): void => {
+    cancelIdle();
+    cancelIdle = timer.set(() => {
+      void handlers
+        .then(isScanning)
+        .then((scanning) => {
+          if (clients.size > 0) return;
+          if (!scanning) onIdle();
+          awaitIdle();
+        })
+        .catch((cause: unknown) => {
+          logger.error(`idle check failed (${causeName(cause)})`);
+        });
+    }, IDLE_MS);
+  };
 
   const accept = (socket: Socket): void => {
     sockets.add(socket);
@@ -48,6 +80,7 @@ export const openCliServer = async (options: {
       clearTimeout(deadline);
       sockets.delete(socket);
       stop?.();
+      if (clients.delete(socket) && clients.size === 0) awaitIdle();
     });
     transport.onMessage((message) => {
       const hello = cliHelloSchema.safeParse(message);
@@ -61,6 +94,8 @@ export const openCliServer = async (options: {
         return;
       }
       authenticated = true;
+      clients.add(socket);
+      cancelIdle();
       clearTimeout(deadline);
       // Requests may arrive with the hello: hold them until the handlers are ready.
       const held: unknown[] = [];
@@ -100,8 +135,12 @@ export const openCliServer = async (options: {
   });
   writeFileSync(file, JSON.stringify({ path, token, version }), { mode: 0o600, flag: "wx" });
 
+  awaitIdle();
+
   return {
     close: () => {
+      clients.clear();
+      cancelIdle();
       server.close();
       for (const socket of sockets) socket.destroy();
       rmSync(file, { force: true });

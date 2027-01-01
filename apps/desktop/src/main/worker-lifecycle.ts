@@ -3,6 +3,7 @@ import type { Logger } from "@pochimail/logger/logger";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import type { MessageChannelMain, WebContents } from "electron";
 import { causeName } from "#shared/cause-name.ts";
+import { cliIdleSchema } from "#shared/cli-socket.ts";
 import type { EmailApps } from "#shared/ipc/open-browser.ts";
 import { databaseClosedSchema } from "#shared/worker-shutdown.ts";
 import { type HostProcess, superviseModelHost } from "./model-host-supervisor.ts";
@@ -34,6 +35,7 @@ type WorkerLifecyclePorts<W extends WindowPort = WindowPort> = {
   emailApps?: EmailApps;
   attachToWorker?: (worker: HostProcess) => () => void;
   attachWindow?: (worker: HostProcess, window: W) => () => void;
+  onIdle?: () => void;
   logger: Logger;
 };
 
@@ -48,6 +50,7 @@ type Running<W> = {
 
 /** One worker and the window on it, if any. */
 type Session<W> = {
+  close: () => Promise<void>;
   shown: () => boolean;
   booted: () => Promise<boolean>;
   show: (window: W) => void;
@@ -57,6 +60,7 @@ export const createWorkerLifecycle = <W extends WindowPort>(ports: WorkerLifecyc
   const { logger, timer } = ports;
   const closers = new Set<() => Promise<void>>();
   const sessions = new Set<Session<W>>();
+  let everShown = false;
 
   const open = (): Session<W> => {
     let window: W | undefined;
@@ -131,6 +135,7 @@ export const createWorkerLifecycle = <W extends WindowPort>(ports: WorkerLifecyc
       });
       worker.on("message", (message) => {
         if (databaseClosedSchema.safeParse(message).success) markClosed();
+        if (cliIdleSchema.safeParse(message).success) ports.onIdle?.();
       });
       worker.on("exit", () => {
         running.stop();
@@ -182,7 +187,9 @@ export const createWorkerLifecycle = <W extends WindowPort>(ports: WorkerLifecyc
     const session: Session<W> = {
       shown: () => window !== undefined,
       booted: () => current?.booted ?? Promise.resolve(false),
+      close: () => close(),
       show: (next) => {
+        everShown = true;
         window = next;
         current?.show(next);
         next.once("closed", () => void close());
@@ -202,6 +209,17 @@ export const createWorkerLifecycle = <W extends WindowPort>(ports: WorkerLifecyc
     start: (): Promise<boolean> => {
       const [session = open()] = sessions;
       return session.booted();
+    },
+    /**
+     * Nobody needs a worker without a window any more. True when the app never had a window, so it
+     * may quit; otherwise only that worker stops.
+     */
+    rest: (): boolean => {
+      const open = [...sessions];
+      if (open.some((session) => session.shown())) return false;
+      if (!everShown) return true;
+      for (const session of open) void session.close();
+      return false;
     },
     shutdown: async (): Promise<void> => {
       await Promise.all([...closers].map((close) => close()));

@@ -10,7 +10,7 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import { fromSocket } from "#shared/ipc/socket-transport.ts";
 import { silentLogger } from "#test-support/silent-logger.ts";
-import { type CliServer, MAX_CONNECTIONS, openCliServer } from "./cli-server.ts";
+import { type CliServer, IDLE_MS, MAX_CONNECTIONS, openCliServer } from "./cli-server.ts";
 
 const handlers: Handlers = {
   procedures: { "mailbox.unclassified": () => 7, "models.retry": () => undefined },
@@ -24,6 +24,23 @@ const handlers: Handlers = {
 
 let directory: string;
 let server: CliServer | undefined;
+let idle: number;
+let armed: (() => void) | undefined;
+const timer = {
+  set: (fn: () => void, ms: number) => {
+    expect(ms).toBe(IDLE_MS);
+    armed = fn;
+    return () => {
+      if (armed === fn) armed = undefined;
+    };
+  },
+};
+const elapse = async (): Promise<void> => {
+  const due = armed;
+  armed = undefined;
+  due?.();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+};
 
 const open = async (ready: Promise<Handlers> = Promise.resolve(handlers)): Promise<void> => {
   server = await openCliServer({
@@ -31,6 +48,8 @@ const open = async (ready: Promise<Handlers> = Promise.resolve(handlers)): Promi
     version: "1.2.0",
     handlers: ready,
     logger: silentLogger,
+    timer,
+    onIdle: () => idle++,
   });
 };
 const endpoint = () =>
@@ -44,6 +63,8 @@ const dial = (hello: unknown) => {
 };
 
 beforeEach(() => {
+  idle = 0;
+  armed = undefined;
   directory = mkdtempSync(join(tmpdir(), "pm-"));
 });
 afterEach(() => {
@@ -136,6 +157,44 @@ describe("command line socket", () => {
       socket.destroy();
     },
   );
+
+  // Guards: a hidden app that never quits, or quits under a connected client.
+  it("reports idle after a wait with no client, again after each next one", async () => {
+    await open();
+    await elapse();
+    await elapse();
+    expect(idle).toBe(2);
+    const { token, version } = endpoint();
+    const { client, socket, closed } = dial({ token, version });
+    await client.call("models.retry");
+    expect(armed).toBeUndefined();
+    socket.destroy();
+    await closed;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    await elapse();
+    expect(idle).toBe(3);
+  });
+
+  // Guards: a scan the person started stopping because the terminal was closed.
+  it.each([
+    ["a scan is running", { status: "running" as const }, 0],
+    ["a scan is paused", { status: "paused" as const }, 1],
+    ["a scan only waits", { status: "running" as const, waiting: true as const }, 1],
+  ])("reports idle or not when %s", async (_label, scan, reports) => {
+    const account = { id: "acc-1", provider: "gmail" as const, displayName: "one" };
+    await open(
+      Promise.resolve({
+        ...handlers,
+        procedures: {
+          "accounts.list": () => [account],
+          "scan.status": () => [{ accountId: "acc-1", jobId: "job-1", processed: 0, ...scan }],
+        },
+      }),
+    );
+    await elapse();
+    expect(idle).toBe(reports);
+    expect(armed).toBeDefined();
+  });
 
   it("gives a new token at every start and replaces what a crash left", async () => {
     writeFileSync(join(directory, CLI_FILE), "left over");

@@ -5,6 +5,7 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "imports": {
+    "#cli/*": "./src/cli/*",
     "#electron-vite-config": "./electron.vite.config.ts",
     "#main/*": "./src/main/*",
     "#model-host/*": "./src/model-host/*",

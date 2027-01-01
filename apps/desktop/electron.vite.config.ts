@@ -54,7 +54,8 @@ export default defineConfig(({ command }) => ({
       outDir: resolve(outRoot, "main"),
       rollupOptions: {
         input: {
-          index: resolve(import.meta.dirname, "src/main/main.ts"),
+          index: resolve(import.meta.dirname, "src/main/entry.ts"),
+          app: resolve(import.meta.dirname, "src/main/main.ts"),
           worker: resolve(import.meta.dirname, "src/worker/worker.ts"),
           "model-host": resolve(import.meta.dirname, "src/model-host/model-host.ts"),
           "runtime-smoke": resolve(import.meta.dirname, "src/model-host/runtime-smoke.ts"),

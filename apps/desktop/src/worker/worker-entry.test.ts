@@ -121,15 +121,21 @@ describe("worker entry", () => {
     close();
   });
 
-  // Guards: a release opening a way into the app before any command line ships to use it.
-  it("opens no command line socket and writes no token while the socket is off", async () => {
+  // Guards: the command line finding no app, or a switched-off socket still opening.
+  it.each([true, false])("opens the command line socket only when on: %s", async (enabled) => {
+    const actual =
+      await vi.importActual<typeof import("#shared/cli-socket.ts")>("#shared/cli-socket.ts");
+    vi.doMock("#shared/cli-socket.ts", () => ({ ...actual, CLI_SOCKET_ENABLED: enabled }));
     const databasePath = join(tempDir(), "pochimail.db");
     const { client, close } = await boot(databasePath, randomBytes(32));
     await client.call("accounts.connect", { provider: "gmail" });
     await new Promise((resolve) => setTimeout(resolve, 100));
-    for (const name of [CLI_FILE, CLI_SOCKET_FILE])
-      expect(existsSync(join(dirname(databasePath), name))).toBe(false);
+    for (const name of [CLI_FILE, CLI_SOCKET_FILE]) {
+      if (name === CLI_SOCKET_FILE && process.platform === "win32") continue;
+      expect(existsSync(join(dirname(databasePath), name))).toBe(enabled);
+    }
     close();
+    vi.doUnmock("#shared/cli-socket.ts");
   });
 
   // Guards: main killing the worker while the database handle is still open (or never learning it was released).
