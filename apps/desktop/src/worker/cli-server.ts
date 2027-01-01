@@ -64,6 +64,7 @@ export const openCliServer = async (options: {
         })
         .catch((cause: unknown) => {
           logger.error(`idle check failed (${causeName(cause)})`);
+          if (clients.size === 0) awaitIdle();
         });
     }, IDLE_MS);
   };
