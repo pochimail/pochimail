@@ -1,5 +1,4 @@
 // Guards: a shared sentence reading wrong once a provider's name is put in it, in French or Japanese.
-
 import { REGISTRATIONS } from "@pochimail/providers/registry";
 import { t } from "@pochimail/ui/i18n/format.ts";
 import { expect, it } from "vitest";

@@ -5,17 +5,17 @@ Pochimail is an Electron app. It connects to Gmail, Outlook or IMAP, syncs messa
 
 ## Layout
 - `apps/`: `desktop`, `website`, `sandbox` (developer tool). Apps compose packages; nothing imports an app.
-- `packages/`: everything shared (`ci`: repository checks; `tsconfig`: compiler base).
+- `packages/`: everything shared, tooling included (`ci`: repository checks; `tsconfig`: compiler base).
 
 ## Layers ([ADR 0015](docs/adr/0015-bounded-context-packages-and-quality-gates.md))
-A layer imports only what its row allows. `pnpm arch` enforces it.
+A layer imports only what its row allows. `.dependency-cruiser.cjs` enforces it (`pnpm arch`).
 
 | Layer | Packages | Imports |
 |---|---|---|
 | Base | `kernel`: Result, ids, errors, clock, event envelope | nothing |
 | Domain | `accounts`, `mailbox`, `classification`, `cleanup`, `actions`, `documents` | `kernel`, `zod`; never another domain, only ids and events |
 | Infrastructure | `logger`, `pipeline` (event bus, jobs, outbox, scheduling) | `kernel`; `pipeline` also `logger` |
-| Registrations | `providers`: names, hosts, sign-in | `net` types |
+|Registrations|`providers`|`net` types|
 | Adapters | `db` (one encrypted SQLite file), `net` (allow-listed HTTP, OAuth), `gmail`, `graph`, `imap`, `ai` | the domains whose ports they implement, `kernel`, `logger`; never another adapter except `gmail`/`graph`/`imap` → `net` |
 | Workflows | `workflows`: events → commands | domains, `pipeline`; the only place domains meet |
 | Testing | `testing`: in-memory adapters, fixture mailbox, contract suites | anything, in tests only |
@@ -25,7 +25,7 @@ A layer imports only what its row allows. `pnpm arch` enforces it.
 `net` imports no domain: it defines the ports it needs (`oauth/ports.ts`) and the caller implements them. `db` also implements the `pipeline` job-queue and outbox ports; `net` reuses its retry backoff.
 
 ## Inside a package
-- Domain: `model/`, `ports/`, `policies/`, `use-cases/`, `events.ts`, `testing/` (in-memory adapters).
+- Domain: `model/`, `ports/`, `policies/`, `use-cases/`, `events.ts`, `testing/` (its in-memory adapters).
 - `db/src`: one folder per domain, plus `jobs/`, `read-models/` and `shared/` (the SQL helpers). Folders never import each other.
 - `desktop/src/worker`: one folder per feature (`accounts`, `activity`, `cleanup`, `documents`, `learning`, `models`, `review`, `scan`, `signals`, `sync`, …) with its procedures, one `wire-*.ts` and tests. `common/`: what two features share. `runtime/`: real adapters. `app.ts` composes. Features never import each other. `src/providers`: adapters.
 
@@ -54,4 +54,4 @@ A layer imports only what its row allows. `pnpm arch` enforces it.
 - Boundaries: `.dependency-cruiser.cjs`
 
 ## Releases
-Direct downloads from GitHub Releases, unsigned in v1 ([docs/release.md](docs/release.md)). The app only notices new versions: it reads `latest.json` from the latest Release and opens the download page. No `electron-updater`. Models update separately through a signed manifest with SHA-256 per file ([ADR 0006](docs/adr/0006-local-ai-runtimes-and-models.md)). Repository owner and name live in the root `package.json` `repository` field; a test checks the update notice's URLs against it. Security: [docs/security.md](docs/security.md).
+Releases are direct downloads from GitHub Releases, unsigned in v1 ([docs/release.md](docs/release.md)). The app only notices new versions: it reads `latest.json` from the latest Release and opens the download page. There is no `electron-updater`. Models update separately through a signed manifest with SHA-256 per file ([ADR 0006](docs/adr/0006-local-ai-runtimes-and-models.md)). The repository owner and name live in the root `package.json` `repository` field; a test checks the update notice's URLs against it. Security rules: [docs/security.md](docs/security.md).

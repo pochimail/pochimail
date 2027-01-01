@@ -196,6 +196,7 @@ describe("command line socket", () => {
     expect(armed).toBeDefined();
   });
 
+  // Guards: a hidden app that never quits because one check failed.
   it("checks again after a check that failed", async () => {
     const accounts = vi
       .fn(() => [])
