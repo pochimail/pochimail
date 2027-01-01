@@ -32,7 +32,7 @@ When unsure: store less, send nothing, ask, keep it undoable.
 | Models | SHA-256 pinned in the manifest bundled with the app |
 | App and updates | Checksums and provenance on GitHub Releases; the notice only opens the download page |
 
-Boundaries: main holds no mail and hands a `MessagePort` to renderer and worker, which talk directly. The renderer is treated as compromisable by email content, so the worker validates every message with zod. The model host has no network and no database. Secrets cross only the `SecretStore` port. OAuth runs in the system browser with PKCE, a `state` check and a loopback listener that closes after the first valid callback.
+Boundaries: main holds no mail and hands a `MessagePort` to renderer and worker, which talk directly. The renderer is treated as compromisable by email content, so the worker validates every message with zod. The model host has no database; it downloads models, nothing else. Secrets cross only the `SecretStore` port. OAuth runs in the system browser with PKCE, a `state` check and a loopback listener that closes after the first valid callback.
 
 ## Threats and mitigations
 | Threat | Mitigation |

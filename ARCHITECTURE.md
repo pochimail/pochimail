@@ -41,7 +41,7 @@ A layer imports only what its row allows. `.dependency-cruiser.cjs` enforces it 
 1. **accounts**: OAuth PKCE or IMAP password, stored encrypted.
 2. **mailbox**: Gmail history, IMAP, Graph delta → message records → `messages synced`.
 3. **classification**: type, signals → `messages classified`.
-4. **cleanup**: recommendations; protected email never pre-selected → `recommendations ready`.
+4. **cleanup**: counted from stored reports; protected email never pre-selected.
 5. **actions**: the user approves; log as pending, apply through the provider, mark applied with its inverse.
 6. **workflows** chain each step; **pipeline** runs them as jobs with batching, retries and an outbox.
 
