@@ -1,5 +1,5 @@
+import logo from "@pochimail/ui/assets/providers/gmail.svg";
 import type { Brand } from "#providers/brand-types.ts";
-import logo from "./logo.svg";
 
 const Badge = () => (
   <svg

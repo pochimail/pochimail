@@ -31,11 +31,9 @@ main {
 .skip:focus {
   top: 12px;
 }
-/* the header carries its own strip of wall, so it can wrap without covering the words below */
 .top {
   position: relative;
   z-index: 30;
-  isolation: isolate;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -103,24 +101,27 @@ main {
 }
 .get [data-for],
 .phone-note,
-.with-button {
+.others summary > span {
   display: none;
 }
-html[data-os="mac"] .get [data-for="mac"],
+html[data-os="mac"]:not([data-arch="x64"]) .get [data-build="arm64"],
+html[data-os="mac"][data-arch="x64"] .get [data-build="x64"],
 html[data-os="windows"] .get [data-for="windows"],
 html[data-os="linux"] .get [data-for="linux"] {
   display: inline-flex;
+}
+html:not([data-os]) .others [data-from="none"],
+html[data-os="phone"] .others [data-from="none"],
+html[data-os="mac"]:not([data-arch="x64"]) .others [data-from="mac"],
+html[data-os="mac"][data-arch="x64"] .others [data-from="mac-x64"],
+html[data-os="windows"] .others [data-from="windows"],
+html[data-os="linux"] .others [data-from="linux"] {
+  display: inline;
 }
 html[data-os="phone"] .phone-note {
   display: block;
   width: 100%;
   text-wrap: balance;
-}
-html:is([data-os="mac"], [data-os="windows"], [data-os="linux"]) .with-button {
-  display: inline;
-}
-html:is([data-os="mac"], [data-os="windows"], [data-os="linux"]) .without-button {
-  display: none;
 }
 .unavailable {
   width: 100%;
@@ -129,6 +130,11 @@ html:is([data-os="mac"], [data-os="windows"], [data-os="linux"]) .without-button
 .unavailable a {
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+/* the other files: a quiet line beside the one button */
+.others > summary {
+  font-size: var(--text-caption);
+  color: var(--muted-foreground);
 }
 .get summary {
   min-height: 24px;
@@ -188,6 +194,10 @@ footer {
   color: var(--muted-foreground);
   text-align: center;
 }
+footer p {
+  display: inline;
+  margin-right: 8px;
+}
 /* phones */
 @media (max-width: 640px) {
   .top {
@@ -211,4 +221,23 @@ footer {
     font-size: var(--text-caption);
     color: var(--muted-foreground);
   }
+}
+
+.theme {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 999px;
+}
+.theme:hover {
+  background: color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+.theme [data-for-theme] {
+  display: none;
+}
+.theme[data-theme-now="system"] [data-for-theme="system"],
+.theme[data-theme-now="light"] [data-for-theme="light"],
+.theme[data-theme-now="dark"] [data-for-theme="dark"] {
+  display: block;
 }

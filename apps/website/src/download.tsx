@@ -3,36 +3,28 @@ import { Icon } from "@pochimail/ui/components/icon";
 import type { PageContext } from "./context.ts";
 import { t } from "./i18n.ts";
 
-/* `buttons` are the formats a visitor on that system gets as buttons, the preferred one first. */
 const SYSTEMS = [
-  {
-    os: "mac",
-    name: "macOS",
-    extensions: ["dmg"],
-    buttons: ["dmg"],
-    verify: "shasum -a 256",
-  },
-  {
-    os: "windows",
-    name: "Windows",
-    extensions: ["exe"],
-    buttons: ["exe"],
-    verify: "Get-FileHash",
-  },
-  {
-    os: "linux",
-    name: "Linux",
-    extensions: ["AppImage", "deb", "rpm"],
-    buttons: ["AppImage", "deb"],
-    verify: "sha256sum",
-  },
+  { os: "mac", name: "macOS", extensions: ["dmg"], verify: "shasum -a 256" },
+  { os: "windows", name: "Windows", extensions: ["exe"], verify: "Get-FileHash" },
+  { os: "linux", name: "Linux", extensions: ["AppImage", "deb", "rpm"], verify: "sha256sum" },
 ] as const;
+
+/* One button for the visitor's system. A Mac gets Apple silicon unless its browser says Intel. */
+const PRIMARY = [
+  { os: "mac", name: "Mac", arch: "arm64", ends: "-mac-arm64.dmg" },
+  { os: "mac", name: "Mac", arch: "x64", ends: "-mac-x64.dmg" },
+  { os: "windows", name: "Windows", arch: undefined, ends: ".exe" },
+  { os: "linux", name: "Linux", arch: undefined, ends: ".AppImage" },
+] as const;
+
+/* What the other files are called, seen from each system. */
+const MORE = ["mac", "mac-x64", "windows", "linux"] as const;
 
 export function Download({ ctx }: { readonly ctx: PageContext }) {
   const { locale, release, repositoryUrl, installers } = ctx;
   const latest = `${repositoryUrl}/releases/latest`;
-  /* Without a readable release its files may not exist, so every link opens the page. */
-  /* The release the checksums were read from, so a file and its hash always match. */
+  /* A file comes from the release its checksum was read from, so the two always match. Without a
+     readable release the files may not exist, so every link opens the page. */
   const hrefOf = (file: string) =>
     release ? `${repositoryUrl}/releases/download/v${release.version}/${file}` : latest;
   const nameOf = (file: string, system: string): string => {
@@ -48,27 +40,25 @@ export function Download({ ctx }: { readonly ctx: PageContext }) {
   );
   return (
     <div className="get">
-      {SYSTEMS.flatMap(({ os, name, buttons }) =>
-        buttons.flatMap((extension, rank) =>
-          installers
-            .filter((file) => file.endsWith(`.${extension}`))
-            .map((file) => (
-              <Button
-                key={file}
-                asChild
-                size="lg"
-                variant={rank === 0 ? "primary" : "secondary"}
-                className="download"
-                data-for={os}
-              >
-                <a href={hrefOf(file)}>
-                  <Icon name="download" />
-                  {t(locale, "download.for", { os: nameOf(file, name) })}
-                  {buttons.length > 1 && ` (.${extension})`}
-                </a>
-              </Button>
-            )),
-        ),
+      {PRIMARY.flatMap(({ os, name, arch, ends }) =>
+        installers
+          .filter((file) => file.endsWith(ends))
+          .map((file) => (
+            <Button
+              key={file}
+              asChild
+              size="lg"
+              variant="primary"
+              className="download"
+              data-for={os}
+              data-build={arch}
+            >
+              <a href={hrefOf(file)}>
+                <Icon name="download" />
+                {t(locale, "download.for", { os: name })}
+              </a>
+            </Button>
+          )),
       )}
       {release === undefined && (
         <p className="unavailable">
@@ -77,8 +67,12 @@ export function Download({ ctx }: { readonly ctx: PageContext }) {
       )}
       <details className="others">
         <summary>
-          <span className="with-button">{t(locale, "download.others")}</span>
-          <span className="without-button">{t(locale, "download.all")}</span>
+          {MORE.map((from) => (
+            <span key={from} data-from={from}>
+              {t(locale, `download.more.${from}`)}
+            </span>
+          ))}
+          <span data-from="none">{t(locale, "download.all")}</span>
         </summary>
         <ul>
           {files.map(({ file, label }) => (

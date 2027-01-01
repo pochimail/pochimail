@@ -23,6 +23,16 @@
 .paint-far stop {
   stop-color: var(--u-far);
 }
+/* the wall is the page's own surface at the top; the rooms appear gradually behind the drawings */
+.paint-wall {
+  opacity: 0.8;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 30%,
+    color-mix(in srgb, var(--shade-ink) 25%, transparent) 52%,
+    var(--shade-ink) 88%
+  );
+}
 .paint-far {
   top: auto;
   height: 11px;
@@ -179,7 +189,7 @@
     height: 100%;
   }
   .art.on,
-  .stage:not([data-ready]) .art[data-job="waiting"] {
+  .stage:not([data-ready]) .art[data-job="overview"] {
     opacity: 1;
   }
 }
@@ -254,5 +264,31 @@
     width: 18px;
     border-color: var(--pick);
     background: var(--pick);
+  }
+}
+
+/* the mailboxes: one quiet line under the downloads */
+.providers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 20px;
+  margin-top: 18px;
+  font-size: var(--text-caption);
+  color: var(--muted-foreground);
+}
+.providers li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.providers :is(img, svg) {
+  width: 14px;
+  height: 14px;
+}
+@media (max-width: 640px) {
+  .providers {
+    gap: 4px 8px;
+    margin-top: 10px;
   }
 }

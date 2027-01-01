@@ -1,30 +1,30 @@
 import { Deckle } from "@pochimail/ui/components/masthead";
+import { Parcel, Tag, Thread } from "@pochimail/ui/illustrations/linked-objects";
 import {
+  Box,
   Envelope,
   Folder,
   Ledger,
   Letter,
   Mat,
-  Plane,
   Postmark,
   Stage,
 } from "@pochimail/ui/illustrations/objects";
 import {
   Cabinet,
   Door,
-  Mailbox,
+  Key,
   Pigeonholes,
-  Plant,
   StampTool,
   WindowLight,
 } from "@pochimail/ui/illustrations/objects-room";
 import { Pochi } from "@pochimail/ui/illustrations/pochi";
 import { type ReactNode, useId } from "react";
 
-const ROOMS = ["overview", "cleanup", "setup", "documents", "activity"] as const;
+const ROOMS = ["overview", "cleanup", "documents", "linked", "activity"] as const;
 
 /* The wall and floor run through the colours of the app's rooms, left to right. */
-export function Paint({ tone }: { readonly tone: "wall" | "far" }) {
+function Paint({ tone }: { readonly tone: "wall" | "far" }) {
   const id = `paint-${useId().replace(/[^\w-]/g, "")}`;
   return (
     <svg aria-hidden="true" className={`paint paint-${tone}`} preserveAspectRatio="none">
@@ -62,7 +62,7 @@ const EMPTY = Array.from({ length: GRID.rows * GRID.cols }, (_, i) => ({
 const BOX = { viewBox: "0 0 260 180", preserveAspectRatio: "xMidYMax meet" } as const;
 
 const DRAWINGS = {
-  waiting: (
+  overview: (
     <Stage u="overview" {...BOX}>
       <WindowLight x={26} y={0} w={62} h={170} skew={34} />
       <Door x={130} y={170} w={94} h={154} />
@@ -95,16 +95,6 @@ const DRAWINGS = {
       ))}
     </Stage>
   ),
-  unsubscribe: (
-    <Stage u="setup" {...BOX}>
-      <WindowLight x={24} y={0} w={60} h={170} skew={34} />
-      <Plant x={212} y={170} />
-      <Mailbox x={128} y={171} s={1.12} />
-      <g data-part="plane">
-        <Plane x={150} y={66} s={0.9} r={-14} />
-      </g>
-    </Stage>
-  ),
   documents: (
     <Stage u="documents" {...BOX}>
       <WindowLight x={24} y={0} w={60} h={170} skew={34} />
@@ -121,7 +111,21 @@ const DRAWINGS = {
       </g>
     </Stage>
   ),
-  undo: (
+  connections: (
+    <Stage u="linked" {...BOX}>
+      <WindowLight x={24} y={0} w={60} h={170} skew={34} />
+      <Box x={118} y={24} w={112} h={12} d={6} base="var(--kraft)" />
+      <Thread d="M136,36 v16 M175,36 v36 M214,36 v12" />
+      <Key x={136} y={60} r={90} />
+      <Tag x={164} y={82} r={-5} />
+      <Key x={214} y={56} r={90} />
+      <Parcel x={166} y={170} />
+      <g data-part="mail">
+        <Envelope x={106} y={146} w={46} h={30} r={-5} />
+      </g>
+    </Stage>
+  ),
+  activity: (
     <Stage u="activity" {...BOX}>
       <WindowLight x={22} y={0} w={60} h={170} skew={34} />
       <Ledger x={96} y={170} w={138} />
@@ -138,7 +142,7 @@ const DRAWINGS = {
 export type Job = keyof typeof DRAWINGS;
 export const JOBS = Object.keys(DRAWINGS) as readonly Job[];
 
-/* The five drawings in a row, with Pochi walking between them. */
+/* The drawings in a row, with Pochi walking between them. */
 export function Tour() {
   return (
     <div className="stage" aria-hidden="true">

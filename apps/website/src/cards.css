@@ -3,6 +3,7 @@
   position: relative;
   display: flex;
   height: 226px;
+  isolation: isolate;
   flex-direction: column;
   padding: 12px;
   border: 1px solid var(--border);
@@ -20,8 +21,43 @@
   box-shadow: 0 14px 30px -18px var(--edge-color);
   transform: translateY(-4px);
 }
-.card :is(strong) {
+/* each card takes its own room's colour, deeper while its job plays */
+.card::before,
+.card::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+  pointer-events: none;
+}
+.card::before {
+  background: var(--u-wall);
+}
+.card::after {
+  background: var(--u-far);
+  opacity: 0;
+  transition: opacity 0.9s var(--ease-out);
+}
+.job.on .card::after {
+  opacity: 0.75;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card::after {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .card::before,
+  .card::after {
+    display: none;
+  }
+}
+.card strong {
+  overflow: hidden;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .card small {
   display: block;
@@ -35,224 +71,252 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.row {
+.card b {
+  font-variant-numeric: tabular-nums;
+}
+.line {
   display: flex;
-  min-width: 0;
-  height: 52px;
+  height: 30px;
+  flex: none;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   overflow: hidden;
   border-bottom: 1px solid var(--border);
 }
-.row:last-child {
+.line:last-child {
   border-bottom: 0;
 }
-.row > span:nth-child(2) {
+.line strong {
   min-width: 0;
-  flex: 1;
 }
-.row strong {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.line > :last-child {
+  margin-left: auto;
 }
-.move strong {
-  display: block;
+
+/* Overview: the number, then who is waiting by age, then a line of the plan */
+.glance {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
 }
-.row.late {
+.glance b,
+.kind b {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 1;
+}
+.glance b {
+  font-size: var(--text-title-sm);
+}
+.ages {
+  margin-top: 2px;
+}
+.ages > small {
+  border-bottom: 1px solid var(--border);
+}
+.ages .line {
+  height: 22px;
+}
+.line.late {
   transition:
     height 0.6s var(--ease-out),
     opacity 0.6s 0.15s;
 }
-.row.late.gap {
+.line.late.gap {
   height: 0;
   opacity: 0;
   transition: none;
 }
-.mono,
-.tile {
-  display: grid;
-  width: 28px;
-  height: 28px;
-  flex: none;
-  place-items: center;
-  border-radius: 8px;
-  background: var(--ink-5);
-  font-size: var(--text-overline);
-  font-weight: 600;
-}
-.paper {
-  width: 22px;
-  height: 28px;
-  flex: none;
-  border-radius: 3px;
-  background:
-    linear-gradient(var(--ink-3), var(--ink-3)) 4px 7px / 14px 2px no-repeat,
-    linear-gradient(var(--ink-3), var(--ink-3)) 4px 12px / 10px 2px no-repeat,
-    linear-gradient(var(--ink-3), var(--ink-3)) 4px 17px / 12px 2px no-repeat,
-    var(--ink-5);
-}
-.move {
+.plan {
   display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 9px;
-}
-.move > span {
-  min-width: 0;
-}
-.log li {
-  display: flex;
-  min-height: 66px;
   align-items: center;
   gap: 8px;
-  border-bottom: 1px solid var(--border);
+  margin-top: auto;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: var(--card);
+  font-size: var(--text-overline);
 }
-.log li > span:first-child {
-  display: grid;
-  min-width: 0;
+.plan span {
   flex: 1;
 }
-.log strong {
-  grid-area: 1 / 1;
-  line-height: 1.3;
-}
-.log strong.after {
-  opacity: 0;
-}
-.log .back strong.before {
-  opacity: 0;
-  transition: opacity 0.1s;
-}
-.log .back strong.after {
-  opacity: 1;
-  transition: opacity 0.25s 0.12s;
-}
-.picks {
-  margin-top: 6px;
-}
-.picks li {
-  display: flex;
-  height: 25px;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-}
-.picks.tall {
-  margin: 0;
-}
-.picks.tall li {
-  height: 36px;
-  border-bottom: 1px solid var(--border);
-}
-.tick {
-  display: grid;
-  width: 15px;
-  height: 15px;
-  flex: none;
-  place-items: center;
-  border-radius: 4px;
-  background: var(--pick);
-  color: var(--card);
-}
-.tick svg {
-  width: 11px;
-  height: 11px;
-  stroke-width: 3;
-}
-.card .more {
-  margin-left: 23px;
-}
-.warn {
-  margin-top: 8px;
-  font-size: var(--text-overline);
-  color: var(--muted-foreground);
-}
-.path {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: auto;
-  padding: 0 2px 4px;
-  font-size: var(--text-overline);
-  color: var(--muted-foreground);
-}
-.path svg {
+.plan svg,
+.moves svg {
   width: 14px;
   height: 14px;
+  flex: none;
 }
 
-/* the app's button, showing what it says before and after it is pressed */
-.press-button {
-  display: inline-grid;
-  place-items: center;
+/* Clean up: the bar, the moves, and what was done with its Undo */
+.card [data-slot="space-bar"] {
+  gap: 7px;
+}
+.card [data-slot="space-bar"] ul {
+  column-gap: 10px;
+  row-gap: 0;
+  font-size: var(--text-overline);
+}
+.moves {
+  margin-top: 6px;
+}
+.moves li {
+  display: flex;
+  height: 23px;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--border);
+  white-space: nowrap;
+}
+.act {
+  display: grid;
+  margin-top: auto;
+}
+.act > * {
+  grid-area: 1 / 1;
+}
+.act > .go {
+  opacity: 0;
+}
+.toast {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 4px 3px 9px;
+  border-radius: 10px;
+  font-size: var(--text-overline);
+  background: var(--popover);
+  color: var(--popover-foreground);
+  transition:
+    opacity 0.3s,
+    transform 0.4s var(--ease-out);
+}
+.act.ask > .go {
+  opacity: 1;
+}
+.act.ask > .toast {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: none;
+}
+.go,
+.swap {
   transition:
     transform 0.12s,
     box-shadow 0.12s,
-    background-color 0.3s,
-    color 0.3s,
-    border-color 0.3s;
+    opacity 0.2s;
 }
-.press-button.go {
-  margin-top: auto;
-}
-.press-button > span {
-  display: flex;
-  grid-area: 1 / 1;
-  align-items: center;
-  gap: 5px;
-}
-.press-button svg {
-  width: 13px;
-  height: 13px;
-  stroke-width: 2.6;
-}
-.press-button > .after {
-  opacity: 0;
-}
-.press-button.press {
+.go.press,
+.swap.press {
   box-shadow: none;
   transform: translateY(2px);
 }
-.press-button.done > .before {
-  opacity: 0;
-  transition: opacity 0.1s;
+
+/* Documents and Connections: the app's tiles with their drawings */
+.kinds {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: auto;
 }
-.press-button.done > .after {
-  opacity: 1;
-  transition: opacity 0.25s 0.12s;
+.kind {
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: var(--card);
+  transition: border-color 0.3s;
 }
-.press-button.done {
+.kind.picked {
+  border-color: var(--foreground);
+}
+.kinds .kind {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 0 7px;
+  font-size: var(--text-overline);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.kinds .kind-art {
+  width: 100%;
+  height: 46px;
+}
+.kind b {
+  margin-top: auto;
+  font-size: var(--text-title-sm);
+}
+.kinds + ul .line {
+  height: 36px;
+}
+/* one label at a time, so the button is only as wide as what it says */
+.swap > .after,
+.swap.done > .before {
+  display: none;
+}
+.swap.done > .after {
+  display: inline;
+}
+.swap.done {
   border-color: transparent;
   background: transparent;
   box-shadow: none;
   color: var(--pick-ink);
 }
-.press-button.go.done {
-  background: var(--pick-soft);
+.stack {
+  display: grid;
+  height: 100%;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 7px;
 }
-.gone {
-  font-size: var(--text-overline);
-  opacity: 0;
-  transform: translateX(6px);
-  transition:
-    opacity 0.4s,
-    transform 0.4s;
+.stack .kind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 11px 0 6px;
 }
-.card .gone {
-  color: var(--pick-ink);
+.stack .kind-art {
+  width: 46px;
+  height: 46px;
+  flex: none;
 }
-.job.b .gone {
-  opacity: 1;
-  transform: none;
+.stack b {
+  margin: 0 0 0 auto;
 }
-.job.b li:nth-child(2) .gone {
-  transition-delay: 0.18s;
+
+/* Activity: the log, each entry with its drawing and its Undo */
+.card .day {
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--border);
 }
-.job.b li:nth-child(3) .gone {
-  transition-delay: 0.36s;
+.entry {
+  display: flex;
+  height: 58px;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--border);
 }
+.entry:last-child {
+  border-bottom: 0;
+}
+.entry > span:nth-child(2) {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+.entry strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.entry [data-slot="button"] {
+  padding-inline: 8px;
+}
+.entry-art {
+  width: 32px;
+  flex: none;
+}
+
 .cursor {
   position: absolute;
   z-index: 3;
