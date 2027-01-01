@@ -1,4 +1,6 @@
 import type { Account } from "@pochimail/accounts/model/account";
+import type { SecretStore } from "@pochimail/accounts/ports/secret-store";
+import { createInMemorySecretStore } from "@pochimail/accounts/testing/in-memory-secret-store";
 import { type ActionLog, actionLogSchema, inverseOf } from "@pochimail/actions/model/action";
 import { automaticBatchId } from "@pochimail/actions/policies/accepted-senders";
 import type { Classifier } from "@pochimail/classification/ports/classifier";
@@ -10,8 +12,6 @@ import { unwrap } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import { createInMemoryConnectionReads } from "@pochimail/mailbox/testing/in-memory-connections";
 import type { Timer } from "@pochimail/pipeline/event-batching";
-import { createFakeDisplayFieldsReader } from "@pochimail/testing/fake-display-fields-reader";
-import { createFixtureMailProvider } from "@pochimail/testing/fixture-mailbox/fixture-mail-provider";
 import {
   FIXTURE_NOW,
   type FixtureAccount,
@@ -24,7 +24,6 @@ import {
 } from "@pochimail/testing/fixture-mailbox/mailbox-reader";
 import { createInMemoryJobQueue } from "@pochimail/testing/in-memory-job-queue";
 import { createInMemoryUnitOfWork } from "@pochimail/testing/in-memory-store";
-import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { DEMO_SEED, type DemoScale } from "#shared/demo.ts";
 import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
 import type { WorkerAdapters } from "./app.ts";
@@ -40,6 +39,7 @@ import {
   demoDisplayFields,
   demoDocumentList,
 } from "./demo-documents.ts";
+import { createDemoMailboxes } from "./demo-mailboxes.ts";
 import { ALWAYS_VISIBLE } from "./environment/static-environment.ts";
 import { createInMemorySettingsStore } from "./settings/in-memory-settings-store.ts";
 
@@ -53,9 +53,15 @@ interface FixtureAdapterOptions {
   readonly pageDelayMs?: number;
   readonly documents?: number;
   readonly writer?: FolderWriter;
+  /** Nobody is connected yet: the fixture accounts wait for a sign-in. */
+  readonly firstRun?: boolean;
 }
 
-const hostOf = (from: string) => from.split("@").at(-1) ?? "";
+/** The worker's adapters, and what the demo's sign-in needs besides. */
+export type FixtureAdapters = WorkerAdapters & {
+  readonly secrets: SecretStore;
+  readonly seeded: readonly Account[];
+};
 
 export const DEMO_HISTORY_CAPS = { archived: 120, trashed: 40, unsubscribed: 30 } as const;
 
@@ -143,7 +149,7 @@ function demoHistoryEntries(workspaceId: string, picked: readonly DemoPick[]): A
 
 export async function createFixtureAdapters(
   options: FixtureAdapterOptions,
-): Promise<WorkerAdapters> {
+): Promise<FixtureAdapters> {
   const mailbox = generateMailbox({ seed: DEMO_SEED, scale: options.scale });
   const startedAt = Date.now();
   const clock: Clock = { now: () => new Date(FIXTURE_NOW + (Date.now() - startedAt)) };
@@ -163,7 +169,7 @@ export async function createFixtureAdapters(
   const libraryAccount = accounts[0]?.id;
   const picked = first === undefined ? [] : pickDemoHistory(mailbox, first);
   const seeded = await store.uow.run(async (tx) => {
-    for (const account of accounts) {
+    for (const account of options.firstRun === true ? [] : accounts) {
       const saved = await tx.repositories.accounts.save(account);
       if (!saved.ok) return saved;
     }
@@ -182,26 +188,6 @@ export async function createFixtureAdapters(
     ...DEFAULT_APP_SETTINGS,
     documentFolders: DEMO_DOCUMENT_FOLDERS,
   });
-  const providers = new Map(
-    mailbox.accounts.map((account) => {
-      const provider = createFixtureMailProvider({
-        mbox: account.mbox,
-        accountId: account.id,
-        workspaceId: mailbox.workspaceId,
-        pageSize: options.pageSize ?? 100,
-      });
-      const delay = options.pageDelayMs;
-      if (delay === undefined) return [account.id, provider] as const;
-      const paced: MailProvider = {
-        ...provider,
-        sync: async (cursor, signal) => {
-          await new Promise<void>((resolve) => options.timer.set(resolve, delay));
-          return provider.sync(cursor, signal);
-        },
-      };
-      return [account.id, paced] as const;
-    }),
-  );
   const demoDocs = demoDisplayFields(demoDocuments);
   const connectionMail = libraryAccount === undefined ? [] : demoConnectionMail(FIXTURE_NOW);
   const connectionReads = createInMemoryConnectionReads(() =>
@@ -213,30 +199,25 @@ export async function createFixtureAdapters(
           accountId: libraryAccount,
         })),
   );
-  const readers = new Map(
-    mailbox.accounts.map((account) => [
-      account.id,
-      createFakeDisplayFieldsReader([
-        ...readMailbox(account.mbox, {
-          accountId: account.id,
-          workspaceId: mailbox.workspaceId,
-        }).map(({ message: { id, from } }) => ({
-          id,
-          sender: hostOf(from),
-          domain: hostOf(from),
-          accountMail: false,
-        })),
-        ...demoDocs,
-        ...connectionMail.map(({ messageId, name, domain }) => ({
-          id: messageId,
-          sender: name,
-          domain,
-          accountMail: false,
-        })),
-      ]),
-    ]),
-  );
+  const mailboxOf = createDemoMailboxes({
+    workspaceId: mailbox.workspaceId,
+    fixtures: mailbox.accounts,
+    extraFields: [
+      ...demoDocs,
+      ...connectionMail.map(({ messageId, name, domain }) => ({
+        id: messageId,
+        sender: name,
+        domain,
+        accountMail: false,
+      })),
+    ],
+    timer: options.timer,
+    pageSize: options.pageSize,
+    pageDelayMs: options.pageDelayMs,
+  });
   return {
+    secrets: createInMemorySecretStore(),
+    seeded: accounts,
     workspaceId,
     clock: clock,
     random: Math.random,
@@ -250,12 +231,11 @@ export async function createFixtureAdapters(
     classifier: options.classifier,
     learnedRules: createInMemoryLearnedRules(),
     providerFor: (account) => {
-      const provider = providers.get(account.id);
-      if (provider === undefined) throw new Error("no fixture for this account");
+      const { provider } = mailboxOf(account);
       if (account.id !== libraryAccount) return provider;
       return withDemoCompanyMail(provider, { workspaceId, accountId: account.id }, FIXTURE_NOW);
     },
-    displayFor: (account) => readers.get(account.id) ?? createFakeDisplayFieldsReader(),
+    displayFor: (account) => mailboxOf(account).reader,
     activity: ALWAYS_VISIBLE,
     documents: await createDemoDocuments({
       workspaceId,

@@ -23,6 +23,8 @@ afterEach(async () => {
 
 const PDF = { name: "made-up.pdf", mimeType: "application/pdf", bytes: new Uint8Array(2000) };
 const NUMBERS = [1, 2, 3];
+/** As many Gmail accounts as one person asked to add. */
+const GMAIL_NUMBERS = [1, 2, 3, 4, 5];
 
 /** One account: connects it, and says where its mail is. */
 interface Box {
@@ -69,7 +71,7 @@ const signInAgain = (harness: RuntimeHarness, address: string) => async (account
 
 const gmail: Start = async () => {
   const harness = await startRuntimeHarness();
-  const boxes = NUMBERS.map((n) => {
+  const boxes = GMAIL_NUMBERS.map((n) => {
     const address = `owner${n}@gmail.com`;
     // The server gives each mailbox ids of its own.
     const ids = NUMBERS.map((m) => `a${n}-m${m}`);
@@ -160,7 +162,7 @@ describe.each([
   ["Yahoo", imap("yahoo.com")],
   ["iCloud", imap("icloud.com")],
   ["IMAP", imap("example.test")],
-])("three %s accounts", (_, start) => {
+])("several %s accounts", (_, start) => {
   it("keeps each one its own", async () => {
     const { harness, boxes } = await start();
     const { client } = harness;
@@ -197,7 +199,7 @@ describe.each([
       confirmed: true,
     });
     await eventually(() => expect(boxes[1]?.archived()).toBe(2));
-    expect([boxes[0]?.archived(), boxes[2]?.archived()]).toEqual([0, 0]);
+    expect(boxes.map((box) => box.archived())).toEqual(boxes.map((_box, i) => (i === 1 ? 2 : 0)));
 
     // The same address again says so and adds nothing.
     expect(await boxes[1]?.connect()).toMatchObject({
@@ -205,7 +207,7 @@ describe.each([
       accountId: second,
     });
     await harness.idle();
-    expect(await client.call("accounts.list")).toHaveLength(3);
+    expect(await client.call("accounts.list")).toHaveLength(boxes.length);
 
     // One that lost its password or token signs in again, without touching the others.
     for (const [index, accountId] of accountIds.entries()) {
@@ -218,7 +220,7 @@ describe.each([
       expect(await secretOf(harness, accountId)).toEqual(expect.any(String));
       expect(await Promise.all(others.map((other) => secretOf(harness, other)))).toEqual(kept);
     }
-    expect(await client.call("accounts.list")).toHaveLength(3);
+    expect(await client.call("accounts.list")).toHaveLength(boxes.length);
 
     for (const [index, accountId] of accountIds.entries()) {
       expect(await client.call("accounts.remove", { accountId })).toMatchObject({
@@ -233,6 +235,6 @@ describe.each([
         expect(await secretOf(harness, other)).toEqual(expect.any(String));
       }
     }
-    expect([boxes[0]?.archived(), boxes[1]?.archived(), boxes[2]?.archived()]).toEqual([0, 2, 0]);
+    expect(boxes.map((box) => box.archived())).toEqual(boxes.map((_box, i) => (i === 1 ? 2 : 0)));
   });
 });

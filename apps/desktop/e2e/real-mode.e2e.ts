@@ -86,6 +86,8 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
       const { page } = first;
       await first.open("/connect");
       await expect(page.getByText(copy("welcome.reconnect"))).toBeVisible();
+      // Guards: the demo badge on a real mailbox.
+      await expect(page.locator('[data-slot="demo-badge"]')).toHaveCount(0);
       await page
         .getByRole("button", { name: copy("connect.provider", { provider: "Gmail" }) })
         .click();

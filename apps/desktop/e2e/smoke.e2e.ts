@@ -16,8 +16,9 @@ test("a new user gets from the first step to the first finished scan, and can pa
       await expect(
         page.getByRole("heading", { level: 1, name: copy("welcome.headline") }),
       ).toBeVisible();
+      await expect(page.locator('[data-slot="demo-badge"]')).toHaveText(copy("app.demo"));
     });
-    await test.step("Connect the fixture account, then Setup", () => walkToSetup(page));
+    await test.step("Connect the fixture accounts, then Setup", () => walkToSetup(page));
     await test.step("The status line reads and holds the only progress bar", async () => {
       await startChecking(page);
       await page.evaluate(() => {
