@@ -219,7 +219,7 @@ export class GmailSync {
     return ok(attachmentMessageSchema.safeParse(reply.value.json).data?.payload);
   }
 
-  private async metadata(
+  async metadata(
     ids: readonly string[],
     signal: CancelSignal,
   ): AsyncResult<IncomingMessage[], MailProviderError> {

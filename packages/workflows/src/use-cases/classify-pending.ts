@@ -6,7 +6,10 @@ import { err, ok } from "@pochimail/kernel/result";
 import { createClassifyStages, type ScanPipelineDeps } from "../jobs/scan-pipeline.ts";
 
 interface ClassifyPendingDeps
-  extends Pick<ScanPipelineDeps, "uow" | "classifier" | "clock" | "workspaceId" | "accountId"> {
+  extends Pick<
+    ScanPipelineDeps,
+    "uow" | "provider" | "classifier" | "clock" | "workspaceId" | "accountId"
+  > {
   readonly batchSize?: number;
 }
 
@@ -31,13 +34,15 @@ export class ClassifyPending {
     let classified = 0;
     let unavailable = false;
     while (!signal.aborted) {
+      const size = this.deps.batchSize ?? BATCH_SIZE;
+      // Mail that could not be read stays listed: ask past it, so it does not hide the rest.
       const listed = await this.deps.uow.reads.messages.listUnclassified(
         this.deps.workspaceId,
         this.deps.accountId,
-        this.deps.batchSize ?? BATCH_SIZE,
+        size + attempted.size - classified,
       );
       if (!listed.ok) return listed;
-      const ids = listed.value.filter((id) => !attempted.has(id));
+      const ids = listed.value.filter((id) => !attempted.has(id)).slice(0, size);
       if (ids.length === 0) break;
       for (const id of ids) attempted.add(id);
 

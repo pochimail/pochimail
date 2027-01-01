@@ -66,6 +66,7 @@ export function createGraphProvider(deps: GraphProviderDeps): GraphProvider {
     missingIds: (ids, signal) => live(signal, () => missingIds(client, ids, signal)),
     fetchDisplayFields: (ids, signal) => live(signal, () => display.fields(ids, signal)),
     fetchAddress: (signal) => live(signal, () => display.address(signal)),
+    fetchMessages: (ids, signal) => live(signal, () => sync.messages(ids, signal)),
     searchSender: (domain, page, signal) =>
       live(signal, () => sync.searchSender(domain, page, signal)),
     messageLink: (id, signal) =>

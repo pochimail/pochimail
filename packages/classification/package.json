@@ -17,6 +17,7 @@
     "./policies/signal-rules": "./src/policies/signal-rules.ts",
     "./policies/suspicious-rules": "./src/policies/suspicious-rules.ts",
     "./ports/classifier": "./src/ports/classifier.ts",
+    "./ports/content-source": "./src/ports/content-source.ts",
     "./ports/derived-repository": "./src/ports/derived-repository.ts",
     "./ports/json-llm": "./src/ports/json-llm.ts",
     "./ports/learned-rule-repository": "./src/ports/learned-rule-repository.ts",

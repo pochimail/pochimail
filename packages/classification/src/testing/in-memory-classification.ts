@@ -51,6 +51,18 @@ export function createInMemoryClassification(): InMemoryClassification {
   let committed = empty();
   let events: EventEnvelope[] = [];
 
+  const classifiable = (data: Data, ws: string, id: string) => {
+    const m = data.messages.get(`${ws}/${id}`);
+    if (!m) return undefined;
+    const {
+      category: _category,
+      topicIds: _topics,
+      attachmentCount: _count,
+      suspicious: _flag,
+      ...message
+    } = m;
+    return copy(message);
+  };
   const reads = (data: () => Data): ClassificationUnitOfWork["reads"] => ({
     derived: {
       get: async (ws, id) => {
@@ -96,16 +108,12 @@ export function createInMemoryClassification(): InMemoryClassification {
     },
     messages: {
       get: async (ws, id) => {
-        const m = data().messages.get(`${ws}/${id}`);
-        if (!m) return err(new NotFound("Message"));
-        const {
-          category: _category,
-          topicIds: _topics,
-          attachmentCount: _count,
-          suspicious: _flag,
-          ...message
-        } = m;
-        return ok(copy(message));
+        const m = classifiable(data(), ws, id);
+        return m ? ok(m) : err(new NotFound("Message"));
+      },
+      readContent: async (ws, ids) => {
+        const found = ids.flatMap((id) => classifiable(data(), ws, id) ?? []);
+        return found.length === ids.length ? ok(found) : err(new NotFound("Message"));
       },
       listUnclassified: async (ws, accountId, limit) =>
         ok(

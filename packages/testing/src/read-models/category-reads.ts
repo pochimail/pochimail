@@ -1,7 +1,7 @@
 import { EMAIL_TYPES } from "@pochimail/classification/model/email-type";
-import type { NotFound, StorageError } from "@pochimail/kernel/errors";
-import { ok, type Result } from "@pochimail/kernel/result";
-import { byText, type Data, key } from "../in-memory-store-data.ts";
+import { NotFound, type StorageError } from "@pochimail/kernel/errors";
+import { err, ok, type Result } from "@pochimail/kernel/result";
+import { byText, copy, type Data, key } from "../in-memory-store-data.ts";
 import type { ReadRepositories } from "../uow-types.ts";
 import { handledTest } from "./handled.ts";
 import { countMessages } from "./in-memory-reads.ts";
@@ -22,6 +22,7 @@ export const categoryReads = (
   | "listUnclassified"
   | "listSenderKeys"
   | "listTrashedIds"
+  | "readContent"
 > => ({
   listSenderKeys: (ws, ids) =>
     guarded(() =>
@@ -40,6 +41,11 @@ export const categoryReads = (
           .map((m) => m.id),
       ),
     ) as never,
+  readContent: (ws, ids) =>
+    guarded(() => {
+      const held = ids.flatMap((id) => data().messages.get(key(ws, id)) ?? []);
+      return held.length === ids.length ? ok(copy(held)) : err(new NotFound("Message"));
+    }) as never,
   countByCategory: (ws, accountIds) =>
     guarded(() =>
       ok(countMessages(data(), ws, accountIds, (m) => [m.category], EMAIL_TYPES)),

@@ -15,7 +15,7 @@ import {
   type ImapPosition,
   toRanges,
 } from "./cursor.ts";
-import { type Folders, readFolders } from "./folders.ts";
+import { byUid, type Folders, locate, readFolders, storedFolders } from "./folders.ts";
 import type { UidHints } from "./hints.ts";
 import { type Identity, imapId, SYNC_HEADERS, toIncoming } from "./mapping.ts";
 
@@ -98,6 +98,21 @@ export async function read(
   }
   if (messages.length < fetched.length) options.onSkipped?.(fetched.length - messages.length);
   return messages;
+}
+
+/** The named messages, read from wherever each one now sits. */
+export async function readByIds(
+  connection: ImapConnection,
+  ids: readonly MessageId[],
+  identity: Identity,
+  options: ImapSyncOptions,
+  hints: UidHints,
+): Promise<Result<readonly IncomingMessage[], MailProviderError>> {
+  const messages: IncomingMessage[] = [];
+  const folders = await storedFolders(connection);
+  for await (const found of locate(connection, folders, ids, hints, true))
+    messages.push(...(await read(connection, [...byUid(found).keys()], identity, options)));
+  return ok(messages);
 }
 
 interface FolderPage {

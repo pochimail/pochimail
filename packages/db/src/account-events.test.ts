@@ -114,7 +114,13 @@ describe("account events", () => {
       scans: { busy: () => false, latest: () => undefined, start: vi.fn() },
       syncFor: () => new RunIncrementalSync({ uow, provider, clock, cursorCodec: scanCursorCodec }),
       classifyFor: () =>
-        new ClassifyPending({ uow, classifier: createFakeClassifier(), clock, ...request }),
+        new ClassifyPending({
+          uow,
+          provider,
+          classifier: createFakeClassifier(),
+          clock,
+          ...request,
+        }),
       // A search that never answers.
       flaggedFor: () => ({ execute: async () => ok(undefined) }),
       stateFor: () => ({ execute: async () => ok(undefined) }),
@@ -148,7 +154,13 @@ describe("account events", () => {
       scans: { busy: () => false, latest: () => undefined, start: vi.fn() },
       syncFor: () => new RunIncrementalSync({ uow, provider, clock, cursorCodec: scanCursorCodec }),
       classifyFor: () =>
-        new ClassifyPending({ uow, classifier: createFakeClassifier(), clock, ...request }),
+        new ClassifyPending({
+          uow,
+          provider,
+          classifier: createFakeClassifier(),
+          clock,
+          ...request,
+        }),
       flaggedFor: () => ({ execute: async () => ok(undefined) }),
       stateFor: () => ({ execute: async () => ok(undefined) }),
       pastFor: () => ({

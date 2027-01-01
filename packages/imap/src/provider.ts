@@ -21,7 +21,7 @@ import { Listings } from "./listings.ts";
 import type { Identity } from "./mapping.ts";
 import { bySender, bySubject, searchPage } from "./search.ts";
 import { type ImapAccount, withConnection } from "./session.ts";
-import { type ImapSyncOptions, syncPage } from "./sync.ts";
+import { type ImapSyncOptions, readByIds, syncPage } from "./sync.ts";
 
 export interface ImapProviderDeps extends Identity, ImapAccount {
   readonly sync?: ImapSyncOptions;
@@ -71,6 +71,10 @@ export async function createImapProvider(
     searchSender: (domain, page, signal) =>
       withConnection(deps, signal, (connection) =>
         searchPage(connection, bySender(domain), page, deps, deps.sync ?? {}),
+      ),
+    fetchMessages: (ids, signal) =>
+      withConnection(deps, signal, (connection) =>
+        readByIds(connection, ids, deps, deps.sync ?? {}, hints),
       ),
     messageLink: (id, signal) =>
       withConnection(deps, signal, async (connection) => {

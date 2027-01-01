@@ -1,4 +1,5 @@
 import type { Classifier } from "@pochimail/classification/ports/classifier";
+import type { ContentSource } from "@pochimail/classification/ports/content-source";
 import { ClassifyBatch } from "@pochimail/classification/use-cases/classify-batch";
 import { DetectSignals } from "@pochimail/classification/use-cases/detect-signals";
 import type { Clock } from "@pochimail/kernel/clock";
@@ -7,7 +8,8 @@ import type { DomainError } from "@pochimail/kernel/errors";
 import type { AccountId, MessageId, WorkspaceId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
-import type { SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
+import { sanitizeIncoming } from "@pochimail/mailbox/policies/sanitize-incoming";
+import type { MailReader, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import { StoreMessages } from "@pochimail/mailbox/use-cases/store-messages";
 import { UpsertThreads } from "@pochimail/mailbox/use-cases/upsert-threads";
 import type { JobQueue } from "@pochimail/pipeline/job-queue";
@@ -44,7 +46,9 @@ interface Fetched {
 export function createScanPipeline(deps: ScanPipelineDeps): Pipeline {
   const { uow, workspaceId, accountId } = deps;
   const store = new StoreMessages({ uow });
-  const stages = createClassifyStages(deps);
+  // The page in hand, so that classifying it does not read it from the provider a second time.
+  const inHand = new Map<MessageId, IncomingMessage>();
+  const stages = createClassifyStages(deps, inHand);
   const cursors: CursorStore = {
     get: (scope) => uow.reads.cursors.get(workspaceId, accountId, scope),
     set: (cursor) => uow.run((tx) => tx.repositories.cursors.set(workspaceId, accountId, cursor)),
@@ -58,6 +62,7 @@ export function createScanPipeline(deps: ScanPipelineDeps): Pipeline {
       const ids = await store.execute({ workspaceId, accountId, messages });
       if (!ids.ok) return err(ids.error as DomainError);
       const stored = new Set(ids.value);
+      for (const m of messages) if (stored.has(m.id)) inHand.set(m.id, m);
       const threaded = await uow.run((tx) =>
         new UpsertThreads().execute(
           tx,
@@ -114,6 +119,7 @@ export function createClassifyStages(
   deps: Pick<
     ScanPipelineDeps,
     | "uow"
+    | "provider"
     | "classifier"
     | "clock"
     | "workspaceId"
@@ -121,12 +127,18 @@ export function createClassifyStages(
     | "classifyConcurrency"
     | "onBatchProcessed"
   >,
+  inHand: Map<MessageId, IncomingMessage> = new Map(),
 ): {
   readonly classify: Stage<StoredBatch, StoredBatch>;
   readonly signals: Stage<StoredBatch, number>;
 } {
   const { uow, workspaceId, accountId } = deps;
-  const classify = new ClassifyBatch({ uow, classifier: deps.classifier, clock: deps.clock });
+  const classify = new ClassifyBatch({
+    uow,
+    classifier: deps.classifier,
+    clock: deps.clock,
+    content: contentSource(deps.provider, { workspaceId, accountId }, inHand),
+  });
   const detect = new DetectSignals({ uow, clock: deps.clock });
   const never: CancelSignal = {
     aborted: false,
@@ -139,7 +151,9 @@ export function createClassifyStages(
     process: async (item) => {
       if (item.ids.length === 0) return ok(item);
       const done = await classify.execute({ workspaceId, messageIds: item.ids }, never);
-      return done.ok ? ok(item) : err(done.error);
+      if (!done.ok) return err(done.error);
+      for (const id of item.ids) inHand.delete(id);
+      return ok(item);
     },
   };
   const signalsStage: Stage<StoredBatch, number> = {
@@ -155,6 +169,24 @@ export function createClassifyStages(
   };
 
   return { classify: classifyStage, signals: signalsStage };
+}
+
+/** The page in hand first, then the provider; nothing read here is stored. */
+function contentSource(
+  provider: Pick<MailReader, "fetchMessages">,
+  owner: Pick<ScanPipelineDeps, "workspaceId" | "accountId">,
+  inHand: ReadonlyMap<MessageId, IncomingMessage>,
+): ContentSource {
+  return {
+    async fetch(ids, signal) {
+      const known = ids.flatMap((id) => inHand.get(id) ?? []);
+      const rest = ids.filter((id) => !inHand.has(id));
+      if (rest.length === 0) return ok(known);
+      const again = await provider.fetchMessages(rest, signal);
+      if (!again.ok) return err(again.error as DomainError);
+      return ok([...known, ...again.value.flatMap((m) => sanitizeIncoming(m, owner))]);
+    },
+  };
 }
 
 const encode = (c: SyncCursor): SyncCursor => ({

@@ -68,6 +68,7 @@ export function createSqliteRepositories(
   const messages = {
     get: lift(core.messages.get),
     query: lift(core.messages.query),
+    readContent: lift(core.messages.readContent),
     latestSequence: lift(core.messages.latestSequence),
     listSenderKeys: lift(senderKeysReader(db)),
     listTrashedIds: lift(core.messages.listTrashedIds),

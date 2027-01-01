@@ -33,6 +33,7 @@ async function setUp() {
     unwrap(
       await new ClassifyPending({
         uow,
+        provider,
         classifier: createFakeClassifier(),
         clock,
         ...request,

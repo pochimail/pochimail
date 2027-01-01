@@ -136,6 +136,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     uow,
     workspaceId,
     classifier,
+    providerFor: adapters.providerFor,
     clock,
     logger: adapters.logger,
     settings,
