@@ -203,7 +203,7 @@ void started
     else cli = opened;
   })
   .catch((cause: unknown) => {
-    logger.error(`command line socket did not open (${causeName(cause)})`, { operation: "worker" });
+    logger.error(`command line socket did not open (${causeName(cause)})`, { operation: "start" });
   });
 
 acceptPorts(process.parentPort, (port) => {

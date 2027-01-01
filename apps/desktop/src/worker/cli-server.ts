@@ -55,7 +55,7 @@ export const openCliServer = async (options: {
         hello.data.version !== version ||
         !sameToken(hello.data.token, expected)
       ) {
-        logger.warn("command line connection refused", { operation: "worker" });
+        logger.warn("command line connection refused");
         socket.destroy();
         return;
       }
