@@ -8,12 +8,13 @@ import { e2eModels } from "./e2e-models.ts";
 import { detectHostTier } from "./hardware.ts";
 import { log } from "./log.ts";
 import { createProvisioner, type ModelProvisioner } from "./provisioner.ts";
+import { removeRetiredModels } from "./retired-models.ts";
 
 export const createProductionProvisioner = (
   dir: string,
   env: Readonly<Record<string, string | undefined>> = {},
-  onSwapped?: () => void,
 ): ModelProvisioner => {
+  void removeRetiredModels(dir);
   const e2e = e2eModels(env);
   const manifest = e2e?.manifest ?? bundledManifest;
   const detectionFile = join(dir, "hardware.json");
@@ -27,7 +28,6 @@ export const createProductionProvisioner = (
   return createProvisioner({
     store,
     manifest,
-    ...(onSwapped === undefined ? {} : { onSwapped }),
     detectTier: async () => {
       if (e2e !== undefined) return e2e.tier;
       await mkdir(dir, { recursive: true });

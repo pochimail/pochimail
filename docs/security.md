@@ -7,7 +7,7 @@ Report vulnerabilities privately ([SECURITY.md](../SECURITY.md)). Reasons live i
 - **Scopes**: least privilege, requested incrementally. Never a delete scope or `https://mail.google.com/`.
 - **Electron**: `contextIsolation`, sandbox, no `nodeIntegration`, a narrow `contextBridge` preload, strict CSP, navigation and new-window blocking, `webSecurity` on, Fuses set, a supported Electron major.
 - **Email is hostile**: never execute or render remote content, block remote images, never follow links in bodies. Unsubscribe only through RFC 8058 one-click or `mailto:`. Attachments are written only when the user saves them, marked as downloaded, never opened automatically. Never persist bodies, subjects, snippets or addresses ([ADR 0014](adr/0014-store-reports-and-actions-not-mail.md)).
-- **The model never acts**: it classifies and explains, with schema-constrained output validated by zod. Actions come from policies and user approval.
+- **The model never acts**: it classifies, with output validated by zod. Actions come from policies and user approval.
 - **Supply chain**: pinned lockfile, few dependencies (ask before a heavy one), `osv-scanner` in CI, pnpm's `minimumReleaseAge` (3 days; no exclusion without an ADR note). Releases carry an SBOM ([release.md](release.md)).
 - **Releases**: SHA-256 checksums and signed provenance for every installer, SHA-256 checks on model files; signing and review status are in [release.md](release.md) and [SECURITY.md](../SECURITY.md).
 

@@ -4,18 +4,13 @@ import { primaryAction } from "#renderer/lib/model-action.ts";
 import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { useModelActions } from "#renderer/lib/use-model-actions.ts";
-import type { ModelInfo, ModelsStatus } from "#shared/models-status.ts";
+import type { ModelsStatus } from "#shared/models-status.ts";
 import { modelStateText } from "./model-state-text.ts";
-
-const modelInUse = (status: ModelsStatus): ModelInfo | undefined => {
-  const inUse = status.models.filter((model) => model.inUse);
-  return inUse.find((model) => model.role === "generative") ?? inUse[0];
-};
 
 export function AiModelSummary({ status }: { status: ModelsStatus }) {
   const t = useT();
   const actions = useModelActions();
-  const model = modelInUse(status);
+  const model = status.models[0];
   if (model === undefined) return null;
   const action = primaryAction(model, status, t, actions);
   return (

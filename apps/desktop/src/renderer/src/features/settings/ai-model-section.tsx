@@ -7,7 +7,6 @@ import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { useModelActions } from "#renderer/lib/use-model-actions.ts";
 import { useModelsStatus } from "#renderer/lib/use-models-status.ts";
 import type { ModelInfo, ModelsStatus } from "#shared/models-status.ts";
-import { AdvancedModels } from "./advanced-models.tsx";
 import { AiModelSummary } from "./ai-model-summary.tsx";
 import { DeleteModelDialog } from "./delete-model-dialog.tsx";
 import { modelStateText } from "./model-state-text.ts";
@@ -22,7 +21,7 @@ function ModelRow({ model, status }: { model: ModelInfo; status: ModelsStatus })
       <span
         className="flex min-w-48 flex-1 flex-col gap-0.5"
         title={[
-          t(`ai.role.${model.role}`),
+          t("ai.role.embedding"),
           t("ai.detail", { publisher: model.publisher, license: model.license }),
           sizeLabel(model.diskBytes, t),
         ].join(t("list.separator"))}
@@ -76,7 +75,6 @@ export function AiModelSection() {
   const t = useT();
   const status = useModelsStatus();
   if (!status || status.tier === null || status.models.length === 0) return null;
-  const inUse = status.models.filter((model) => model.inUse);
   return (
     <SettingsSection id="settings-ai" title={t("settings.ai")}>
       <AiModelSummary status={status} />
@@ -84,10 +82,9 @@ export function AiModelSection() {
         <details>
           <summary className="text-body font-medium">{t("ai.details")}</summary>
           <ul className="m-0 mt-1 list-none p-0">
-            {inUse.map((model) => (
+            {status.models.map((model) => (
               <ModelRow key={model.id} model={model} status={status} />
             ))}
-            <AdvancedModels models={status.models} />
           </ul>
         </details>
       </li>

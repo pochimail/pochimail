@@ -126,10 +126,8 @@ const run = async (
           : UNAVAILABLE_STATUS,
       };
     case "models-start":
-      engine.models?.start(message.choice);
+      engine.models?.start();
       return { id: message.id, ok: true, result: null };
-    case "models-select":
-      return { id: message.id, ok: true, result: engine.models?.select(message.modelId) ?? false };
     case "models-verify":
       engine.models?.verify();
       return { id: message.id, ok: true, result: null };

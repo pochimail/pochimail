@@ -27,7 +27,7 @@ Pochimail is a free desktop app that tidies email on your computer: it shows who
 - **Types and signals** ([ADR 0016](adr/0016-fixed-types-and-automatic-topics.md)): every email has one of five types (personal, transactional, notification (shown as Alert emails), newsletter, promotion), and per-email signals that drive protection. *Suspicious* is a flag. The sidebar has one Clean up entry.
 - **Cleanup lists** cover alerts, newsletters and promotions. Personal and transactional email are not cleanup lists: people waiting on you appear in Pochi's plan, documents in Documents ([ADR 0021](adr/0021-autonomy-as-accepted-rules.md)).
 - **Signals** (computed): needs a reply, waiting on them, important sender, has a document, time-sensitive (a recent unopened receipt or account notice), old and never opened.
-- Classification is local, cheapest first: rules, then calibrated decision heads, then a small local LLM ([ADR 0006](adr/0006-local-ai-runtimes-and-models.md)). It learns from the user's corrections, on the device.
+- Classification is local, cheapest first: rules, then calibrated decision heads ([ADR 0006](adr/0006-local-ai-runtimes-and-models.md)). It learns from the user's corrections, on the device.
 
 ## Principles
 1. Local first: no server, no cloud AI, no telemetry in v1.

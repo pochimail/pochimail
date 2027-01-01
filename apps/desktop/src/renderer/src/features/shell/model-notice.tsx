@@ -10,7 +10,7 @@ export function ModelNotice() {
   const status = useModelsStatus();
   const actions = useModelActions();
   if (status?.state !== "failed") return null;
-  const failed = status.models.find((model) => model.inUse && model.state === "failed");
+  const failed = status.models.find((model) => model.state === "failed");
   const action = (failed && primaryAction(failed, status, t, actions)) ?? {
     label: t("models.retry"),
     run: actions.retry,

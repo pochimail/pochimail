@@ -27,7 +27,7 @@ export function DeleteModelDialog({
       }}
     >
       <DialogDescription>
-        {t(model.inUse ? "ai.delete.body.inUse" : "ai.delete.body.spare", { size })}
+        {t("ai.delete.body", { size })}
         <span className="block">{t("action.final")}</span>
       </DialogDescription>
     </ConfirmDialog>

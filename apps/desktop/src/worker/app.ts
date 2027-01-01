@@ -139,7 +139,6 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     providerFor: adapters.providerFor,
     clock,
     logger: adapters.logger,
-    settings,
   });
   const listAccounts = new ListAccounts({ uow });
   const base = createHandlers({

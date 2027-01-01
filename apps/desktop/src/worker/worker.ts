@@ -60,7 +60,6 @@ const emptyHandlers: Handlers = {
     "storage.state": undamagedStorage,
     "models.status": () => UNAVAILABLE_STATUS,
     "models.retry": () => undefined,
-    "models.select": () => false,
     "models.verify": () => undefined,
     "models.delete": () => undefined,
     "accounts.list": () => [],
