@@ -14,6 +14,7 @@ import { ClassifyPending } from "@pochimail/workflows/use-cases/classify-pending
 import { FindFlaggedMail } from "@pochimail/workflows/use-cases/find-flagged-mail";
 import { FindPastAccountEvents } from "@pochimail/workflows/use-cases/find-past-account-events";
 import { ReadMailboxState } from "@pochimail/workflows/use-cases/read-mailbox-state";
+import { ResortMisreadMail } from "@pochimail/workflows/use-cases/resort-misread-mail";
 import { RunIncrementalSync } from "@pochimail/workflows/use-cases/run-incremental-sync";
 import type { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
 import { SyncRunner } from "@pochimail/workflows/use-cases/sync-runner";
@@ -22,6 +23,8 @@ import { yieldToEventLoop } from "#worker/common/yield-to-event-loop.ts";
 import { watchConnection } from "./connectivity.ts";
 
 type Bus = Parameters<typeof pollAccounts>[0]["events"];
+
+const RESORT_PAUSE_MS = 2_000;
 
 export const wireSync = (deps: {
   readonly uow: WorkflowUnitOfWork;
@@ -85,6 +88,16 @@ export const wireSync = (deps: {
       }),
     pastFor: (account) =>
       new FindPastAccountEvents({ uow, provider: adapters.providerFor(account) }),
+    resortFor: (account) =>
+      new ResortMisreadMail({
+        uow,
+        provider: adapters.providerFor(account),
+        classifier,
+        clock,
+        workspaceId,
+        accountId: account.id,
+        pause: () => new Promise((resume) => void adapters.timer.set(resume, RESORT_PAUSE_MS)),
+      }),
     onPastError: (code) =>
       adapters.logger.error("old mail not read", { code, operation: "sync.past" }),
     flush,

@@ -12,8 +12,10 @@ type RuleReason =
   | "rules.newsletter-sender"
   | "rules.notification-sender"
   | "rules.automated-sender"
-  | "rules.bulk-headers"
+  | typeof RULES_BULK_REASON
   | "rules.person-sender";
+
+export const RULES_BULK_REASON = "rules.bulk-headers";
 
 export interface RuleDecision {
   readonly category: EmailType;
@@ -41,7 +43,7 @@ export const decide = ({ hasListUnsubscribe, sender }: RuleFacts): RuleDecision 
         : { category: "personal", confidence: 0.7, reason: "rules.person-sender" };
     case "unknown":
       return hasListUnsubscribe
-        ? { category: "newsletter", confidence: 0.6, reason: "rules.bulk-headers" }
+        ? { category: "newsletter", confidence: 0.6, reason: RULES_BULK_REASON }
         : undefined;
   }
 };

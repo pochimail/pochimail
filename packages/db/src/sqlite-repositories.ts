@@ -162,6 +162,7 @@ export function createSqliteRepositories(
       applyMailboxState: lift(core.messages.applyMailboxState),
       setCategory: lift(core.messages.setCategory),
       setTopics: lift(core.messages.setTopics),
+      markUnreadable: lift(core.messages.markUnreadable),
     },
     threads: { ...threads, upsert: lift(core.threads.upsert) },
     derived: { ...derived, save: lift(core.derived.save) },

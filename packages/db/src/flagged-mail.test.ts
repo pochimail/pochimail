@@ -95,6 +95,7 @@ describe("flagged mail", () => {
         }),
       flaggedFor: () => new FindFlaggedMail({ uow, provider, clock, pause: async () => {} }),
       stateFor: () => ({ execute: async () => ok(undefined) }),
+      resortFor: () => ({ execute: async () => ok(undefined) }),
       pastFor: () => ({ execute: async () => ok(undefined) }),
       flush: async () => undefined,
       onPastError: vi.fn(),

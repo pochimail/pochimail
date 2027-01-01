@@ -66,7 +66,7 @@ export const categoryReads = (
     }) as never,
   countByTopic: (ws, accountIds) =>
     guarded(() => ok(countMessages(data(), ws, accountIds, (m) => m.topicIds))) as never,
-  listUnclassified: (ws, accountId, limit) =>
+  listUnclassified: (ws, accountId, limit, retryBefore) =>
     guarded(() =>
       ok(
         [...data().messages.values()]
@@ -74,7 +74,8 @@ export const categoryReads = (
             (m) =>
               m.workspaceId === ws &&
               m.accountId === accountId &&
-              !data().derived.has(key(ws, m.id)),
+              !data().derived.has(key(ws, m.id)) &&
+              (data().unreadable.get(key(ws, m.id)) ?? "") < retryBefore,
           )
           .map((m) => m.id)
           .sort(byText)
