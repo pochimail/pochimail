@@ -55,6 +55,7 @@
     "@pochimail/mailbox": "workspace:*",
     "@pochimail/net": "workspace:*",
     "@pochimail/pipeline": "workspace:*",
+    "@pochimail/providers": "workspace:*",
     "@pochimail/testing": "workspace:*",
     "@pochimail/tsconfig": "workspace:*",
     "@pochimail/ui": "workspace:*",

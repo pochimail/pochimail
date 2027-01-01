@@ -1,5 +1,5 @@
+import { OAUTH_CONFIGS, PROVIDERS, SERVICES } from "@pochimail/providers/registry";
 import { z } from "zod";
-import { OAUTH_CONFIGS, PROVIDERS, SERVICES } from "#providers/registry.ts";
 import type { Transport } from "./transport.ts";
 
 type BrowserTransport = Pick<Transport, "post" | "onMessage">;

@@ -8,8 +8,8 @@ import { AuthExpired, ProviderFailed } from "@pochimail/kernel/errors";
 import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
 import { err, ok, unwrap } from "@pochimail/kernel/result";
 import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
+import { serviceNamed } from "@pochimail/providers/registry";
 import { createPasswordSignIn, type ImapLogin, readSecret } from "#providers/imap/sign-in.ts";
-import { serviceNamed } from "#providers/registry.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import type { ManageSettings } from "#worker/common/manage-settings.ts";
 

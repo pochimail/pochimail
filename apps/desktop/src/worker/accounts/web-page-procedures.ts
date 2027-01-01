@@ -6,7 +6,7 @@ import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { type MessageId, MessageId as messageIdOf, type WorkspaceId } from "@pochimail/kernel/ids";
 import type { Logger } from "@pochimail/logger/logger";
 import type { MessageLink } from "@pochimail/mailbox/ports/mail-reader";
-import { serviceNamed } from "#providers/registry.ts";
+import { serviceNamed } from "@pochimail/providers/registry";
 import type { EmailApps } from "#shared/ipc/open-browser.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import { unwrapOrThrow } from "#worker/common/unwrap-or-throw.ts";

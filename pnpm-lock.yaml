@@ -281,6 +281,9 @@ importers:
       '@pochimail/pipeline':
         specifier: workspace:*
         version: link:../../packages/pipeline
+      '@pochimail/providers':
+        specifier: workspace:*
+        version: link:../../packages/providers
       '@pochimail/testing':
         specifier: workspace:*
         version: link:../../packages/testing
@@ -859,6 +862,25 @@ importers:
       '@pochimail/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
+      vitest:
+        specifier: 5.1.0
+        version: 5.1.0(@types/node@26.6.6)(@vitest/coverage-v8@5.1.0)(jsdom@31.0.1(@noble/hashes@1.8.0))(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+
+  packages/providers:
+    dependencies:
+      '@pochimail/net':
+        specifier: workspace:*
+        version: link:../net
+    devDependencies:
+      '@pochimail/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      '@types/node':
+        specifier: 26.6.6
+        version: 26.6.6
       typescript:
         specifier: 7.0.2
         version: 7.0.2

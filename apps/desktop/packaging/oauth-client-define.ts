@@ -1,4 +1,4 @@
-import { OAUTH_CONFIGS, PROVIDERS } from "#providers/registry.ts";
+import { OAUTH_CONFIGS, PROVIDERS } from "@pochimail/providers/registry";
 import { isReleaseBuild } from "./signing-mode.ts";
 
 const NAMES = OAUTH_CONFIGS.flatMap(({ clientIdEnv, clientSecretEnv }) =>

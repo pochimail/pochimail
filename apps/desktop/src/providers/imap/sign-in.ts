@@ -3,8 +3,8 @@ import { presetFor, resolvePreset } from "@pochimail/imap/presets";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { AuthExpired } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
+import { serviceNamed } from "@pochimail/providers/registry";
 import { z } from "zod";
-import { serviceNamed } from "#providers/registry.ts";
 
 /** What the secret store holds for an IMAP account: nothing else remembers the server. */
 const secretSchema = z.object({

@@ -1,3 +1,4 @@
+import { offered, REGISTRATIONS, registrationOf } from "@pochimail/providers/registry";
 import { Button } from "@pochimail/ui/components/button";
 import {
   DropdownMenu,
@@ -11,7 +12,6 @@ import { cn } from "@pochimail/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useRef } from "react";
 import { brandOf } from "#providers/brands.ts";
-import { offered, REGISTRATIONS, registrationOf } from "#providers/registry.ts";
 import type { PasswordChoice } from "#renderer/lib/password-form.tsx";
 import { providersQuery } from "#renderer/lib/query/account-queries.ts";
 import type { Provider } from "#renderer/lib/use-connect-account.ts";

@@ -1,3 +1,4 @@
+import { ANY_SERVER, serviceNamed } from "@pochimail/providers/registry";
 import { Button } from "@pochimail/ui/components/button";
 import { DialogFooter } from "@pochimail/ui/components/dialog";
 import { TextField } from "@pochimail/ui/components/text-field";
@@ -5,7 +6,6 @@ import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { MessageKey } from "@pochimail/ui/i18n/messages.ts";
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { brandOf } from "#providers/brands.ts";
-import { ANY_SERVER, serviceNamed } from "#providers/registry.ts";
 import {
   type Connected,
   type PasswordInput,

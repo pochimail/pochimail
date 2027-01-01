@@ -131,8 +131,19 @@ module.exports = {
       severity: "error",
       comment:
         "net is the network exit for mail providers; other packages have no reason to call the network. testing is test support (never shipped) and hosts the net contract suites.",
-      from: { path: "^packages/(?!gmail/|graph/|imap/|net/|testing/)[^/]+/src/" },
+      from: { path: "^packages/(?!gmail/|graph/|imap/|net/|providers/|testing/)[^/]+/src/" },
       to: { path: "^packages/net/src/" },
+    },
+    {
+      name: "providers-are-data",
+      severity: "error",
+      comment:
+        "providers is read by every app, clients included: it imports only net's sign-in configuration (ADR 0029).",
+      from: { path: "^packages/providers/src/", pathNot: NOT_SHIPPED },
+      to: {
+        path: "^(packages|apps)/",
+        pathNot: ["^packages/providers/src/", "^packages/net/src/oauth/providers\\.ts$"],
+      },
     },
     {
       name: "mail-adapters-behind-registration",

@@ -1,8 +1,8 @@
+import { REGISTRATIONS, registrationOf } from "@pochimail/providers/registry";
 import { DialogDescription } from "@pochimail/ui/components/dialog";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { REGISTRATIONS, registrationOf } from "#providers/registry.ts";
 import { ConfirmDialog } from "#renderer/lib/confirm-dialog.tsx";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import { accountsQuery } from "#renderer/lib/query/account-queries.ts";

@@ -2,10 +2,10 @@
 // Guards: a Connect screen that keeps Microsoft, traps the person in an error or waiting state, skips Setup on a first
 // account, shows Setup again when adding one, loses the provider list, or assumes a Mac.
 
+import { offered } from "@pochimail/providers/registry";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { offered } from "#providers/registry.ts";
 import { App } from "#renderer/app/app.tsx";
 import type { PasswordInput } from "#renderer/lib/use-connect-account.ts";
 import { createAppRouter } from "#renderer/router.tsx";

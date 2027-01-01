@@ -2,7 +2,7 @@ import type { Account } from "@pochimail/accounts/model/account";
 import type { SqliteUnitOfWork } from "@pochimail/db/sqlite-unit-of-work";
 import { StorageError } from "@pochimail/kernel/errors";
 import { err } from "@pochimail/kernel/result";
-import { isRegistered } from "#providers/registry.ts";
+import { isRegistered } from "@pochimail/providers/registry";
 
 const unregistered = () => err(new StorageError("An account has a provider nobody registered"));
 const known = (account: Account) => isRegistered(account.provider);

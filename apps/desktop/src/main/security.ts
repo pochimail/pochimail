@@ -1,7 +1,7 @@
 import { pathToFileURL } from "node:url";
 import { createHostAllowlist, matchesAllowlistEntry } from "@pochimail/net/egress/allowlist";
+import { MAIL_HOSTS } from "@pochimail/providers/registry";
 import type { Session, WebContents, WebPreferences } from "electron";
-import { MAIL_HOSTS } from "#providers/registry.ts";
 
 export const allowedHosts: readonly string[] = [];
 
