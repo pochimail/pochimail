@@ -126,7 +126,8 @@ export const openCliServer = async (options: {
   await new Promise<void>((resolve, reject) => {
     server.once("error", reject);
     // `listen` creates the socket file at once: the mask leaves no moment when others can open it.
-    const mask = process.umask(0o177);
+    // It is process-wide, so it keeps the owner's bits: a folder made meanwhile must stay usable.
+    const mask = process.umask(0o077);
     try {
       server.listen(path, resolve);
     } finally {

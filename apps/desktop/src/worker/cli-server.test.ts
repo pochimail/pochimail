@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync 
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLI_FILE, CLI_SOCKET_FILE, cliEndpointSchema } from "#shared/cli-socket.ts";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
@@ -210,9 +210,13 @@ describe("command line socket", () => {
   it.skipIf(process.platform === "win32")("keeps the socket and token to their owner", async () => {
     const mask = process.umask(0);
     try {
+      const set = vi.spyOn(process, "umask");
       await open();
       for (const name of [CLI_FILE, CLI_SOCKET_FILE])
-        expect(statSync(join(directory, name)).mode & 0o777).toBe(0o600);
+        expect(statSync(join(directory, name)).mode & 0o077).toBe(0);
+      // The mask reaches every thread: taking an owner bit would break a folder made meanwhile.
+      for (const [value] of set.mock.calls) expect(Number(value) & 0o700).toBe(0);
+      set.mockRestore();
     } finally {
       process.umask(mask);
     }
