@@ -1,0 +1,15 @@
+import { z } from "zod";
+
+/** What a client on this computer needs to reach the running app. The worker writes it (ADR 0028). */
+export const CLI_FILE = "cli.json";
+export const CLI_SOCKET_FILE = "cli.sock";
+
+export const cliEndpointSchema = z.object({
+  path: z.string().min(1),
+  token: z.string().min(1),
+  version: z.string().min(1),
+});
+export type CliEndpoint = z.infer<typeof cliEndpointSchema>;
+
+/** The first line a client sends. Anything else closes the connection unanswered. */
+export const cliHelloSchema = cliEndpointSchema.pick({ token: true, version: true });

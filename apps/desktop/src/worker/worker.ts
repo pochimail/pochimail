@@ -1,3 +1,4 @@
+import { dirname } from "node:path";
 import { e2eNetwork, e2eOpenBrowser } from "#providers/e2e-network.ts";
 import { offered } from "#providers/registry.ts";
 import { causeName } from "#shared/cause-name.ts";
@@ -8,6 +9,7 @@ import { createProcessLogger } from "#shared/process-logger.ts";
 import { processTimer } from "#shared/process-timer.ts";
 import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
 import { DATABASE_CLOSED } from "#shared/worker-shutdown.ts";
+import { type CliServer, openCliServer } from "./cli-server.ts";
 import { createMainPowerMonitor } from "./environment/power-adapter.ts";
 import { createWindowActivity } from "./environment/window-activity-adapter.ts";
 import { createModelHostClient } from "./models/model-host-client.ts";
@@ -20,8 +22,10 @@ const logger = createProcessLogger();
 
 let closeDatabase: (() => Promise<void>) | undefined;
 let shuttingDown = false;
+let cli: CliServer | undefined;
 const requestShutdown = (): void => {
   shuttingDown = true;
+  cli?.close();
   const close = closeDatabase;
   closeDatabase = undefined;
   const closed = close?.() ?? Promise.resolve();
@@ -186,6 +190,21 @@ const handlers: Promise<Handlers> =
         logger.error(`demo data failed to load (${causeName(cause)})`, { operation: "start" });
         return emptyHandlers;
       });
+
+void started
+  .then(async (start) => {
+    const opened = await openCliServer({
+      directory: dirname(start.databasePath),
+      version: start.appVersion,
+      handlers,
+      logger,
+    });
+    if (shuttingDown) opened.close();
+    else cli = opened;
+  })
+  .catch((cause: unknown) => {
+    logger.error(`command line socket did not open (${causeName(cause)})`, { operation: "worker" });
+  });
 
 acceptPorts(process.parentPort, (port) => {
   let dispose: (() => void) | undefined;

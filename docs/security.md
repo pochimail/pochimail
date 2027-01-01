@@ -32,7 +32,7 @@ When unsure: store less, send nothing, ask, keep it undoable.
 | Models | SHA-256 pinned in the manifest bundled with the app |
 | App and updates | Checksums and provenance on GitHub Releases; the notice only opens the download page |
 
-Boundaries: main holds no mail and hands a `MessagePort` to renderer and worker, which talk directly. The renderer is treated as compromisable by email content, so the worker validates every message with zod. The model host has no database; it downloads models, nothing else. Secrets cross only the `SecretStore` port. OAuth runs in the system browser with PKCE, a `state` check and a loopback listener that closes after the first valid callback.
+Boundaries: main holds no mail and hands a `MessagePort` to renderer and worker, which talk directly. The renderer is treated as compromisable by email content, so the worker validates every message with zod. The model host has no database; it downloads models, nothing else. Secrets cross only the `SecretStore` port.
 
 ## Threats and mitigations
 | Threat | Mitigation |
@@ -45,8 +45,9 @@ Boundaries: main holds no mail and hands a `MessagePort` to renderer and worker,
 | Wrong batch deletes or archives mail | Preview, user approval, Trash only, undo across restarts, protection signals ([ADR 0012](adr/0012-delete-moves-to-trash-with-approval.md)) |
 | Database copied from disk | Encryption, key in the keychain (not on Linux `basic_text`) |
 | Token or content in logs | Redaction, tokens only in the keychain or memory |
+| Another program uses the app's local socket | Token in a private file; no confirmation ([ADR 0028](adr/0028-terminal-client-of-the-app.md)) |
 | Unlisted host contacted | Allow-list in the session filter and the worker clients, exact hosts, no wildcard |
-| Token theft on the loopback port | PKCE, `state`, random port on `127.0.0.1`, first valid callback only |
+| Token theft on the loopback port | System browser, PKCE, `state`, random port on `127.0.0.1`, first valid callback only |
 | Phishing app or fork using our client id | Ids from config, never in the repository; neither Google nor Microsoft has verified the app |
 | Compromised dependency, release or model | Pinned versions, release-age gate, release checksums (signing once enabled), model hashes |
 

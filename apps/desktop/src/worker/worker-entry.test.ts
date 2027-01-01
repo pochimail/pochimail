@@ -64,6 +64,7 @@ const boot = async (databasePath: string, key: Buffer | undefined) => {
     data: {
       type: "start",
       databasePath,
+      appVersion: "1.2.0",
       ...(key === undefined ? {} : { databaseKey: new Uint8Array(key) }),
     },
     ports: [asWorkerPort(secrets.port1)],

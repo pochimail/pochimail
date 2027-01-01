@@ -14,6 +14,7 @@ const setup = () => {
     killed: () => killed,
     options: {
       databasePath: "/dev-data/pochimail.db",
+      appVersion: "1.2.0",
       worker: {
         postMessage: (m: unknown) => void posted.push(structuredClone(m)),
         kill: () => {
@@ -71,6 +72,7 @@ describe("worker boot", () => {
       {
         type: "start",
         databasePath: "/dev-data/pochimail.db",
+        appVersion: "1.2.0",
         databaseKey: new Uint8Array(32).fill(1),
       },
     ]);

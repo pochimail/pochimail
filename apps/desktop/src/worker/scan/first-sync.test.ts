@@ -52,6 +52,7 @@ it("connecting starts the first scan on the real database, tells the renderer an
   const runtime = createAccountsRuntime(
     {
       databasePath,
+      appVersion: "1.2.0",
       databaseKey: handedKey,
       secrets: Object.assign(secrets, {
         protection: async () => ({ level: "os-keychain" as const, backend: "test" }),

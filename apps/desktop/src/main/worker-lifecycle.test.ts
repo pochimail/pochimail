@@ -66,6 +66,7 @@ const setup = () => {
       },
       secrets: {} as never,
       databasePath: join(directory, "pochimail.db"),
+      appVersion: "1.2.0",
       loadKey: async () => {
         const loaded = await loadKey();
         if (loaded.ok && loaded.value !== undefined) handedKeys.push(loaded.value);

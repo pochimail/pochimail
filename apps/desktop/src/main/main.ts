@@ -135,6 +135,7 @@ const processWorkerLifecycle = (): WorkerLifecycle<BrowserWindow> => {
     timer: processTimer,
     secrets: processSecretVault(),
     databasePath: databasePathFor(app.getPath("userData")),
+    appVersion: app.getVersion(),
     loadKey: () => processStorageGate().key(),
     openExternal: (url) => shell.openExternal(url),
     emailApps: createEmailApps(installedMailApps(app, (url) => shell.openExternal(url))),

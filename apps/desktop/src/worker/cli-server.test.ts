@@ -1,0 +1,110 @@
+// Guards: another program on this computer reaching the app without the token, or a crashed or
+// stopped app leaving the command line unable to connect.
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { connect } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { CLI_FILE, CLI_SOCKET_FILE, cliEndpointSchema } from "#shared/cli-socket.ts";
+import { createRpcClient } from "#shared/ipc/client.ts";
+import type { Handlers } from "#shared/ipc/server.ts";
+import { fromSocket } from "#shared/ipc/socket-transport.ts";
+import { silentLogger } from "#test-support/silent-logger.ts";
+import { type CliServer, openCliServer } from "./cli-server.ts";
+
+const handlers: Handlers = {
+  procedures: { "mailbox.unclassified": () => 7, "models.retry": () => undefined },
+  subscriptions: {
+    "app.events": (_input, emit) => {
+      emit({ type: "ActionApplied", actionId: "a" });
+      return undefined;
+    },
+  },
+};
+
+let directory: string;
+let server: CliServer | undefined;
+
+const open = async (): Promise<void> => {
+  server = await openCliServer({
+    directory,
+    version: "1.2.0",
+    handlers: Promise.resolve(handlers),
+    logger: silentLogger,
+  });
+};
+const endpoint = () =>
+  cliEndpointSchema.parse(JSON.parse(readFileSync(join(directory, CLI_FILE), "utf8")));
+const dial = (hello: unknown) => {
+  const socket = connect(endpoint().path);
+  const closed = new Promise<void>((resolve) => socket.once("close", () => resolve()));
+  const transport = fromSocket(socket, () => 1_000_000);
+  if (hello !== undefined) transport.post(hello);
+  return { socket, closed, client: createRpcClient(transport) };
+};
+
+beforeEach(() => {
+  directory = mkdtempSync(join(tmpdir(), "pm-"));
+});
+afterEach(() => {
+  server?.close();
+  server = undefined;
+  rmSync(directory, { recursive: true, force: true });
+});
+
+describe("command line socket", () => {
+  it("answers calls and events to a client holding the token", async () => {
+    await open();
+    const { token, version } = endpoint();
+    const { client, socket } = dial({ token, version });
+    await expect(client.call("mailbox.unclassified", { accountIds: [] })).resolves.toBe(7);
+    await expect(client.call("models.retry")).resolves.toBeUndefined();
+    const event = await new Promise((resolve) =>
+      client.subscribe("app.events", undefined, resolve),
+    );
+    expect(event).toEqual({ type: "ActionApplied", actionId: "a" });
+    socket.destroy();
+  });
+
+  it.each([
+    ["a wrong token", () => ({ token: "x".repeat(43), version: "1.2.0" })],
+    ["no token", () => ({ version: "1.2.0" })],
+    ["another version", () => ({ token: endpoint().token, version: "1.1.0" })],
+    [
+      "a request first",
+      () => ({ kind: "call", id: 0, procedure: "mailbox.unclassified", input: { accountIds: [] } }),
+    ],
+    ["an oversized hello", () => ({ ...endpoint(), padding: "x".repeat(600) })],
+  ])("closes a connection that sends %s, without answering", async (_label, hello) => {
+    await open();
+    const { client, closed } = dial(hello());
+    const answer = client.call("mailbox.unclassified", { accountIds: [] });
+    await expect(answer).rejects.toMatchObject({ code: "CLOSED" });
+    await closed;
+  });
+
+  it("gives a new token at every start and replaces what a crash left", async () => {
+    writeFileSync(join(directory, CLI_FILE), "left over");
+    if (process.platform !== "win32") writeFileSync(join(directory, CLI_SOCKET_FILE), "");
+    await open();
+    const first = endpoint().token;
+    server?.close();
+    expect(existsSync(join(directory, CLI_FILE))).toBe(false);
+    await open();
+    expect(endpoint().token).not.toBe(first);
+  });
+
+  it.skipIf(process.platform === "win32")("keeps the socket and token to their owner", async () => {
+    await open();
+    for (const name of [CLI_FILE, CLI_SOCKET_FILE])
+      expect(statSync(join(directory, name)).mode & 0o777).toBe(0o600);
+  });
+
+  it.runIf(process.platform === "win32")("names the Windows pipe at random", async () => {
+    await open();
+    const first = endpoint().path;
+    server?.close();
+    await open();
+    expect(endpoint().path).not.toBe(first);
+  });
+});

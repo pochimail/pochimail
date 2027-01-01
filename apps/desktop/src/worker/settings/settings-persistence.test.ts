@@ -25,6 +25,7 @@ it("a worker reopened on the same database finds theme and language unchanged", 
     const runtime = createAccountsRuntime(
       {
         databasePath,
+        appVersion: "1.2.0",
         databaseKey: Buffer.from(key),
         secrets: Object.assign(createInMemorySecretStore(), {
           protection: async () => ({ level: "os-keychain" as const, backend: "test" }),

@@ -81,7 +81,7 @@ describe("renderer isolation", () => {
       worker,
       vault,
       undefined,
-      join(path, "pochimail.db"),
+      { databasePath: join(path, "pochimail.db"), appVersion: "1.2.0" },
       () => new MessageChannel() as never,
     );
     loads.emit("did-finish-load");

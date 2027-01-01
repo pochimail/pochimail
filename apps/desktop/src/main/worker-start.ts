@@ -12,7 +12,7 @@ export const startWorker = (
   worker: { postMessage: (message: unknown, transfer: MessagePortMain[]) => void },
   secrets: SecretVault,
   databaseKey: Buffer | undefined,
-  databasePath: string,
+  profile: { databasePath: string; appVersion: string },
   createChannel: () => Pick<MessageChannelMain, "port1" | "port2">,
   openExternal: (url: string) => Promise<void> = async () => {
     throw new Error("no system browser");
@@ -34,7 +34,7 @@ export const startWorker = (
   worker.postMessage(
     {
       type: "start",
-      databasePath,
+      ...profile,
       ...(databaseKey === undefined ? {} : { databaseKey }),
     },
     [port2],
@@ -48,6 +48,7 @@ export const bootWorker = async (options: {
   };
   secrets: SecretVault;
   databasePath: string;
+  appVersion: string;
   loadKey: () => Promise<Result<Buffer | undefined, DatabaseKeyError>>;
   createChannel: () => Pick<MessageChannelMain, "port1" | "port2">;
   openExternal?: (url: string) => Promise<void>;
@@ -75,7 +76,7 @@ export const bootWorker = async (options: {
       worker,
       secrets,
       key.value,
-      options.databasePath,
+      { databasePath: options.databasePath, appVersion: options.appVersion },
       createChannel,
       options.openExternal,
       options.chooseFolder,

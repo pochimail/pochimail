@@ -181,6 +181,7 @@ export const startRuntimeHarness = async (
   const runtime = createAccountsRuntime(
     {
       databasePath,
+      appVersion: "1.2.0",
       databaseKey: Buffer.from(key),
       secrets: Object.assign(secrets, {
         protection: async () => ({ level: "os-keychain" as const, backend: "test" }),
