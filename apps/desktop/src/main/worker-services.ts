@@ -1,6 +1,7 @@
 import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
 import type { NotificationScreen } from "#shared/notifications.ts";
 import { bridgePowerToWorker, type PowerSource } from "./power-bridge.ts";
+import type { SecretVault } from "./secret-vault.ts";
 import { type ShownNotification, showWorkerNotifications } from "./worker-notifications.ts";
 
 type WorkerPort = Parameters<typeof showWorkerNotifications>[0]["worker"] &
@@ -31,4 +32,14 @@ export const attachWorkerServices = (
   worker.on("message", deps.receiveOsScope);
   const stopPower = bridgePowerToWorker(deps.power, worker);
   return stopPower;
+};
+
+/** Without a password manager, quitting would forget the sign-ins: the app stays. */
+export const quitIfUnused = async (
+  lifecycle: { rest(): boolean },
+  vault: Pick<SecretVault, "protection">,
+  app: { quit(): void },
+): Promise<void> => {
+  if (!lifecycle.rest()) return;
+  if ((await vault.protection()).level !== "basic-text") app.quit();
 };

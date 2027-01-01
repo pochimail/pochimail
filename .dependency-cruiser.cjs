@@ -298,11 +298,18 @@ module.exports = {
       to: { path: "^apps/desktop/src/(?!shared/|preload/)" },
     },
     {
+      name: "cli-is-a-client",
+      severity: "error",
+      comment: "The command line reaches the app only through its socket and shared/ (ADR 0028).",
+      from: { path: "^apps/desktop/src/cli/", pathNot: NOT_SHIPPED },
+      to: { path: "^apps/desktop/src/(main|renderer|worker|model-host|preload)/" },
+    },
+    {
       name: "shared-is-leaf",
       severity: "error",
       comment: "shared/ holds contracts used by every process; it imports none of them.",
       from: { path: "^apps/desktop/src/shared/" },
-      to: { path: "^apps/desktop/src/(main|renderer|worker|model-host|preload)/" },
+      to: { path: "^apps/desktop/src/(cli|main|renderer|worker|model-host|preload)/" },
     },
     {
       name: "worker-features-are-independent",

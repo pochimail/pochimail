@@ -272,6 +272,22 @@ describe("a worker without a window", () => {
     expect(workers).toHaveLength(1);
   });
 
+  // Guards: an idle hidden app staying for ever, or quitting under someone who has a window.
+  it("lets an app that never had a window quit, and only stops the worker of one that did", async () => {
+    const { workers, build } = setup();
+    const lifecycle = build();
+    await lifecycle.start();
+    expect(lifecycle.rest()).toBe(true);
+
+    const window = fakeWindow();
+    lifecycle.connect(window as never);
+    expect(lifecycle.rest()).toBe(false);
+    window.emit("closed");
+    await lifecycle.start();
+    expect(lifecycle.rest()).toBe(false);
+    expect(workerAt(workers, 1).posted.at(-1)).toEqual({ type: "shutdown" });
+  });
+
   // Guards: a crashed hidden worker leaving clients with nothing to reach.
   it("restarts after a crash", async () => {
     const { workers, build } = setup();

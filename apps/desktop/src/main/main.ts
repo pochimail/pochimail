@@ -58,7 +58,7 @@ import { startUpdates } from "./updater/start-updates.ts";
 import { bridgeWindowActivityToWorker } from "./window-activity-bridge.ts";
 import { registerWindowChrome, windowChromeOptions } from "./window-chrome.ts";
 import { createWorkerLifecycle, type WorkerLifecycle } from "./worker-lifecycle.ts";
-import { attachWorkerServices } from "./worker-services.ts";
+import { attachWorkerServices, quitIfUnused } from "./worker-services.ts";
 
 const demo = app.isPackaged ? undefined : demoScale(process.env.POCHIMAIL_DEMO);
 separateFromRelease(app, isReleaseBuild(), demo);
@@ -138,6 +138,7 @@ const processWorkerLifecycle = (): WorkerLifecycle<BrowserWindow> => {
         worker,
       ),
     timer: processTimer,
+    onIdle: () => void quitIfUnused(processWorkerLifecycle(), processSecretVault(), app),
     secrets: processSecretVault(),
     databasePath: databasePathFor(app.getPath("userData")),
     appVersion: app.getVersion(),

@@ -2,7 +2,7 @@ import { dirname } from "node:path";
 import { e2eNetwork, e2eOpenBrowser } from "#providers/e2e-network.ts";
 import { offered } from "#providers/registry.ts";
 import { causeName } from "#shared/cause-name.ts";
-import { CLI_SOCKET_ENABLED } from "#shared/cli-socket.ts";
+import { CLI_IDLE, CLI_SOCKET_ENABLED } from "#shared/cli-socket.ts";
 import { type DemoScale, demoScale } from "#shared/demo.ts";
 import { type Handlers, serveRpc } from "#shared/ipc/server.ts";
 import { UNAVAILABLE_STATUS } from "#shared/models-status.ts";
@@ -200,6 +200,8 @@ if (CLI_SOCKET_ENABLED)
         version: start.appVersion,
         handlers,
         logger,
+        timer: processTimer,
+        onIdle: () => process.parentPort.postMessage(CLI_IDLE),
       });
       if (shuttingDown) opened.close();
       else cli = opened;

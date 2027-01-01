@@ -10,7 +10,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { finishPendingErase, restartToErase } from "./erase-local-data.ts";
+import { finishPendingErase, restartApp, restartToErase } from "./erase-local-data.ts";
 
 const made: string[] = [];
 afterEach(() => {
@@ -96,6 +96,40 @@ describe("erasing what is kept on this computer", () => {
     expect(existsSync(join(outside, "invoice.pdf"))).toBe(true);
     expect(deps.browser.clearStorageData).toHaveBeenCalled();
     expect(deps.browser.clearCache).toHaveBeenCalled();
+  });
+
+  // Guards: a restart from a hidden launch's window coming back with no window.
+  it.each([undefined, "/apps/Pochimail.AppImage"])("restarts with a window (%s)", (appImage) => {
+    const argv = process.argv;
+    process.argv = ["pochimail", "--lang=fr", "--background"];
+    const relaunch = vi.fn();
+    try {
+      restartApp({ relaunch, quit: vi.fn() }, appImage);
+    } finally {
+      process.argv = argv;
+    }
+    expect(relaunch.mock.calls[0]?.[0].args).toEqual(["--lang=fr"]);
+  });
+
+  // Guards: the erase failure being reported by a dialog nobody can find on a Mac.
+  it("shows the Dock icon before saying the erase failed", async () => {
+    const { userData } = profile();
+    confirm(userData);
+    const order: string[] = [];
+    const deps = {
+      app: {
+        getPath: () => userData,
+        quit: vi.fn(),
+        getPreferredSystemLanguages: () => ["en-US"],
+        dock: { show: async () => void order.push("dock") },
+      },
+      dialog: { showErrorBox: () => void order.push("dialog") },
+      browser: { clearStorageData: vi.fn(async () => {}), clearCache: vi.fn(async () => {}) },
+      vault: { eraseKey: vi.fn(async () => Promise.reject(new Error("locked"))) },
+      logger: { error: vi.fn() },
+    };
+    expect(await finishPendingErase(deps)).toBe(false);
+    expect(order).toEqual(["dock", "dialog"]);
   });
 
   // Guards: the app running half erased, or never finishing, after a file could not be deleted.
