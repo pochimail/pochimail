@@ -44,13 +44,18 @@ import { isReleaseBuild } from "./release-build.ts";
 import { createSecretVault, SECRETS_FILE, type SecretVault } from "./secret-vault.ts";
 import { hardenWebContents, isAppUrl, lockDownSession, webPreferences } from "./security.ts";
 import { setAsidePassphraseData, setAsideUnsavedKeyData } from "./set-aside.ts";
-import { focusOrCreateWindow, holdSingleInstanceLock, onSecondLaunch } from "./single-instance.ts";
-import { smokeRuntimes } from "./smoke-runtimes.ts";
-import { smokeStorage } from "./smoke-storage.ts";
+import {
+  focusOrCreateWindow,
+  holdSingleInstanceLock,
+  isHiddenLaunch,
+  onSecondLaunch,
+} from "./single-instance.ts";
+import { smokeOnLoad } from "./smoke-run.ts";
 import { registerStorageCalls } from "./storage-calls.ts";
 import { createStorageGate, type StorageGate } from "./storage-gate.ts";
 import { createAppTray } from "./tray.ts";
 import { startUpdates } from "./updater/start-updates.ts";
+import { bridgeWindowActivityToWorker } from "./window-activity-bridge.ts";
 import { registerWindowChrome, windowChromeOptions } from "./window-chrome.ts";
 import { createWorkerLifecycle, type WorkerLifecycle } from "./worker-lifecycle.ts";
 import { attachWorkerServices } from "./worker-services.ts";
@@ -119,7 +124,8 @@ const processWorkerLifecycle = (): WorkerLifecycle<BrowserWindow> => {
         env: demoEnv,
       }),
     createChannel: () => new MessageChannelMain(),
-    attachToWorker: (worker, window) =>
+    attachWindow: (worker, window) => bridgeWindowActivityToWorker(window, worker),
+    attachToWorker: (worker) =>
       attachWorkerServices(
         {
           power: powerMonitor,
@@ -130,7 +136,6 @@ const processWorkerLifecycle = (): WorkerLifecycle<BrowserWindow> => {
           receiveOsScope: osScope.receive,
         },
         worker,
-        window,
       ),
     timer: processTimer,
     secrets: processSecretVault(),
@@ -146,6 +151,8 @@ const processWorkerLifecycle = (): WorkerLifecycle<BrowserWindow> => {
 };
 
 const createWindow = (): BrowserWindow => {
+  // The Mac bundle declares no Dock icon, so that a hidden launch never shows one.
+  if (!background) void app.dock?.show();
   const window = new BrowserWindow({
     width: 1100,
     height: 760,
@@ -169,26 +176,7 @@ const createWindow = (): BrowserWindow => {
       process.stderr.write(`${details.message}\n`);
   });
   processWorkerLifecycle().connect(window);
-  if (process.env.POCHIMAIL_SMOKE === "1")
-    window.webContents.once("did-finish-load", () => {
-      process.stdout.write(`smoke:window-loaded version=${app.getVersion()}\n`);
-      void smokeStorage({
-        vault: keyVault,
-        keyFile: process.env.POCHIMAIL_SMOKE_KEY_FILE,
-        fork: () =>
-          utilityProcess.fork(join(import.meta.dirname, "storage-smoke.js"), [], {
-            serviceName: "pochimail-storage-smoke",
-          }),
-      })
-        .then(() =>
-          smokeRuntimes(() =>
-            utilityProcess.fork(join(import.meta.dirname, "runtime-smoke.js"), [], {
-              serviceName: "pochimail-runtime-smoke",
-            }),
-          ),
-        )
-        .finally(() => app.quit());
-    });
+  if (process.env.POCHIMAIL_SMOKE === "1") smokeOnLoad(app, window, keyVault);
   if (devServerUrl === undefined) void window.loadFile(rendererFile);
   else void window.loadURL(devServerUrl);
   return window;
@@ -212,6 +200,14 @@ const openScreen = (screen: NotificationScreen): void => {
   if (contents?.isLoading()) contents.once("did-finish-load", send);
   else send();
 };
+const launch = (argv: readonly string[]): void => {
+  if (isHiddenLaunch(argv)) void processWorkerLifecycle().start();
+  else openOrFocus();
+};
+/** A hidden app with no worker would only linger: it quits. */
+const startHidden = async (): Promise<void> => {
+  if (!(await processWorkerLifecycle().start()) && windows().length === 0) app.quit();
+};
 const holdsLock = holdSingleInstanceLock(app);
 
 if (holdsLock)
@@ -223,7 +219,7 @@ if (holdsLock)
       vault: keyVault,
       logger,
     });
-    if (!(await onSecondLaunch(app, erased, openOrFocus))) return;
+    if (!(await onSecondLaunch(app, erased, launch))) return;
     keyVault.setAsideOldData?.(logger);
     await setAsideUnsavedKeyData(app.getPath("userData"), keyVault, process.platform, logger);
     setAsidePassphraseData(app.getPath("userData"), logger);
@@ -243,7 +239,8 @@ if (holdsLock)
     registerStorageCalls({ ipc: ipcMain, gate: processStorageGate(), app, isAppUrl: appUrl });
     registerWindowChrome({ ipc: ipcMain, isAppUrl: appUrl, platform: process.platform, windows });
     startUpdates({ app, ipc: ipcMain, openExternal, isAppUrl: appUrl, windows, logger });
-    createWindow();
+    const hidden = isHiddenLaunch(process.argv);
+    if (!hidden) createWindow();
     const locale = localeFromLanguages(app.getPreferredSystemLanguages());
     const { platform } = process;
     const openSettings = (): void => openScreen("settings");
@@ -292,6 +289,7 @@ if (holdsLock)
     app.on("activate", () => {
       if (windows().length === 0) createWindow();
     });
+    if (hidden) void startHidden();
   });
 
 app.on("window-all-closed", () => {

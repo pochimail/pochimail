@@ -78,6 +78,8 @@ export const buildConfig = (env: NodeJS.ProcessEnv): Configuration => {
       icon: "build/icon.icns",
       // No arch: each Mac builds for its own processor, so the installed native packages match.
       target: [{ target: "dmg" }],
+      // No Dock icon until the app asks for one, so a hidden launch never shows it (ADR 0028).
+      extendInfo: { LSUIElement: true },
       ...(mac.mode === "signed"
         ? {
             hardenedRuntime: true,

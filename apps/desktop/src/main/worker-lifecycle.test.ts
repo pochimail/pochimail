@@ -242,6 +242,54 @@ describe("worker lifecycle", () => {
   });
 });
 
+describe("a worker without a window", () => {
+  // Guards: a second worker on the same database when a window opens, or a window with no link to it.
+  it("is the one the next window joins, and stops with that window", async () => {
+    const { workers, build } = setup();
+    const lifecycle = build();
+    const started = lifecycle.start();
+    await expect(started).resolves.toBe(true);
+    const worker = workerAt(workers, 0);
+    expect(worker.posted).toContainEqual({ type: "window-activity", state: "hidden" });
+
+    const window = fakeWindow();
+    lifecycle.connect(window as never);
+    window.webContents.emit("did-finish-load");
+    expect(workers).toHaveLength(1);
+    expect(worker.posted.at(-1)).toEqual({ type: "port" });
+    expect(window.webContents.postMessage).toHaveBeenCalledOnce();
+
+    window.emit("closed");
+    expect(worker.posted.at(-1)).toEqual({ type: "shutdown" });
+  });
+
+  // Guards: a hidden launch forking a second worker beside the window's.
+  it("is not forked while a window's worker runs", async () => {
+    const { workers, build } = setup();
+    const lifecycle = build();
+    lifecycle.connect(fakeWindow() as never);
+    await expect(lifecycle.start()).resolves.toBe(true);
+    expect(workers).toHaveLength(1);
+  });
+
+  // Guards: a crashed hidden worker leaving clients with nothing to reach.
+  it("restarts after a crash", async () => {
+    const { workers, build } = setup();
+    await build().start();
+    workerAt(workers, 0).emit("exit", 139);
+    await vi.waitFor(() => expect(workerAt(workers, 1).starts()).toHaveLength(1));
+  });
+
+  // Guards: a hidden app lingering with no worker, or a later window handed the dead one.
+  it("says when it could not start, and leaves the next window a fresh one", async () => {
+    const { workers, build } = setup();
+    const lifecycle = build(async () => err(new DatabaseKeyError("key-file-invalid")));
+    await expect(lifecycle.start()).resolves.toBe(false);
+    lifecycle.connect(fakeWindow() as never);
+    expect(workers).toHaveLength(2);
+  });
+});
+
 // Guards: a worker that fails to start with no cause in the log, or with a path there.
 it("names why the worker could not start", async () => {
   const { records, build } = setup();

@@ -1,12 +1,10 @@
 import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
 import type { NotificationScreen } from "#shared/notifications.ts";
 import { bridgePowerToWorker, type PowerSource } from "./power-bridge.ts";
-import { bridgeWindowActivityToWorker } from "./window-activity-bridge.ts";
 import { type ShownNotification, showWorkerNotifications } from "./worker-notifications.ts";
 
 type WorkerPort = Parameters<typeof showWorkerNotifications>[0]["worker"] &
-  Parameters<typeof bridgePowerToWorker>[1] &
-  Parameters<typeof bridgeWindowActivityToWorker>[1];
+  Parameters<typeof bridgePowerToWorker>[1];
 
 interface WorkerServicesDeps {
   readonly power: PowerSource;
@@ -22,7 +20,6 @@ interface WorkerServicesDeps {
 export const attachWorkerServices = (
   deps: WorkerServicesDeps,
   worker: WorkerPort,
-  window: Parameters<typeof bridgeWindowActivityToWorker>[0],
 ): (() => void) => {
   showWorkerNotifications({
     worker,
@@ -33,9 +30,5 @@ export const attachWorkerServices = (
   });
   worker.on("message", deps.receiveOsScope);
   const stopPower = bridgePowerToWorker(deps.power, worker);
-  const stopActivity = bridgeWindowActivityToWorker(window, worker);
-  return () => {
-    stopPower();
-    stopActivity();
-  };
+  return stopPower;
 };

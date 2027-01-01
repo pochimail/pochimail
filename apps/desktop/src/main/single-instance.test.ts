@@ -3,17 +3,19 @@ import {
   type FocusableWindow,
   focusOrCreateWindow,
   holdSingleInstanceLock,
+  isHiddenLaunch,
   onSecondLaunch,
 } from "./single-instance.ts";
 
 const appWith = (lock: boolean) => {
-  const listeners: Array<() => void> = [];
+  const listeners: Array<(event: unknown, argv: string[]) => void> = [];
   return {
     listeners,
     app: {
       requestSingleInstanceLock: () => lock,
       quit: vi.fn(),
-      on: (_event: "second-instance", listener: () => void) => listeners.push(listener),
+      on: (_event: "second-instance", listener: (event: unknown, argv: string[]) => void) =>
+        listeners.push(listener),
     },
   };
 };
@@ -58,13 +60,13 @@ describe("onSecondLaunch", () => {
       openOrFocus,
     );
 
-    for (const listener of listeners) listener();
+    for (const listener of listeners) listener({}, []);
     expect(openOrFocus).not.toHaveBeenCalled();
 
     finishErase(true);
     expect(await listening).toBe(true);
-    listeners[0]?.();
-    expect(openOrFocus).toHaveBeenCalledOnce();
+    listeners[0]?.({}, ["pochimail", "--background"]);
+    expect(openOrFocus).toHaveBeenCalledExactlyOnceWith(["pochimail", "--background"]);
   });
 
   // Guards: a second launch opening the app half erased after the erase failed.
@@ -73,6 +75,12 @@ describe("onSecondLaunch", () => {
     expect(await onSecondLaunch(app, Promise.resolve(false), vi.fn())).toBe(false);
     expect(listeners).toHaveLength(0);
   });
+});
+
+// Guards: a client's launch opening a window, or a normal launch opening none.
+it("reads a hidden launch from its switch only", () => {
+  expect(isHiddenLaunch(["pochimail", "--background"])).toBe(true);
+  expect(isHiddenLaunch(["pochimail", "--background-color=red"])).toBe(false);
 });
 
 describe("focusOrCreateWindow", () => {
