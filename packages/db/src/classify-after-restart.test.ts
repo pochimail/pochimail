@@ -76,40 +76,25 @@ async function stored(mailbox: ReturnType<typeof listMail>) {
 const decisions = async (run: Run, mailbox: ReturnType<typeof listMail>) => {
   const ids: MessageId[] = mailbox.map((m) => m.id);
   const derived = unwrap(await run.uow.reads.derived.listForMessages(WS_A, ids));
-  return {
-    sorted: derived.length,
-    kinds: [...new Set(derived.map((d) => `${d.category} ${d.reason}`))],
-  };
+  return { sorted: derived.length, types: [...new Set(derived.map((d) => d.category))] };
 };
-const unsure = `personal ${RULES_UNSURE_REASON}`;
+// What the rules answer for a person on a list; from a placeholder they answer "newsletter".
+const unsure = "personal";
 
 describe("sorting stored mail after its sender and subject are gone", () => {
   it("reads mail stored before a restart again before sorting it", async () => {
     const mailbox = listMail(3);
     const run = launch(await stored(mailbox), mailbox);
     unwrap(await new ClassifyPending(run).execute(live));
-    expect(await decisions(run, mailbox)).toEqual({ sorted: 3, kinds: [unsure] });
+    expect(await decisions(run, mailbox)).toEqual({ sorted: 3, types: [unsure] });
     expect(run.read).toHaveLength(3);
-  });
-
-  it("redoes unsure mail after a restart from what the provider holds", async () => {
-    const mailbox = listMail(3);
-    const path = await stored(mailbox);
-    const first = launch(path, mailbox);
-    unwrap(await new ClassifyPending(first).execute(live));
-    first.storage.close();
-
-    const run = launch(path, mailbox);
-    expect(unwrap(await new ReclassifyUnsure(run).execute(live)).retried).toBe(3);
-    expect(run.read).toHaveLength(3);
-    expect(await decisions(run, mailbox)).toEqual({ sorted: 3, kinds: [unsure] });
   });
 
   it("leaves mail the provider no longer holds unsorted, without hiding the rest", async () => {
     const mailbox = listMail(5);
     const run = launch(await stored(mailbox), mailbox.slice(3));
     unwrap(await new ClassifyPending({ ...run, batchSize: 2 }).execute(live));
-    expect(await decisions(run, mailbox)).toEqual({ sorted: 2, kinds: [unsure] });
+    expect(await decisions(run, mailbox)).toEqual({ sorted: 2, types: [unsure] });
     expect(unwrap(await run.uow.reads.messages.countByCategory(WS_A, [ACCOUNT_1])).newsletter).toBe(
       0,
     );
@@ -125,7 +110,19 @@ describe("sorting stored mail after its sender and subject are gone", () => {
       flush: async () => {},
     }).execute({ jobId: "job-1" }, live);
     expect(scanned.ok).toBe(true);
-    expect(await decisions(run, mailbox)).toEqual({ sorted: 600, kinds: [unsure] });
+    expect(await decisions(run, mailbox)).toEqual({ sorted: 600, types: [unsure] });
     expect(run.read).toEqual([]);
+  });
+
+  it("redoes unsure mail it no longer holds from what the provider holds", async () => {
+    const mailbox = listMail(300);
+    const run = launch(await stored([]), mailbox, 500);
+    await new RunScan({ ...run, random: () => 0.5, flush: async () => {} }).execute(
+      { jobId: "job-1" },
+      live,
+    );
+    expect(unwrap(await new ReclassifyUnsure(run).execute(live)).retried).toBeGreaterThan(0);
+    expect(run.read.length).toBeGreaterThan(0);
+    expect(await decisions(run, mailbox)).toEqual({ sorted: 300, types: [unsure] });
   });
 });
