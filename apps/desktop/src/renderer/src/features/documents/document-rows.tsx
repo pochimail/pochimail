@@ -42,7 +42,7 @@ function Row({
   onSave,
 }: {
   readonly file: DocumentRow;
-  readonly sender: string;
+  readonly sender: string | undefined;
   readonly onOpen: () => void;
   readonly saving: boolean;
   readonly blocked: boolean;
@@ -52,17 +52,19 @@ function Row({
   const locale = useLocale();
   const dateId = useId();
   const statusId = useId();
+  const named = sender ?? t("review.row.unknownSender");
+  const shown = sender ?? "\u00a0";
   return (
     <li className={cn(COLUMNS, "relative hover:bg-accent")}>
       <button
         type="button"
-        aria-label={t("documents.row.open", { sender })}
+        aria-label={t("documents.row.open", { sender: named })}
         aria-describedby={`${dateId} ${statusId}`}
         onClick={onOpen}
         className={cn("min-w-0 text-left", ROW_ACTION)}
       >
         <span className="block truncate text-body font-medium" title={sender}>
-          {sender}
+          {shown}
         </span>
       </button>
       <time id={dateId} dateTime={file.receivedAt} className="text-ui text-muted-foreground">
@@ -78,7 +80,7 @@ function Row({
             size="sm"
             className="relative"
             disabled={blocked}
-            aria-label={saving ? undefined : t("documents.row.save.for", { sender })}
+            aria-label={saving ? undefined : t("documents.row.save.for", { sender: named })}
             onClick={onSave}
           >
             {saving ? t("documents.confirm.saving") : t("documents.row.save")}
@@ -115,7 +117,7 @@ export function DocumentRows({
       return messageId === undefined ? [] : [{ accountId: file.accountId, messageId }];
     }),
   );
-  const unknown = names.settled ? t("review.row.unknownSender") : "\u00a0";
+  const unknown = names.settled ? t("review.row.unknownSender") : undefined;
   const knownSender = (file: DocumentRow) =>
     names.nameOf(file.accountId, parseDocumentId(file.id)?.messageId ?? "") ?? file.domain;
   const senderOf = (file: DocumentRow) => knownSender(file) ?? unknown;

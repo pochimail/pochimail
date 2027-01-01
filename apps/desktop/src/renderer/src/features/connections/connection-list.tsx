@@ -47,6 +47,35 @@ function Matter({
   );
 }
 
+function CompanyName({
+  domain,
+  sender,
+  closed,
+  onOpen,
+}: {
+  readonly domain: string;
+  readonly sender: string | undefined;
+  readonly closed: boolean;
+  readonly onOpen: (name: string) => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      title={sender}
+      aria-label={sender === undefined ? domain : undefined}
+      className={cn(
+        "min-w-0 text-left text-body font-semibold",
+        ROW_ACTION,
+        closed && "font-medium text-muted-foreground",
+      )}
+      onClick={() => onOpen(sender ?? domain)}
+    >
+      <span className="block truncate">{sender ?? "\u00a0"}</span>
+    </button>
+  );
+}
+
 export function ConnectionList({
   kind,
   connections,
@@ -72,7 +101,7 @@ export function ConnectionList({
         {held.map((connection) => {
           const { domain, closed, mark, proof } = connection;
           const { newsletters = 0, documents = 0 } = sentBy.get(domain) ?? {};
-          const name = nameOf(proof.accountId, proof.messageId) ?? (settled ? domain : "\u00a0");
+          const sender = nameOf(proof.accountId, proof.messageId) ?? (settled ? domain : undefined);
           return (
             <li
               key={domain}
@@ -82,19 +111,12 @@ export function ConnectionList({
               )}
             >
               <div className="flex min-w-0 flex-col">
-                <button
-                  type="button"
-                  aria-haspopup="dialog"
-                  title={name}
-                  className={cn(
-                    "min-w-0 text-left text-body font-semibold",
-                    ROW_ACTION,
-                    closed && "font-medium text-muted-foreground",
-                  )}
-                  onClick={() => onOpen(connection, name)}
-                >
-                  <span className="block truncate">{name}</span>
-                </button>
+                <CompanyName
+                  domain={domain}
+                  sender={sender}
+                  closed={closed}
+                  onOpen={(name) => onOpen(connection, name)}
+                />
                 <span className="text-caption text-muted-foreground">
                   {t(`connections.event.${proof.kind}`)}
                 </span>
