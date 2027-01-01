@@ -124,6 +124,7 @@ describe("account events", () => {
       // A search that never answers.
       flaggedFor: () => ({ execute: async () => ok(undefined) }),
       stateFor: () => ({ execute: async () => ok(undefined) }),
+      resortFor: () => ({ execute: async () => ok(undefined) }),
       pastFor: () => ({
         execute: () => {
           asked += 1;
@@ -163,6 +164,7 @@ describe("account events", () => {
         }),
       flaggedFor: () => ({ execute: async () => ok(undefined) }),
       stateFor: () => ({ execute: async () => ok(undefined) }),
+      resortFor: () => ({ execute: async () => ok(undefined) }),
       pastFor: () => ({
         execute: async () => {
           throw new Error(RESET);

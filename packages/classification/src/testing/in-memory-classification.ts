@@ -20,6 +20,7 @@ interface Data {
   signals: Map<string, StoredSignal>;
   topics: Map<string, Topic>;
   senders: Map<string, { repliedCount: number }>;
+  unreadable: Map<string, string>;
 }
 const empty = (): Data => ({
   messages: new Map(),
@@ -27,6 +28,7 @@ const empty = (): Data => ({
   signals: new Map(),
   topics: new Map(),
   senders: new Map(),
+  unreadable: new Map(),
 });
 const clone = (d: Data): Data => ({
   messages: new Map(d.messages),
@@ -34,6 +36,7 @@ const clone = (d: Data): Data => ({
   signals: new Map(d.signals),
   topics: new Map(d.topics),
   senders: new Map(d.senders),
+  unreadable: new Map(d.unreadable),
 });
 
 interface InMemoryClassification extends Seeder {
@@ -115,12 +118,15 @@ export function createInMemoryClassification(): InMemoryClassification {
         const found = ids.flatMap((id) => classifiable(data(), ws, id) ?? []);
         return found.length === ids.length ? ok(found) : err(new NotFound("Message"));
       },
-      listUnclassified: async (ws, accountId, limit) =>
+      listUnclassified: async (ws, accountId, limit, retryBefore) =>
         ok(
           [...data().messages]
             .filter(
               ([key, m]) =>
-                key.startsWith(`${ws}/`) && m.accountId === accountId && !data().derived.has(key),
+                key.startsWith(`${ws}/`) &&
+                m.accountId === accountId &&
+                !data().derived.has(key) &&
+                (data().unreadable.get(key) ?? "") < retryBefore,
             )
             .map(([, m]) => m.id)
             .sort(byText)
@@ -211,6 +217,10 @@ export function createInMemoryClassification(): InMemoryClassification {
               const m = draft.messages.get(`${ws}/${id}`);
               if (!m) return err(new NotFound("Message"));
               draft.messages.set(`${ws}/${id}`, { ...m, category });
+              return ok(undefined);
+            },
+            markUnreadable: async (ws, ids, at) => {
+              for (const id of ids) draft.unreadable.set(`${ws}/${id}`, at);
               return ok(undefined);
             },
             setTopics: async (ws, id, topicIds) => {

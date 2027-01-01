@@ -19,6 +19,7 @@
     "./use-cases/read-mailbox-state": "./src/use-cases/read-mailbox-state.ts",
     "./use-cases/reclassify-unsure": "./src/use-cases/reclassify-unsure.ts",
     "./use-cases/record-replies": "./src/use-cases/record-replies.ts",
+    "./use-cases/resort-misread-mail": "./src/use-cases/resort-misread-mail.ts",
     "./use-cases/run-incremental-sync": "./src/use-cases/run-incremental-sync.ts",
     "./use-cases/run-scan": "./src/use-cases/run-scan.ts",
     "./use-cases/scan-runner": "./src/use-cases/scan-runner.ts",

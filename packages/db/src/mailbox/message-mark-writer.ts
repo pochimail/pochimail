@@ -67,7 +67,15 @@ export function messageMarkWriter(db: Database) {
   const flags = db.transaction((ws: string, account: string, ids: readonly string[]) => {
     for (const id of ids) flag.run(ws, account, id);
   });
+  const unreadable = db.prepare(
+    `UPDATE message SET unreadable_at = ?
+     WHERE workspace_id = ? AND id IN (SELECT value FROM json_each(?))`,
+  );
   return {
+    markUnreadable: (ws: string, ids: readonly string[], at: string) =>
+      guard(() => {
+        unreadable.run(at, ws, JSON.stringify(ids));
+      }),
     markAccountEvents: (ws: string, account: string, found: Found) =>
       guard(() => events(ws, account, found)),
     markFlagged: (ws: string, account: string, ids: readonly string[]) =>

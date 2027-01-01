@@ -72,6 +72,7 @@ export function messageWrites(
   WriteRepositories["messages"],
   | "setCategory"
   | "setTopics"
+  | "markUnreadable"
   | "markAccountEvents"
   | "markFlagged"
   | "settleFlagged"
@@ -89,6 +90,10 @@ export function messageWrites(
   return {
     setCategory: (ws, id, category) => patch(ws, id, { category }),
     setTopics: (ws, id, topicIds) => patch(ws, id, { topicIds: [...topicIds] }),
+    markUnreadable: async (ws, ids, at) => {
+      for (const id of ids) data().unreadable.set(key(ws, id), at);
+      return ok(undefined);
+    },
     markAccountEvents: async (ws, accountId, found) => {
       for (const { id, accountEvent } of found) {
         if (accountEvent === undefined) continue;

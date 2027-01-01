@@ -14,6 +14,7 @@ import type { ClassifyPending } from "./classify-pending.ts";
 import type { FindFlaggedMail } from "./find-flagged-mail.ts";
 import type { FindPastAccountEvents } from "./find-past-account-events.ts";
 import type { ReadMailboxState } from "./read-mailbox-state.ts";
+import type { ResortMisreadMail } from "./resort-misread-mail.ts";
 import type { RunIncrementalSync } from "./run-incremental-sync.ts";
 import { FIRST_SCAN_DONE } from "./run-scan.ts";
 import type { ScanRunner } from "./scan-runner.ts";
@@ -59,6 +60,7 @@ interface SyncRunnerDeps {
   readonly flaggedFor: (account: Account) => Pick<FindFlaggedMail, "execute">;
   readonly stateFor: (account: Account) => Pick<ReadMailboxState, "execute">;
   readonly pastFor: (account: Account) => Pick<FindPastAccountEvents, "execute">;
+  readonly resortFor: (account: Account) => Pick<ResortMisreadMail, "execute">;
   readonly flush: () => Promise<void>;
   /** Told why old mail was not read: an error code only, since a message may quote mail. */
   readonly onPastError: (code: ErrorCode) => void;
@@ -67,6 +69,7 @@ interface SyncRunnerDeps {
 export class SyncRunner {
   private readonly inFlight = new Map<AccountId, Promise<SyncResult>>();
   private readonly past = new Map<AccountId, Promise<unknown>>();
+  private readonly healing = new Map<AccountId, Promise<unknown>>();
   private readonly resumeAt = new Map<AccountId, string>();
   private readonly needsReauth = new Set<AccountId>();
   private readonly flagsUnread = new Set<AccountId>();
@@ -129,6 +132,7 @@ export class SyncRunner {
   async idle(): Promise<void> {
     await Promise.all(this.inFlight.values());
     await Promise.all(this.past.values());
+    await Promise.all(this.healing.values());
   }
 
   private finish(accountId: AccountId, result: SyncResult): SyncResult {
@@ -190,7 +194,10 @@ export class SyncRunner {
       await this.announce(accountId, stored, classified?.ok ? classified.value.classified : 0);
     }
     await this.deps.flush();
-    if (outcome?.ok && outcome.value.status === "completed") this.lookBack(account.value);
+    if (outcome?.ok && outcome.value.status === "completed") {
+      this.lookBack(account.value);
+      this.heal(account.value);
+    }
     return this.resultOf(accountId, outcome);
   }
 
@@ -207,6 +214,15 @@ export class SyncRunner {
     };
     const reading = read().finally(() => this.past.delete(account.id));
     this.past.set(account.id, reading);
+  }
+
+  // Its own slot: a long walk must not hold back the next read of flags.
+  private heal(account: Account): void {
+    if (this.healing.has(account.id)) return;
+    const request = { workspaceId: this.deps.workspaceId, accountId: account.id };
+    const walk = () => this.deps.resortFor(account).execute(request, this.manual.signal);
+    const healing = this.attempt(walk).finally(() => this.healing.delete(account.id));
+    this.healing.set(account.id, healing);
   }
 
   // A crash leaves the cursor where it was; the next sync asks for the same page.

@@ -1,11 +1,14 @@
+import { RULES_BULK_REASON } from "@pochimail/classification/rules/rule-engine";
 import {
   type ReviewFilter,
   ATTENTION_SIGNALS_BY_FILTER as SIGNAL,
 } from "@pochimail/cleanup/policies/review-filters";
 import { UNSURE_BELOW } from "@pochimail/kernel/confidence";
 import { FREE_MAIL_HOSTS } from "@pochimail/kernel/free-mail";
+import { MISREAD_HEALED } from "@pochimail/mailbox/ports/cursor-repository";
 import { NOT_HANDLED } from "../shared/handled-sql.ts";
 import { NOT_OWN_CLEANABLE } from "../shared/own-mail-sql.ts";
+import { reasonCode } from "../shared/reason-code.ts";
 
 const FREE_MAIL = [...FREE_MAIL_HOSTS].map((host) => `'${host}'`).join(", ");
 export const GROUP_KEY = `CASE WHEN sd.domain IS NULL OR sd.domain IN (${FREE_MAIL})
@@ -36,14 +39,17 @@ export const LEFT_SENDER = `(m.workspace_id, m.account_id, m.sender_hash) IN (
 export const CAN_UNSUBSCRIBE = `(coalesce(m.has_one_click_unsubscribe, 0) AND NOT ${LEFT_SENDER})`;
 
 export const OPENED = "sum(m.opened) AS opened_n";
-export const UNSURE = `sum(d.confidence < ${UNSURE_BELOW}) AS unsure`;
+// Until an account is healed, a bulk-header type may have been decided without the real sender.
+const MAY_BE_MISREAD = `d.reason_code = '${reasonCode(RULES_BULK_REASON)}' AND NOT EXISTS (SELECT 1 FROM cursor c
+  WHERE c.workspace_id = m.workspace_id AND c.account_id = m.account_id
+    AND c.scope = '${MISREAD_HEALED.scope}' AND c.token = '${MISREAD_HEALED.token}')`;
+const CONFIDENT = `(d.confidence >= ${UNSURE_BELOW} AND NOT (${MAY_BE_MISREAD}))`;
+export const UNSURE = `sum(NOT ${CONFIDENT}) AS unsure`;
 
 export const withCertainty = (groups: string) =>
   `SELECT g.*, CASE WHEN g.protecting > 0 THEN 'protected' WHEN g.kept = 1 THEN 'kept'
      WHEN g.unsure = 0 AND g.opened_n = 0 THEN 'sure' ELSE 'call' END AS certainty
    FROM (${groups}) g`;
-
-const CONFIDENT = `d.confidence >= ${UNSURE_BELOW}`;
 
 export const ACTIONABLE_MAIL = `${CONFIDENT} AND NOT ${KEPT_SENDER} AND NOT EXISTS (SELECT 1 FROM signal s
   WHERE s.workspace_id = m.workspace_id AND s.message_id = m.id
