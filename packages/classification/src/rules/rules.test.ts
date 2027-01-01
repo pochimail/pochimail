@@ -1,8 +1,11 @@
+import { CLEANABLE_LABELS } from "@pochimail/kernel/cleanable";
 import { createCancelSource } from "@pochimail/kernel/common";
 import { describe, expect, it } from "vitest";
 import { AiUnavailable } from "../errors.ts";
+import type { EmailType } from "../model/email-type.ts";
 import type { Classifier } from "../ports/classifier.ts";
 import { makeMessage } from "../testing/samples.ts";
+import { createAppClassifier } from "./app-classifier.ts";
 import { createLayeredClassifier } from "./layered-classifier.ts";
 import { decide } from "./rule-engine.ts";
 import { createRulesClassifier } from "./rules-classifier.ts";
@@ -19,7 +22,6 @@ const MAIL = [
   ["deals@store.example.net", true, "promotion"],
   ["noreply@github.com", false, "notification"],
   ["notifications@linkedin.com", true, "notification"],
-  ["no-reply@accounts.example.com", false, "notification"],
   ["marie.dupont@gmail.com", false, "personal"],
   ["alex@hotmail.com", false, "personal"],
 ] as const;
@@ -45,6 +47,38 @@ describe("rules and layers on varied realistic mail", () => {
     expect(decide({ hasListUnsubscribe: true, sender: "person" })).toBeUndefined();
     const result = await createRulesClassifier().classify([person], live());
     expect(result).toEqual({ ok: true, value: [] });
+  });
+
+  it("a no-reply address alone decides nothing (guards a bank alert or a code from no-reply becoming cleanable)", async () => {
+    const result = await createRulesClassifier().classify(
+      [makeMessage(1, { from: "no-reply@citybank.example.com" })],
+      live(),
+    );
+    expect(result).toEqual({ ok: true, value: [] });
+  });
+
+  it("a device layer can protect mail but never make it cleanable (guards the model sending personal mail to cleanup)", async () => {
+    const says = (category: EmailType): Classifier => ({
+      classify: async (messages) => ({
+        ok: true,
+        value: messages.map((m) => ({
+          messageId: m.id,
+          category,
+          confidence: 1,
+          reasons: [`heads.${category}`],
+        })),
+      }),
+    });
+    const sorted = async (category: EmailType) => {
+      const result = await createAppClassifier([says(category)]).classify(
+        [makeMessage(1, { from: "unknown@odd.example.com" })],
+        live(),
+      );
+      return result.ok ? result.value[0]?.reasons : result.error;
+    };
+    for (const category of CLEANABLE_LABELS)
+      expect(await sorted(category)).toEqual(["rules.unsure"]);
+    expect(await sorted("transactional")).toEqual(["heads.transactional"]);
   });
 
   it("a sender with mixed behaviour is not collapsed (guards one bulk mail making a person's mail a newsletter)", async () => {

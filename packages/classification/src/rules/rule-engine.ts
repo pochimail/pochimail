@@ -11,7 +11,6 @@ type RuleReason =
   | "rules.promotion-sender"
   | "rules.newsletter-sender"
   | "rules.notification-sender"
-  | "rules.automated-sender"
   | typeof RULES_BULK_REASON
   | "rules.person-sender";
 
@@ -34,9 +33,7 @@ export const decide = ({ hasListUnsubscribe, sender }: RuleFacts): RuleDecision 
     case "notification":
       return { category: "notification", confidence: 0.8, reason: "rules.notification-sender" };
     case "automated":
-      return hasListUnsubscribe
-        ? undefined
-        : { category: "notification", confidence: 0.7, reason: "rules.automated-sender" };
+      return undefined;
     case "person":
       return hasListUnsubscribe
         ? undefined

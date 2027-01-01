@@ -11,11 +11,11 @@
     "personal": {
       "support": 68,
       "truePositives": 68,
-      "falsePositives": 51,
+      "falsePositives": 57,
       "falseNegatives": 0,
-      "precision": 0.5714,
+      "precision": 0.544,
       "recall": 1,
-      "f1": 0.7273
+      "f1": 0.7047
     },
     "transactional": {
       "support": 77,
@@ -29,11 +29,11 @@
     "notification": {
       "support": 142,
       "truePositives": 100,
-      "falsePositives": 7,
+      "falsePositives": 1,
       "falseNegatives": 42,
-      "precision": 0.9346,
+      "precision": 0.9901,
       "recall": 0.7042,
-      "f1": 0.8032
+      "f1": 0.823
     },
     "newsletter": {
       "support": 104,
@@ -103,11 +103,11 @@
     "old-never-opened": {
       "support": 276,
       "truePositives": 237,
-      "falsePositives": 1,
+      "falsePositives": 0,
       "falseNegatives": 39,
-      "precision": 0.9958,
+      "precision": 1,
       "recall": 0.8587,
-      "f1": 0.9222
+      "f1": 0.924
     },
     "provider-flagged": {
       "support": 0,

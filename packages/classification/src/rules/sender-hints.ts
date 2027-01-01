@@ -35,8 +35,9 @@ export const senderHint = (address: string): SenderHint => {
   if (anyIn(TRANSACTIONAL, local)) return "transactional";
   if (anyIn(PROMOTION, local)) return "promotion";
   if (anyIn(NEWSLETTER, local)) return "newsletter";
+  if (NOTIFYING_DOMAINS.has(domain)) return "notification";
   if (anyIn(AUTOMATED, local)) return "automated";
-  if (anyIn(NOTIFICATION, local) || NOTIFYING_DOMAINS.has(domain)) return "notification";
+  if (anyIn(NOTIFICATION, local)) return "notification";
   if (FREE_MAIL_HOSTS.has(domain) || tokens(local).length >= 2) return "person";
   return "unknown";
 };
