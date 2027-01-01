@@ -98,6 +98,7 @@ export const fr = {
   ...connectionsPanelMessages.fr,
   ...pochimailNotificationMessages.fr,
 
+  "app.demo": entry("Démo", []),
   "nav.brand": entry("Pochimail", []),
   "nav.label": entry("Navigation principale", []),
   "nav.cleanUp": entry("Nettoyage", []),

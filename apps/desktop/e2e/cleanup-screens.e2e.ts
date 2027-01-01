@@ -79,6 +79,8 @@ test("a click on a move's title opens its section", async () => {
     const { page } = running;
     const title = page.locator('[data-slot="move-title"]').first();
     await expect(title).toContainText(copy("cleanup.move.unsubscribe", { count: 2 }));
+    // Measured only once the row has its action: before that the title is wider and sits lower.
+    await expect(page.locator('[data-slot="move-row"]').first().getByRole("link")).toBeVisible();
     const box = await title.boundingBox();
     if (box === null) throw new Error("the move title has no box");
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
@@ -94,7 +96,6 @@ const READING_PACE_MS = 3000;
 // Guards: a move offered while the first read is paused, or a paused read with no Resume in a narrow window.
 test("clean up while the first read is paused", async () => {
   const running = await launchApp({
-    firstRun: true,
     exactSize: true,
     colorScheme: "light",
     size: SIZES[0],
@@ -102,8 +103,8 @@ test("clean up while the first read is paused", async () => {
   });
   try {
     const { app, page } = running;
-    await running.open("/connect");
-    await walkToSetup(page);
+    // Both demo accounts are connected already: a connect would start its own read, ahead of the other's.
+    await running.open("/setup");
     await startChecking(page);
     await running.open("/cleanup");
     await expect(page.getByText(copy("cleanup.reading.title", { count: 40 }))).toBeVisible();

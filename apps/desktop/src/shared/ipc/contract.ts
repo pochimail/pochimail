@@ -114,6 +114,7 @@ const queries = {
       reconnect: z.boolean().optional(),
       /** No password manager: the sign-in lasts until the app closes. */
       sessionSignIn: z.boolean().optional(),
+      demo: z.literal(true).optional(),
       needsReauth: z.array(z.object({ accountId, provider: z.string().max(320) })).max(100),
     }),
   },

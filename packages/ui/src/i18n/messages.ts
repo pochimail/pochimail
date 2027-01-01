@@ -102,6 +102,7 @@ export const messages = {
   ...connectionsMessages.en,
   ...connectionsPanelMessages.en,
   ...pochimailNotificationMessages.en,
+  "app.demo": entry("Demo", []),
   "nav.brand": entry("Pochimail", []),
   "nav.label": entry("Main navigation", []),
   "nav.cleanUp": entry("Clean up", []),

@@ -11,7 +11,7 @@ import { createSqliteLearnedRules } from "@pochimail/db/sqlite-learned-rules";
 import { createSqliteUnitOfWork } from "@pochimail/db/sqlite-unit-of-work";
 import { ResolveDestinations } from "@pochimail/documents/use-cases/resolve-destinations";
 import type { Clock } from "@pochimail/kernel/clock";
-import { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
+import { WorkspaceId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import { createOneClickUnsubscribe } from "@pochimail/net/egress/one-click-unsubscribe";
@@ -25,6 +25,7 @@ import type { Handlers } from "#shared/ipc/server.ts";
 import type { NotifyMessage } from "#shared/notifications.ts";
 import type { OsScopeMessage } from "#shared/os-scope.ts";
 import { createAccountProcedures } from "#worker/accounts/account-procedures.ts";
+import { scanStarter } from "#worker/accounts/start-scan.ts";
 import { createWorkerApp, type WorkerApp } from "#worker/app.ts";
 import { ManageSettings } from "#worker/common/manage-settings.ts";
 import { createNodeFolderWriter } from "#worker/documents/node-folder-writer.ts";
@@ -169,21 +170,7 @@ export const createAccountsRuntime = (
       clock,
     }),
     connectAccount,
-    startScan: async (accountId) => {
-      const parsed = AccountId(accountId);
-      if (parsed.ok) app.accountConnected(parsed.value);
-      try {
-        const started = await app.handlers.procedures["scan.start"]?.({ accountId });
-        if (started === undefined) throw new Error("scan.start is not served");
-        return started;
-      } catch {
-        options.logger.error("scan could not start", {
-          operation: "scan.start",
-          code: "storage.failed",
-        });
-        throw new Error("scan could not start");
-      }
-    },
+    startScan: scanStarter(app, options.logger),
   });
   const settings = storedSettings;
   const destinations = new ResolveDestinations({

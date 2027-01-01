@@ -98,6 +98,7 @@ export const ja = {
   ...connectionsPanelMessages.ja,
   ...pochimailNotificationMessages.ja,
 
+  "app.demo": entry("デモ", []),
   "nav.brand": entry("Pochimail", []),
   "nav.label": entry("メインナビゲーション", []),
   "nav.cleanUp": entry("整理", []),

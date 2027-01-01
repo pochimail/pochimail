@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 import { FIXTURE_NOW } from "@pochimail/testing/fixture-mailbox/generator";
 import { copy } from "../copy.ts";
 
@@ -9,6 +9,19 @@ export async function checkWithNewMail(
   open: (route: string) => Promise<void>,
   route: string,
 ) {
+  const check = new RegExp(`${copy("scan.line.checkAgain")}|${copy("scan.line.checkNow")}`);
+  const checkNow = () =>
+    page.locator('[data-slot="scan-status-line"]').getByRole("button", { name: check }).click();
+  // A first scan can end on Setup, unseen: one watched check gives every account its starting point.
+  await open(route);
+  await checkNow();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => Object.keys(JSON.parse(localStorage.getItem("pochimail.whatsNew") ?? "{}")).length,
+      ),
+    )
+    .toBe(2);
   await page.evaluate(
     (startedAt) => {
       const key = "pochimail.whatsNew";
@@ -21,6 +34,5 @@ export async function checkWithNewMail(
     FIXTURE_NOW - 3 * DAY_MS,
   );
   await open(route);
-  const check = new RegExp(`${copy("scan.line.checkAgain")}|${copy("scan.line.checkNow")}`);
-  await page.locator('[data-slot="scan-status-line"]').getByRole("button", { name: check }).click();
+  await checkNow();
 }

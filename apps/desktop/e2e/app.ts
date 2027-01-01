@@ -14,6 +14,8 @@ export type ColorScheme = "light" | "dark";
 
 export interface AppOptions {
   readonly firstRun?: boolean;
+  /** The demo badge is hidden unless asked for, so that pictures show the screen a release has. */
+  readonly demoBadge?: boolean;
   readonly signedOut?: boolean;
   readonly scanPaceMs?: number;
   readonly documents?: number;
@@ -76,6 +78,17 @@ const environment = (options: AppOptions): Record<string, string> => {
   return env;
 };
 
+// A constructed sheet: the content security policy refuses an added <style>.
+const hideDemoBadge = async (page: Page): Promise<void> => {
+  const hide = () => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync('[data-slot="demo-badge"] { visibility: hidden; }');
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  };
+  await page.addInitScript(hide);
+  await page.evaluate(hide);
+};
+
 export async function launchApp(options: AppOptions = {}): Promise<RunningApp> {
   const userData = options.real?.userData ?? mkdtempSync(join(tmpdir(), "pochimail-e2e-"));
   const { storage } = options;
@@ -107,6 +120,7 @@ export async function launchApp(options: AppOptions = {}): Promise<RunningApp> {
   app.on("window", watch);
   const page = await app.firstWindow();
   watch(page);
+  if (options.demoBadge !== true) await hideDemoBadge(page);
   for (const problem of await loggedProblems(page)) report(problem);
   const size = options.size ?? WINDOW;
   await app.evaluate(

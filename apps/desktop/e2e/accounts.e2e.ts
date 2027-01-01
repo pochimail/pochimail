@@ -66,20 +66,32 @@ test("adding an account that is already connected says so and opens it", async (
     await running.open("/settings");
     await page.getByRole("button", { name: copy("switcher.add") }).click();
     const dialog = page.getByRole("dialog", { name: copy("connect.title") });
-    await dialog
-      .getByRole("button", { name: copy("connect.provider", { provider: "Gmail" }) })
-      .click();
+    // A password account is the demo's one way to give the same address twice.
+    const addByPassword = async () => {
+      await dialog.getByRole("button", { name: copy("connect.choose") }).click();
+      await page.getByRole("menuitem", { name: "iCloud" }).click();
+      const form = page.getByRole("dialog");
+      await form.getByLabel(copy("connect.password.address")).fill("pochi.demo@icloud.com");
+      await form.locator('input[type="password"]').fill("made-up");
+      await form.getByRole("button", { name: copy("connect.password.submit") }).click();
+    };
+    await addByPassword();
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await running.open("/settings");
+    await page.getByRole("button", { name: copy("switcher.add") }).click();
+    await addByPassword();
     await expect(dialog.getByRole("alert")).toBeVisible();
     await dialog.getByRole("button", { name: copy("connect.already.open") }).click();
     await expect(dialog).toBeHidden();
     await expect(
       page.getByRole("heading", { level: 1, name: copy("overview.title") }),
     ).toBeVisible();
+    await running.open("/settings");
     await expect(
-      page.getByRole("button", {
-        name: new RegExp(`^${copy("switcher.menu")}: ${copy("switcher.all")}`),
-      }),
-    ).toBeHidden();
+      page
+        .getByRole("region", { name: copy("settings.accounts") })
+        .getByRole("button", { name: new RegExp(`^${copy("accounts.remove")}: `) }),
+    ).toHaveCount(3);
     expect(running.problems).toEqual([]);
   } finally {
     await running.close();

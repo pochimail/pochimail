@@ -7,7 +7,11 @@ const SCAN_PACE_MS = 200;
 
 // Guards: a screen of the first-run path that throws, a scan bar that is not app-wide, a second scan bar, a Pause/Resume that does not reach the scan, or a done line with no way to check again.
 test("a new user gets from the first step to the first finished scan, and can pause and resume it", async () => {
-  const running = await launchApp({ firstRun: true, scanPaceMs: SCAN_PACE_MS });
+  const running = await launchApp({
+    firstRun: true,
+    demoBadge: true,
+    scanPaceMs: SCAN_PACE_MS,
+  });
   const { page } = running;
   const line = page.locator('[data-slot="scan-status-line"]');
   const bar = page.getByRole("progressbar", { name: copy("scan.line.reading") });
@@ -16,8 +20,10 @@ test("a new user gets from the first step to the first finished scan, and can pa
       await expect(
         page.getByRole("heading", { level: 1, name: copy("welcome.headline") }),
       ).toBeVisible();
+      await expect(page.locator('[data-slot="demo-badge"]')).toBeVisible();
+      await expect(page.locator('[data-slot="demo-badge"]')).toHaveText(copy("app.demo"));
     });
-    await test.step("Connect the fixture account, then Setup", () => walkToSetup(page));
+    await test.step("Connect the fixture accounts, then Setup", () => walkToSetup(page));
     await test.step("The status line reads and holds the only progress bar", async () => {
       await startChecking(page);
       await page.evaluate(() => {

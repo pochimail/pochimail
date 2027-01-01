@@ -17,6 +17,7 @@ import { type AppRouter, createAppRouter } from "#renderer/router.tsx";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import type { WindowTheme } from "#shared/window-chrome.ts";
 import { DatabaseGate } from "./database-gate.tsx";
+import { DemoBadge } from "./demo-badge.tsx";
 import { TitleBar, WindowThemeSync } from "./title-bar.tsx";
 
 function AppShell({ router }: { router: AppRouter }) {
@@ -74,6 +75,7 @@ export function App(props: AppProps = {}) {
                       <DatabaseGate>
                         <AppShell router={router} />
                       </DatabaseGate>
+                      <DemoBadge />
                       <UpdateNotice />
                     </UpdatesProvider>
                     {props.storage === undefined ? null : <BlockedStep storage={props.storage} />}
