@@ -4,8 +4,7 @@
     "src/renderer/src/main.tsx",
     "src/**/*.stories.tsx",
     "electron-builder.config.ts",
-    "e2e/**/*.e2e.ts",
-    "e2e/screenshot.css"
+    "e2e/**/*.e2e.ts"
   ],
   "ignoreBinaries": ["biome", "knip", "hdiutil"],
   "ignoreDependencies": [

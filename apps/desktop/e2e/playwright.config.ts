@@ -15,8 +15,6 @@ export default defineConfig({
       maxDiffPixels: 0,
       animations: "disabled",
       caret: "hide",
-      // Every picture is taken on demo data: without the badge it is the screen a release shows.
-      stylePath: "./screenshot.css",
     },
   },
   reporter: process.env.CI ? [["github"], ["list"]] : "list",
