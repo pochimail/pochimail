@@ -360,6 +360,24 @@ describe("documents screen", () => {
     expect(screen.getByRole("dialog", { name: "Unknown sender" })).toBeTruthy();
   });
 
+  // Guards: a row or its Save button whose name has a blank where the sender should be, while names are still being read.
+  it("names a row's buttons before the sender's name is read", async () => {
+    bridge();
+    setup({
+      namesPending: true,
+      files: () => ({
+        files: [file("harbor.example", "2026-11-12T09:00:00.000Z", { domain: null })],
+        nextOffset: null,
+      }),
+    });
+    const month = await screen.findByRole("region", { name: "November 2026" });
+    const names = within(month)
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("aria-label"));
+    expect(names).toHaveLength(2);
+    for (const name of names) expect(name).toContain("Unknown sender");
+  });
+
   // Guards: a file saved with no known path offered for saving again, or shown in a folder it may not be in.
   it("offers neither Save nor the folder for a saved file with no path", async () => {
     const user = userEvent.setup();
