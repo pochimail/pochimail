@@ -9,6 +9,7 @@ import {
 } from "@pochimail/ui/components/dropdown-menu";
 import { Icon } from "@pochimail/ui/components/icon";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { useId } from "react";
 
 const NONE = "none";
 
@@ -22,6 +23,7 @@ export function StatusMenu({
   readonly onMark: (mark: ConnectionMark | null) => void;
 }) {
   const t = useT();
+  const note = useId();
   const shown = mark === null ? t("connections.status.set") : t(`connections.status.${mark}`);
   return (
     <DropdownMenu>
@@ -36,7 +38,7 @@ export function StatusMenu({
           <Icon name="down" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start">
+      <DropdownMenuContent align="end" aria-describedby={note}>
         <DropdownMenuRadioGroup
           value={mark ?? NONE}
           onValueChange={(value) => {
@@ -51,6 +53,9 @@ export function StatusMenu({
           ))}
           <DropdownMenuRadioItem value={NONE}>{t("connections.status.none")}</DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
+        <p id={note} className="m-0 max-w-56 px-2 py-1.5 text-caption text-muted-foreground">
+          {t("connections.status.note")}
+        </p>
       </DropdownMenuContent>
     </DropdownMenu>
   );

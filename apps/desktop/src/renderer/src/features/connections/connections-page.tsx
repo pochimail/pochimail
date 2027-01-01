@@ -187,7 +187,7 @@ export function ConnectionsPage({
           onClose={detail.close}
           onMark={(chosen) => {
             detail.mark(chosen);
-            choices.mark(shown.connection.domain, chosen);
+            choices.mark(shown.connection.domain, chosen, shown.name);
           }}
           onDismiss={() => {
             detail.close();

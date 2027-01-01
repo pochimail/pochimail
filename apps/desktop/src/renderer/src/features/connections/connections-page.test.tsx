@@ -13,6 +13,7 @@ import { silentLogger } from "#test-support/silent-logger.ts";
 
 afterEach(() => {
   led.length = 0;
+  saving = Promise.resolve();
   toast.dismiss();
   cleanup();
   vi.unstubAllGlobals();
@@ -51,6 +52,8 @@ type Files = OutputOf<"documents.files">["files"];
 type Senders = OutputOf<"review.senders">["items"];
 /** The companies each list read was asked to lead with. */
 const led: (readonly string[] | undefined)[] = [];
+/** Saving a mark waits on this. */
+let saving = Promise.resolve();
 
 const sender = (
   senderKey: string,
@@ -148,8 +151,9 @@ const open = (
           connections: listed.filter((each) => closed || !each.closed),
         };
       },
-      "connections.mark": (input) => {
+      "connections.mark": async (input) => {
         sent.push(input);
+        await saving;
         return { was: [{ accountId: "g", mark: null }] };
       },
       "connections.restoreMarks": (input) => {
@@ -381,6 +385,27 @@ describe("connections page", () => {
     fireEvent.mouseDown(screen.getByRole("tab", { name: /Orders/u }), { button: 0 });
     await screen.findByText("No order found");
     expect(router.state.location.search).toMatchObject({ tab: "orders" });
+  });
+
+  // Guards: a chosen status that shows only once saved, or that stays after the save failed.
+  it("shows a status as soon as it is chosen, and takes it back if it is not saved", async () => {
+    let refuse = (_: Error) => {};
+    saving = new Promise((_, reject) => {
+      refuse = reject;
+    });
+    open([connection("bank.example", "g")]);
+    const dialog = await openDetail("bank.example");
+    fireEvent.keyDown(within(dialog).getByRole("button", { name: /^Set status/u }), {
+      key: "Enter",
+    });
+    expect(await screen.findByText(/Nothing changes|doesn’t change/u)).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Close" }));
+    await within(dialog).findByRole("button", { name: "Close: bank.example" });
+    expect(screen.getByText("Marked to close")).toBeTruthy();
+    refuse(new Error("not saved"));
+    await within(dialog).findByRole("button", { name: "Set status: bank.example" });
+    expect(screen.queryByText("Marked to close")).toBeNull();
+    expect(await screen.findByText("I couldn’t save that")).toBeTruthy();
   });
 
   // Guards: a fact of nothing shown as a line, or counts given as final while mail is still being read.
