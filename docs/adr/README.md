@@ -4,7 +4,7 @@ Accepted wins.
 
 ADR | Decision | Status
 ---|---|---
-0001 | Monorepo | Accepted; amended 0015
+0001|Monorepo|Accepted; amended 0015,0029
 0002 | Electron | Accepted; amended 0028
 0003 | Domains | Accepted; amended 0015, 0021
 0004|Sync|Accepted; amended 0011, 0027
@@ -18,7 +18,7 @@ ADR | Decision | Status
 0012 | Delete to Trash | Accepted; amended 0021
 0013 | Unsubscribe | Accepted; amended 0021
 0014 | Reports only | Accepted
-0015 | Packages | Accepted
+0015|Packages|Accepted; amended 0029
 0016 | Types | Accepted; amended 0021
 0017 | E2E tests | Accepted; amended 0024
 0018 | Llama build | Accepted
@@ -31,4 +31,5 @@ ADR | Decision | Status
 0025 | Documents by month | Accepted
 0026 | Panels | Accepted
 0027|Providers|Accepted
-0028|Terminal|Accepted
+0028|Terminal|Accepted; amended 0029
+0029|Apps|Accepted

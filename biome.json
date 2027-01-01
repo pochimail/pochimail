@@ -150,7 +150,7 @@
       "includes": [
         "packages/ci/**",
         "packages/ui/scripts/**",
-        "apps/cli/**",
+        "apps/sandbox/**",
         "**/packaging/**",
         "**/bench/**",
         "packages/testing/src/eval/**",
@@ -177,7 +177,7 @@
     },
     {
       "includes": [
-        "apps/cli/src/scenario.ts",
+        "apps/sandbox/src/scenario.ts",
         "apps/desktop/packaging/gallery-check.ts",
         "apps/desktop/src/main/secret-vault.ts",
         "apps/desktop/src/model-host/serve.ts",

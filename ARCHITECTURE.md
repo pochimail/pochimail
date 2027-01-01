@@ -4,7 +4,7 @@
 Pochimail is an Electron app. It connects to Gmail, Outlook or IMAP, syncs message headers, classifies email with local models, and proposes actions (archive, delete to Trash, unsubscribe, label, save attachments) that the user reviews. Every action is logged with its inverse. The database stores what Pochimail found and did, never what emails say ([ADR 0014](docs/adr/0014-store-reports-and-actions-not-mail.md)).
 
 ## Layout
-- `apps/`: products (`desktop`, `cli`, `website`). Apps compose packages; nothing imports an app.
+- `apps/`: `desktop`, `website`, `sandbox` (developer tool). Apps compose packages; nothing imports an app.
 - `packages/`: everything shared, tooling included (`ci`: repository checks; `tsconfig`: compiler base).
 
 ## Layers ([ADR 0015](docs/adr/0015-bounded-context-packages-and-quality-gates.md))
@@ -19,7 +19,7 @@ A layer imports only what its row allows. `.dependency-cruiser.cjs` enforces it 
 | Workflows | `workflows`: events → commands | domains, `pipeline`; the only place domains meet |
 | Testing | `testing`: in-memory adapters, fixture mailbox, contract suites | anything, in tests only |
 | UI | `ui`: design system | nothing internal |
-| Apps | `desktop`, `cli` | everything |
+| Apps | `desktop`, `sandbox` | everything |
 
 `net` imports no domain: it defines the ports it needs (`oauth/ports.ts`) and the caller implements them. `db` also implements the `pipeline` job-queue and outbox ports; `net` reuses its retry backoff.
 

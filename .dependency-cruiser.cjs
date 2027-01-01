@@ -14,7 +14,7 @@ const NOT_SHIPPED = "\\.(test|stories|bench|arch\\.test|e2e)\\.tsx?$|/test-suppo
 const DEV_ONLY_ENTRIES = [
   "^apps/desktop/src/worker/(fixture-adapters|demo-documents|demo-mailboxes)\\.ts$",
   "^apps/desktop/src/model-host/fixture-engine\\.ts$",
-  "^apps/cli/src/", // the CLI is dev-only and never shipped (ADR 0001)
+  "^apps/sandbox/src/", // the sandbox is dev-only and never shipped (ADR 0029)
 ].join("|");
 
 /** Package kinds (ADR 0015, AGENTS.md "Packages"). */

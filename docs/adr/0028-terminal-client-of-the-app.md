@@ -1,6 +1,6 @@
 # 0028 — The terminal is a client of the installed app
 
-Status: Accepted (2027-01-01) · Amends: [ADR 0002](0002-electron-process-model-and-ipc.md)
+Status: Accepted (2027-01-01) · Amends: [ADR 0002](0002-electron-process-model-and-ipc.md) · Amended by [0029](0029-shared-packages-for-apps.md) (code)
 
 ## Context
 People and scripts want the app's features in a terminal ([#414](https://github.com/pochimail/pochimail/issues/414)). A second process on the profile would replay unfinished actions and could lose a refreshed token; outside Electron the Windows and Linux keys cannot be read.

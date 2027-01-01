@@ -1,5 +1,5 @@
 {
-  "apps/cli/src/**": {
+  "apps/sandbox/src/**": {
     "lines": 96,
     "branches": 62
   },
