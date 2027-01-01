@@ -1,6 +1,6 @@
 # 0002 — Electron process model and IPC streaming
 
-Status: Accepted (2026-11-17)
+Status: Accepted (2026-11-17) · Amended by [0028](0028-terminal-client-of-the-app.md)
 
 ## Context
 The UI must stay instant during a 100k-message sync and model inference. Mail data must never reach a context email content could compromise.

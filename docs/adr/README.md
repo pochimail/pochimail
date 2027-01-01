@@ -5,7 +5,7 @@ Accepted wins.
 ADR | Decision | Status
 ---|---|---
 0001 | Monorepo | Accepted; amended 0015
-0002 | Electron | Accepted
+0002 | Electron | Accepted; amended 0028
 0003 | Domains | Accepted; amended 0015, 0021
 0004|Sync|Accepted; amended 0011, 0027
 0005 | Local storage | Accepted; amended 0014, 0010
@@ -31,3 +31,4 @@ ADR | Decision | Status
 0025 | Documents by month | Accepted
 0026 | Panels | Accepted
 0027|Providers|Accepted
+0028|Terminal|Accepted
