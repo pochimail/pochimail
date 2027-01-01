@@ -196,6 +196,25 @@ describe("command line socket", () => {
     expect(armed).toBeDefined();
   });
 
+  // Guards: a hidden app that never quits because one check failed.
+  it("checks again after a check that failed", async () => {
+    const accounts = vi
+      .fn(() => [])
+      .mockImplementationOnce(() => {
+        throw new Error("busy");
+      });
+    await open(
+      Promise.resolve({
+        ...handlers,
+        procedures: { "accounts.list": accounts, "scan.status": () => [] },
+      }),
+    );
+    await elapse();
+    expect(idle).toBe(0);
+    await elapse();
+    expect(idle).toBe(1);
+  });
+
   it("gives a new token at every start and replaces what a crash left", async () => {
     writeFileSync(join(directory, CLI_FILE), "left over");
     if (process.platform !== "win32") writeFileSync(join(directory, CLI_SOCKET_FILE), "");
