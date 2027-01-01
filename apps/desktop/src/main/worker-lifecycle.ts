@@ -31,26 +31,37 @@ type WorkerLifecyclePorts<W extends WindowPort = WindowPort> = {
   openExternal: (url: string) => Promise<void>;
   chooseFolder?: () => Promise<string | null>;
   emailApps?: EmailApps;
-  attachToWorker?: (worker: HostProcess, window: W) => () => void;
+  attachToWorker?: (worker: HostProcess) => () => void;
+  attachWindow?: (worker: HostProcess, window: W) => () => void;
   logger: Logger;
 };
 
-type Running = {
+type Running<W> = {
   worker: HostProcess;
   stop: () => void;
   exited: Promise<void>;
   databaseClosed: Promise<void>;
   booted: Promise<boolean>;
+  show: (window: W) => void;
+};
+
+/** One worker and the window on it, if any. */
+type Session<W> = {
+  shown: () => boolean;
+  booted: () => Promise<boolean>;
+  show: (window: W) => void;
 };
 
 export const createWorkerLifecycle = <W extends WindowPort>(ports: WorkerLifecyclePorts<W>) => {
   const { logger, timer } = ports;
   const closers = new Set<() => Promise<void>>();
+  const sessions = new Set<Session<W>>();
 
-  const connect = (window: W): void => {
+  const open = (): Session<W> => {
+    let window: W | undefined;
     let closing: Promise<void> | undefined;
     let restarts = 0;
-    let current: Running | undefined;
+    let current: Running<W> | undefined;
 
     const launch = (): void => {
       const worker = ports.forkWorker();
@@ -61,17 +72,28 @@ export const createWorkerLifecycle = <W extends WindowPort>(ports: WorkerLifecyc
         timer,
         logger,
       });
-      const unlink = linkWorkerOnEveryLoad(window.webContents, worker, ports.createChannel);
-      const detach = ports.attachToWorker?.(worker, window);
+      const detach = ports.attachToWorker?.(worker);
+      let hide = (): void => undefined;
+      // Nobody is looking until a window says otherwise.
+      if (window === undefined)
+        worker.postMessage({ type: "window-activity", state: "hidden" }, []);
       let cancelStable = (): void => undefined;
       let stopped = false;
       let markExited = (): void => undefined;
       let markClosed = (): void => undefined;
-      const running: Running = {
+      const running: Running<W> = {
         worker,
+        show: (shown) => {
+          const unlink = linkWorkerOnEveryLoad(shown.webContents, worker, ports.createChannel);
+          const leave = ports.attachWindow?.(worker, shown);
+          hide = () => {
+            unlink();
+            leave?.();
+          };
+        },
         stop: () => {
           modelHost.stop();
-          unlink();
+          hide();
           detach?.();
           stopped = true;
           cancelStable();
@@ -97,7 +119,9 @@ export const createWorkerLifecycle = <W extends WindowPort>(ports: WorkerLifecyc
         }),
       };
       current = running;
+      if (window !== undefined) running.show(window);
       void running.booted.then((started) => {
+        if (!started) sessions.delete(session);
         if (!started || stopped) return;
         cancelStable = timer.set(() => {
           restarts = 0;
@@ -120,15 +144,17 @@ export const createWorkerLifecycle = <W extends WindowPort>(ports: WorkerLifecyc
       if (restarts > MAX_RESTARTS) {
         logger.error("worker keeps failing, giving up", { operation: "worker" });
         current = undefined;
+        sessions.delete(session);
         return;
       }
       logger.warn("worker exited, restarting", { operation: "worker" });
       launch();
-      if (!window.webContents.isDestroyed()) window.webContents.reload();
+      if (window !== undefined && !window.webContents.isDestroyed()) window.webContents.reload();
     };
 
     const close = (): Promise<void> => {
       closing ??= (async () => {
+        sessions.delete(session);
         const running = current;
         current = undefined;
         if (running === undefined) return;
@@ -151,13 +177,30 @@ export const createWorkerLifecycle = <W extends WindowPort>(ports: WorkerLifecyc
       return closing;
     };
 
+    const session: Session<W> = {
+      shown: () => window !== undefined,
+      booted: () => current?.booted ?? Promise.resolve(false),
+      show: (next) => {
+        window = next;
+        current?.show(next);
+        next.once("closed", () => void close());
+      },
+    };
+    sessions.add(session);
     closers.add(close);
-    window.once("closed", () => void close());
     launch();
+    return session;
   };
 
   return {
-    connect,
+    /** Gives the window the worker already running without one, or a worker of its own. */
+    connect: (window: W): void =>
+      ([...sessions].find((session) => !session.shown()) ?? open()).show(window),
+    /** Runs a worker with no window, unless one runs already. False when it could not start. */
+    start: (): Promise<boolean> => {
+      const [session = open()] = sessions;
+      return session.booted();
+    },
     shutdown: async (): Promise<void> => {
       await Promise.all([...closers].map((close) => close()));
     },
