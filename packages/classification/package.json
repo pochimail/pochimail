@@ -25,6 +25,7 @@
     "./ports/sender-hash-source": "./src/ports/sender-hash-source.ts",
     "./ports/topic-discoverer": "./src/ports/topic-discoverer.ts",
     "./ports/unit-of-work": "./src/ports/unit-of-work.ts",
+    "./rules/app-classifier": "./src/rules/app-classifier.ts",
     "./rules/layered-classifier": "./src/rules/layered-classifier.ts",
     "./rules/learned-layer": "./src/rules/learned-layer.ts",
     "./rules/rule-engine": "./src/rules/rule-engine.ts",

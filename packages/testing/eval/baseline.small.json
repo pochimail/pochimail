@@ -6,34 +6,34 @@
     "messages": 483
   },
   "unclassified": 0,
-  "categoryAccuracy": 1,
+  "categoryAccuracy": 0.8799,
   "categories": {
     "personal": {
       "support": 68,
       "truePositives": 68,
-      "falsePositives": 0,
+      "falsePositives": 51,
       "falseNegatives": 0,
-      "precision": 1,
+      "precision": 0.5714,
       "recall": 1,
-      "f1": 1
+      "f1": 0.7273
     },
     "transactional": {
       "support": 77,
-      "truePositives": 77,
+      "truePositives": 61,
       "falsePositives": 0,
-      "falseNegatives": 0,
+      "falseNegatives": 16,
       "precision": 1,
-      "recall": 1,
-      "f1": 1
+      "recall": 0.7922,
+      "f1": 0.8841
     },
     "notification": {
       "support": 142,
-      "truePositives": 142,
-      "falsePositives": 0,
-      "falseNegatives": 0,
-      "precision": 1,
-      "recall": 1,
-      "f1": 1
+      "truePositives": 100,
+      "falsePositives": 7,
+      "falseNegatives": 42,
+      "precision": 0.9346,
+      "recall": 0.7042,
+      "f1": 0.8032
     },
     "newsletter": {
       "support": 104,
@@ -102,12 +102,12 @@
     },
     "old-never-opened": {
       "support": 276,
-      "truePositives": 276,
-      "falsePositives": 0,
-      "falseNegatives": 0,
-      "precision": 1,
-      "recall": 1,
-      "f1": 1
+      "truePositives": 237,
+      "falsePositives": 1,
+      "falseNegatives": 39,
+      "precision": 0.9958,
+      "recall": 0.8587,
+      "f1": 0.9222
     },
     "provider-flagged": {
       "support": 0,

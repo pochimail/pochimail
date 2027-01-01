@@ -1,6 +1,5 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import type { EmailType } from "@pochimail/classification/model/email-type";
-import { createGroundTruthClassifier } from "@pochimail/classification/testing/ground-truth-classifier";
+import { createAppClassifier } from "@pochimail/classification/rules/app-classifier";
 import { describe, expect, it } from "vitest";
 import { generateMailbox, type MailboxScale } from "../fixture-mailbox/generator.ts";
 import { compareToBaseline, DEFAULT_TOLERANCE, describeRegressions } from "./compare.ts";
@@ -28,11 +27,8 @@ describe(`eval gate (${scale})`, () => {
       scale: scale as MailboxScale,
       hardCases: true,
     });
-    const labels = new Map<string, EmailType>(
-      mailbox.labels.messages.map((l) => [l.messageId, l.category]),
-    );
-    const truth = createGroundTruthClassifier(labels);
-    const degraded = env("EVAL_DEGRADE") ? degradeClassifier(truth) : truth;
+    const app = createAppClassifier();
+    const degraded = env("EVAL_DEGRADE") ? degradeClassifier(app) : app;
     const slowdown = Number(env("EVAL_SLOWDOWN") ?? 0);
     const started = performance.now();
     const report = await runEval({
