@@ -87,6 +87,7 @@ const open = (
   files: Files = [],
   failures: { next: number } = { next: 0 },
   senders: Senders = [],
+  senderNames = async () => ({ status: "ok" as const, names: [] }),
 ) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -130,7 +131,7 @@ const open = (
         sent.push(input as never);
         return { opened: true };
       },
-      "review.senderNames": () => ({ status: "ok" as const, names: [] }),
+      "review.senderNames": senderNames,
       "connections.list": ({ kind, closed, mark, search, unopened }) => {
         led.push(unopened);
         const listed = (kind === "accounts" ? connections : []).filter(
@@ -244,6 +245,13 @@ describe("connections page", () => {
     await screen.findByText("No company matches.");
     expect(document.activeElement).toBe(search);
     expect(router.state.location.search).toMatchObject({ find: "nothing" });
+  });
+
+  // Guards: a company row that is a button without a name, and opens an untitled panel, while its sender name is still being read.
+  it("names a row by its domain while the sender name is being read", async () => {
+    const unread = () => new Promise<never>(() => undefined);
+    open([connection("bank.example", "g")], [], false, [], { next: 0 }, [], unread);
+    await openDetail("bank.example");
   });
 
   it("opens the email behind a proof, for any account", async () => {
