@@ -15,11 +15,15 @@ function NeedsReconnectState({
   onAction,
   onSecondary,
   sessionSignIn = false,
-}: WithSecondary & { provider: string; sessionSignIn?: boolean }) {
+  mailAccessMissing = false,
+}: WithSecondary & { provider: string; sessionSignIn?: boolean; mailAccessMissing?: boolean }) {
   const t = useT();
   return (
     <EmptyState role="alert" object="mailbox">
       <EmptyStateTitle>{t("state.reconnect.title", { provider })}</EmptyStateTitle>
+      {mailAccessMissing && (
+        <EmptyStateDescription>{t("connect.mailAccess")}</EmptyStateDescription>
+      )}
       {sessionSignIn && <EmptyStateDescription>{t("signIn.eachLaunch")}</EmptyStateDescription>}
       <EmptyStateActions>
         <Button onClick={onAction}>{t("state.reconnect.action")}</Button>

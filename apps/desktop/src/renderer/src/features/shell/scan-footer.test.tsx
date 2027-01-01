@@ -212,7 +212,7 @@ describe("the check at launch and what the page says", () => {
     });
     await waitFor(() =>
       expect(document.querySelector('[data-slot="status-line"]')?.textContent).toContain(
-        "asked me to slow down. I can go on after",
+        "asked me to slow down. I’ll go on by myself after",
       ),
     );
   });

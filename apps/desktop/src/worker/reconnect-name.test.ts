@@ -21,6 +21,7 @@ it.each([
     listAccounts: { execute: async () => ok([{ id: "a1", provider: "imap", address }]) },
     registrationIdOf,
     accountNameOf: (id: string) => registrationOf(id).accountName,
+    lacksMailAccess: () => false,
     events: {
       subscribe: (_type: string, handler: (event: unknown) => Promise<void>) => {
         signOut = handler;

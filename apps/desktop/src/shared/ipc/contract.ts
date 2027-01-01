@@ -11,7 +11,7 @@ import { mailboxQueries } from "./mailbox-contract.ts";
 import { modelsEvents, modelsMutations, modelsQueries } from "./models-procedures.ts";
 import { overviewQueries } from "./overview-contract.ts";
 import { reviewMutations, reviewQueries } from "./review-contract.ts";
-import { accountId, count } from "./schema-parts.ts";
+import { accountId, count, lostSignIn, SCAN_FAILURES } from "./schema-parts.ts";
 import { syncChangedEvent, syncMutations, syncQueries } from "./sync-contract.ts";
 
 const oneOf = (entries: readonly { readonly id: string }[]) =>
@@ -115,7 +115,7 @@ const queries = {
       /** No password manager: the sign-in lasts until the app closes. */
       sessionSignIn: z.boolean().optional(),
       demo: z.literal(true).optional(),
-      needsReauth: z.array(z.object({ accountId, provider: z.string().max(320) })).max(100),
+      needsReauth: z.array(z.object(lostSignIn)).max(100),
     }),
   },
   ...modelsQueries,
@@ -124,6 +124,7 @@ const queries = {
 export const CONNECT_FAILURES = [
   "not-configured",
   "no-address",
+  "mail-access",
   "provider-failed",
   "admin-approval",
   "wrong-password",
@@ -134,7 +135,6 @@ export const CONNECT_FAILURES = [
 
 export const RECONNECT_FAILURES = [...CONNECT_FAILURES, "not-found", "wrong-account"] as const;
 const REMOVE_FAILURES = ["not-found", "storage-unavailable", "unknown"] as const;
-
 export const CONNECT_CALL_TIMEOUT_MS = 6 * 60_000;
 
 const mutations = {
@@ -253,7 +253,7 @@ const subscriptions = {
       z.object({
         type: z.literal("ScanFailed"),
         accountId,
-        reason: z.enum(["offline", "rate-limited", "auth-expired", "model-unavailable", "unknown"]),
+        reason: z.enum(SCAN_FAILURES),
         resumeAt: z.number().int().nonnegative().optional(),
       }),
       syncChangedEvent,
@@ -262,7 +262,7 @@ const subscriptions = {
       z.object({ type: z.literal("Online") }),
       z.object({ type: z.literal("RateLimited"), provider: z.string().min(1), resumeAt: count }),
       z.object({ type: z.literal("SyncResumed") }),
-      z.object({ type: z.literal("NeedsReauth"), accountId, provider: z.string().min(1) }),
+      z.object({ type: z.literal("NeedsReauth"), ...lostSignIn }),
       z.object({ type: z.literal("Reconnected"), accountId }),
       z.object({ type: z.literal("AccountRemoved"), accountId }),
       ...modelsEvents,

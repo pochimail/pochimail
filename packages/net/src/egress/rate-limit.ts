@@ -10,6 +10,7 @@ import {
   type HttpRequest,
   type HttpResponse,
   RequestCancelledError,
+  RequestFailedError,
 } from "./http-client.ts";
 
 interface BucketConfig {
@@ -51,7 +52,17 @@ export interface RateLimitedClient {
 
 const IDEMPOTENT_METHODS = new Set(["GET", "HEAD", "PUT", "DELETE"]);
 const THROTTLE_STATUSES = new Set([429, 503]);
-const THROTTLE_REASONS = /rateLimitExceeded|userRateLimitExceeded/;
+const THROTTLE_REASONS = /rateLimitExceeded|userRateLimitExceeded|quotaExceeded|dailyLimitExceeded/;
+const SERVER_ERROR_STATUSES = new Set([500, 502, 504]);
+// A passing fault is worth two more tries; a lasting one should not keep the person waiting.
+const TRANSIENT_ATTEMPTS = 3;
+
+/** A server error or a dropped answer. A connection never made is offline, and said at once. */
+const isTransient = (result: Result<HttpResponse, HttpClientError>): boolean => {
+  if (result.ok) return SERVER_ERROR_STATUSES.has(result.value.status);
+  if (result.error instanceof RequestFailedError) return !result.error.unsent;
+  return result.error.kind === "timeout";
+};
 const isThrottle = (response: HttpResponse): boolean =>
   THROTTLE_STATUSES.has(response.status) ||
   (response.status === 403 && THROTTLE_REASONS.test(response.body));
@@ -156,6 +167,12 @@ export const createRateLimitedClient = (options: {
         }
 
         const result = await options.inner.request(httpRequest);
+        if (idempotent && attempt < TRANSIENT_ATTEMPTS && isTransient(result)) {
+          const delay = retryDelayMs(attempt, policy, options.random);
+          if (!(await options.sleep(delay, request.signal)))
+            return err(new RequestCancelledError());
+          continue;
+        }
         if (!result.ok) return result;
         const response = result.value;
         if (!isThrottle(response)) {

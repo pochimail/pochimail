@@ -13,6 +13,8 @@ export interface OAuthProviderConfig {
   readonly revokeUrl: string | null;
   readonly authorizationParams: Readonly<Record<string, string>>;
   readonly scopes: Readonly<Record<ScopeTier, readonly string[]>>;
+  /** The scope no mail can be read without, where consent lets a person leave it out. */
+  readonly mailScope?: string;
 }
 
 export const scopesFor = (config: OAuthProviderConfig, tier: ScopeTier): readonly string[] =>
@@ -38,8 +40,11 @@ export const clientCredentialsFrom = (
     : { client_id: clientId, client_secret: secret };
 };
 
-export const scopeUpgradeNeeded = (
+/** True when the person signed in and left the mail permission out. No scopes recorded says nothing. */
+export const lacksMailAccess = (
   config: OAuthProviderConfig,
   grantedScopes: readonly string[],
-  tier: ScopeTier,
-): boolean => scopesFor(config, tier).some((scope) => !grantedScopes.includes(scope));
+): boolean =>
+  config.mailScope !== undefined &&
+  grantedScopes.length > 0 &&
+  !grantedScopes.includes(config.mailScope);

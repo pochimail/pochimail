@@ -30,9 +30,11 @@ type SettingsAccount = OutputOf<"accounts.list">[number];
 function AccountItem({
   account,
   signedOut,
+  mailAccessMissing,
   flagsUnread,
 }: {
   account: SettingsAccount;
+  mailAccessMissing: boolean;
   signedOut: boolean;
   flagsUnread: boolean;
 }) {
@@ -51,12 +53,12 @@ function AccountItem({
   const folders = answers?.[account.id];
   const foldersId = `settings-folders-${account.id}`;
   const Row = signedOut ? SignedOutRow : AccountRow;
+  let lost: string | undefined;
+  if (signedOut) lost = t(mailAccessMissing ? "connect.mailAccess" : "accounts.needsReauth");
   return (
     <Row>
       {signedOut ? <SignedOutGlyph /> : <AccountGlyph provider={account.provider} />}
-      <AccountText address={account.displayName}>
-        {signedOut ? t("accounts.needsReauth") : note}
-      </AccountText>
+      <AccountText address={account.displayName}>{lost ?? note}</AccountText>
       <AccountActions>
         {signedOut && (
           <Button
@@ -142,6 +144,9 @@ export function AccountsSection() {
           key={account.id}
           account={account}
           signedOut={needsReauth.some((entry) => entry.accountId === account.id)}
+          mailAccessMissing={needsReauth.some(
+            (entry) => entry.accountId === account.id && entry.mailAccessMissing === true,
+          )}
           flagsUnread={
             syncs.data?.some((entry) => entry.accountId === account.id && entry.flagsUnread) ??
             false

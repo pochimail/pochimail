@@ -1,11 +1,6 @@
 import { expect, it } from "vitest";
 import { MissingClientConfig } from "./errors.ts";
-import {
-  clientIdFrom,
-  type OAuthProviderConfig,
-  scopesFor,
-  scopeUpgradeNeeded,
-} from "./providers.ts";
+import { clientIdFrom, lacksMailAccess, type OAuthProviderConfig } from "./providers.ts";
 
 const config = (id: string): OAuthProviderConfig => ({
   id,
@@ -18,12 +13,13 @@ const config = (id: string): OAuthProviderConfig => ({
   scopes: { read: ["openid", "mail.read"], modify: ["openid", "mail.write"] },
 });
 
-it("raising the tier from read to modify asks for a new consent (guards acting without the write scope)", () => {
-  const example = config("example");
-  const grantedForRead = scopesFor(example, "read");
-  expect(scopeUpgradeNeeded(example, grantedForRead, "read")).toBe(false);
-  expect(scopeUpgradeNeeded(example, grantedForRead, "modify")).toBe(true);
-  expect(scopeUpgradeNeeded(example, scopesFor(example, "modify"), "modify")).toBe(false);
+it("a sign-in without the mail scope is told apart (guards connecting a mailbox that cannot be read)", () => {
+  const example = { ...config("example"), mailScope: "mail.write" };
+  expect(lacksMailAccess(example, ["openid"])).toBe(true);
+  expect(lacksMailAccess(example, ["openid", "mail.write"])).toBe(false);
+  // An account stored with no scopes says nothing either way.
+  expect(lacksMailAccess(example, [])).toBe(false);
+  expect(lacksMailAccess(config("example"), ["openid"])).toBe(false);
 });
 
 it("a missing client id is a typed error naming the provider (guards a hard-coded client id or a crash)", () => {

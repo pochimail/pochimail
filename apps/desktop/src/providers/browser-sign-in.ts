@@ -5,7 +5,7 @@ import { ProviderFailed } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
 import { InvalidCallback, MissingClientConfig, SignInCancelled } from "@pochimail/net/oauth/errors";
 import type { FetchLike } from "@pochimail/net/oauth/http";
-import type { OAuthProviderConfig } from "@pochimail/net/oauth/providers";
+import { lacksMailAccess, type OAuthProviderConfig } from "@pochimail/net/oauth/providers";
 import { createOAuthRevoker } from "@pochimail/net/oauth/revoke";
 import { OAuthSignIn, type SignInError, type SignInGrant } from "@pochimail/net/oauth/sign-in";
 
@@ -48,13 +48,15 @@ export const createBrowserSignIn = (
       const config = deps.configOf(provider);
       const grant = await flow.execute({ tier: "modify", config }, signal);
       if (!grant.ok) return err(refusalOf(grant.error));
+      const discard = async (reason: SignInRefusal["reason"]) => {
+        await revoke(grant.value.refreshToken, new AbortController().signal);
+        return err({ reason });
+      };
+      if (lacksMailAccess(config, grant.value.scopes)) return discard("mail-access");
       const read = await addressOf?.(grant.value, signal);
       if (read?.ok === false) return err(refusalOf(read.error));
       const address = read?.value ?? grant.value.address;
-      if (address === undefined) {
-        await revoke(grant.value.refreshToken, new AbortController().signal);
-        return err({ reason: "no-address" });
-      }
+      if (address === undefined) return discard("no-address");
       const { refreshToken: credentials, scopes: grantedScopes } = grant.value;
       return ok({ address, credentials, grantedScopes });
     },

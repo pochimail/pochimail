@@ -24,6 +24,7 @@ interface HandlerDeps {
   readonly registrationIdOf: (account: Account) => string;
   /** What a registration calls its accounts, when it has a name for them. */
   readonly accountNameOf: (registrationId: string) => string | undefined;
+  readonly lacksMailAccess: (account: Account) => boolean;
   readonly getOverview: GetOverview;
   readonly types: CountTypes;
   readonly unclassified: CountUnclassified;
@@ -44,6 +45,7 @@ const scanFailureReason = (code: string): ScanFailureReason => {
   if (code === "provider.offline") return "offline";
   if (code === "provider.rate_limited") return "rate-limited";
   if (code === "provider.auth_expired") return "auth-expired";
+  if (code === "provider.failed") return "provider-failed";
   if (code === "ai.unavailable") return "model-unavailable";
   return "unknown";
 };
@@ -73,6 +75,11 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
     deps.accountNameOf(deps.registrationIdOf(account)) ?? account.address;
   const appEventEmitters = new Set<(event: EventOf<"app.events">) => void>();
   const needsReauth = new Map<string, string>();
+  const reauthEntry = (account: Account, accountId: string, provider: string) => ({
+    accountId,
+    provider,
+    ...(deps.lacksMailAccess(account) ? { mailAccessMissing: true as const } : {}),
+  });
   const emitAppEvent = (event: EventOf<"app.events">) => {
     if (event.type === "NeedsReauth") needsReauth.set(event.accountId, event.provider);
     if (event.type === "Reconnected" || event.type === "AccountRemoved")
@@ -85,11 +92,7 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
     const accounts = unwrapOrThrow(await deps.listAccounts.execute(workspaceId));
     const account = accounts.find((item) => item.id === accountId);
     if (account === undefined) return;
-    emitAppEvent({
-      type: "NeedsReauth",
-      accountId,
-      provider: nameOf(account),
-    });
+    emitAppEvent({ type: "NeedsReauth", ...reauthEntry(account, accountId, nameOf(account)) });
   });
   return {
     emitAppEvent,
@@ -99,7 +102,11 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
         return {
           status: "ready",
           hasConnectedAccount: accounts.length > 0,
-          needsReauth: [...needsReauth].map(([accountId, provider]) => ({ accountId, provider })),
+          needsReauth: accounts.flatMap((account) => {
+            const lost = needsReauth.get(account.id);
+            if (lost === undefined && !deps.lacksMailAccess(account)) return [];
+            return [reauthEntry(account, account.id, lost ?? nameOf(account))];
+          }),
         };
       },
       "accounts.list": async () =>

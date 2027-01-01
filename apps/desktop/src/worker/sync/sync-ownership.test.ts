@@ -29,14 +29,14 @@ describe("who runs an account's sync, and when", () => {
   it("retries a failed first scan quietly at each tick and finishes it once the provider answers", async () => {
     // Guards: a failed first scan that is forgotten (mail never syncs) or announced again at every tick (a toast per minute).
     const { kit, gmail } = await start();
-    gmail.failNext(500, { times: 1000 });
+    gmail.failNext(400, { times: 1000 });
     const id = await kit.connect("one@example.test", { waitForScan: false });
     await vi.waitFor(() => expect(count(kit, "ScanFailed")).toBe(1));
     await kit.advance(180_000);
     expect(count(kit, "ScanFailed")).toBe(1);
     expect(await kit.scanned()).toBe(0);
 
-    gmail.failNext(500, { times: 0 });
+    gmail.failNext(400, { times: 0 });
     await kit.advance(120_000);
     await vi.waitFor(async () => expect(await kit.scanned()).toBe(3));
     expect(count(kit, "ScanCompleted")).toBe(1);

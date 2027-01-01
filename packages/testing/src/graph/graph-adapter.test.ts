@@ -127,7 +127,7 @@ describe("Graph adapter", () => {
     const limited = await h.provider.sync(null, live());
     expect(!limited.ok && limited.error).toBeInstanceOf(RateLimited);
     h.clock.advance(30_000);
-    h.server.failNext(500);
+    h.server.failNext(500, { times: 3 });
     const failed = await h.provider.sync(null, live());
     expect(!failed.ok && failed.error).toBeInstanceOf(ProviderFailed);
   });

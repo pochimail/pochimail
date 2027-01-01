@@ -22,6 +22,7 @@ export type ProblemKey =
   | "connect.cancelled"
   | "connect.notConfigured"
   | "connect.noAddress"
+  | "connect.mailAccess"
   | "connect.providerFailed"
   | "connect.adminApproval"
   | "connect.storageUnavailable";
@@ -32,6 +33,7 @@ const problemKey = (outcome: Outcome | undefined, threw: boolean): ProblemKey | 
   if (outcome?.status !== "failed") return undefined;
   if (outcome.reason === "not-configured") return "connect.notConfigured";
   if (outcome.reason === "no-address") return "connect.noAddress";
+  if (outcome.reason === "mail-access") return "connect.mailAccess";
   if (outcome.reason === "provider-failed") return "connect.providerFailed";
   if (outcome.reason === "admin-approval") return "connect.adminApproval";
   if (outcome.reason === "storage-unavailable") return "connect.storageUnavailable";

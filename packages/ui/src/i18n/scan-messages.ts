@@ -6,7 +6,7 @@ export const scanMessages = {
     "scan.line.queued": { text: "Waiting to read", params: [] },
     "scan.line.checking": { text: "Checking…", params: [] },
     "scan.line.waiting": {
-      text: "Your provider asked me to slow down. I can go on after {time}.",
+      text: "Your provider asked me to slow down. I’ll go on by myself after {time}.",
       params: ["time"],
     },
     "scan.stopped.title": { text: "I couldn’t check your mail.", params: [] },
@@ -37,6 +37,10 @@ export const scanMessages = {
       text: "The local model isn’t ready yet. Try again in a moment.",
       params: [],
     },
+    "scan.line.reason.provider-failed": {
+      text: "Your email provider refused the request. Nothing was changed.",
+      params: [],
+    },
     "scan.line.reason.unknown": {
       text: "Something interrupted the check. Nothing was changed.",
       params: [],
@@ -49,7 +53,7 @@ export const scanMessages = {
     "scan.line.queued": { text: "Lecture en attente", params: [] },
     "scan.line.checking": { text: "Analyse en cours…", params: [] },
     "scan.line.waiting": {
-      text: "Votre fournisseur me demande de ralentir. Je pourrai reprendre après {time}.",
+      text: "Votre fournisseur me demande de ralentir. Je reprendrai après {time}.",
       params: ["time"],
     },
     "scan.stopped.title": { text: "Je n’ai pas pu analyser vos e-mails.", params: [] },
@@ -83,6 +87,10 @@ export const scanMessages = {
       text: "Le modèle local n’est pas encore prêt. Réessayez dans un instant.",
       params: [],
     },
+    "scan.line.reason.provider-failed": {
+      text: "Votre messagerie a refusé la demande. Rien n’a été modifié.",
+      params: [],
+    },
     "scan.line.reason.unknown": {
       text: "L’analyse a été interrompue. Rien n’a été modifié.",
       params: [],
@@ -95,7 +103,7 @@ export const scanMessages = {
     "scan.line.queued": { text: "読み取り待ち", params: [] },
     "scan.line.checking": { text: "確認中…", params: [] },
     "scan.line.waiting": {
-      text: "プロバイダーから速度を落とすよう求められました。{time}以降に再開できます。",
+      text: "プロバイダーから速度を落とすよう求められました。{time}以降に自動で再開します。",
       params: ["time"],
     },
     "scan.stopped.title": { text: "メールを確認できませんでした。", params: [] },
@@ -127,6 +135,10 @@ export const scanMessages = {
     },
     "scan.line.reason.model-unavailable": {
       text: "ローカルモデルの準備ができていません。少し待ってからもう一度お試しください。",
+      params: [],
+    },
+    "scan.line.reason.provider-failed": {
+      text: "メールプロバイダーにリクエストを拒否されました。何も変更されていません。",
       params: [],
     },
     "scan.line.reason.unknown": {

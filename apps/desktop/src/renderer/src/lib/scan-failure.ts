@@ -4,6 +4,7 @@ export type ScanFailureReason =
   | "offline"
   | "rate-limited"
   | "auth-expired"
+  | "provider-failed"
   | "model-unavailable"
   | "unknown";
 

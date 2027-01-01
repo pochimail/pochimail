@@ -29,6 +29,7 @@ export function ReconnectGate({ children }: { readonly children: ReactNode }) {
     <NeedsReconnectState
       provider={first.provider}
       sessionSignIn={state?.sessionSignIn ?? false}
+      mailAccessMissing={first.mailAccessMissing ?? false}
       onAction={() => void reconnect(first.accountId)}
       onSecondary={() => void navigate({ to: "/settings", search: (prev) => prev })}
     />

@@ -16,7 +16,7 @@ import {
   RequestFailedError,
 } from "@pochimail/net/egress/http-client";
 import type { RateLimitedClient } from "@pochimail/net/egress/rate-limit";
-import { GMAIL_BASE } from "./api.ts";
+import { errorSchema, GMAIL_BASE } from "./api.ts";
 
 interface GmailClientDeps {
   readonly http: RateLimitedClient;
@@ -104,9 +104,33 @@ export class GmailClient {
   }
 }
 
+const MISSING_SCOPE = new Set(["insufficientPermissions", "ACCESS_TOKEN_SCOPE_INSUFFICIENT"]);
+const REASON_CODE = /^[A-Za-z_]{1,64}$/;
+
+function reasonsOf(body: string): string[] {
+  try {
+    const parsed = errorSchema.safeParse(JSON.parse(body));
+    if (!parsed.success) return [];
+    const { errors, details } = parsed.data.error;
+    return [...errors, ...details].flatMap(({ reason }) =>
+      reason !== undefined && REASON_CODE.test(reason) ? [reason] : [],
+    );
+  } catch {
+    return [];
+  }
+}
+
+function refusal(status: number, body: string): MailProviderError {
+  const reasons = reasonsOf(body);
+  // Signed in without the right to read mail: only signing in again can grant it.
+  if (status === 403 && reasons.some((reason) => MISSING_SCOPE.has(reason)))
+    return new AuthExpired();
+  return new ProviderFailed(["Gmail answered", status, ...reasons.slice(0, 1)].join(" "));
+}
+
 function answer({ status, body }: HttpResponse): Result<GmailReply, MailProviderError> {
   if (status === 401 || status === 404) return ok({ status, json: null });
-  if (status < 200 || status >= 300) return err(new ProviderFailed(`Gmail answered ${status}`));
+  if (status < 200 || status >= 300) return err(refusal(status, body));
   if (body === "") return ok({ status, json: null });
   try {
     return ok({ status, json: JSON.parse(body) as unknown });

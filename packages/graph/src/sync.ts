@@ -2,9 +2,10 @@ import type { MailProviderError } from "@pochimail/actions/ports/mail-commands";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { ProviderFailed } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
-import { err, ok } from "@pochimail/kernel/result";
+import { err, ok, type Result } from "@pochimail/kernel/result";
 import { messageIdSchema } from "@pochimail/kernel/schemas";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
+import { readFailed } from "@pochimail/mailbox/policies/unreadable-mail";
 import type { FlaggedIds, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import {
   deltaSchema,
@@ -183,16 +184,10 @@ export class GraphSync {
     ids: readonly string[],
     signal: CancelSignal,
   ): AsyncResult<IncomingMessage[], MailProviderError> {
-    const replies = await this.read(ids, signal);
-    const read: GraphMessage[] = [];
-    let skipped = 0;
-    for (const reply of replies) {
-      if (!reply.ok) return reply;
-      if (reply.value.status === 404) continue;
-      const parsed = messageSchema.safeParse(reply.value.json);
-      if (parsed.success) read.push(parsed.data);
-      else skipped += 1;
-    }
+    const answered = readable(await this.read(ids, signal));
+    if (!answered.ok) return answered;
+    const { read } = answered.value;
+    let { skipped } = answered.value;
     const counts = await this.attachments.countFiles(
       read.filter((m) => m.hasAttachments).map((m) => m.id),
       signal,
@@ -209,6 +204,29 @@ export class GraphSync {
     if (skipped > 0) this.onSkipped?.(skipped);
     return ok(out);
   }
+}
+
+/** The messages Graph handed over, and how many it would not or that cannot be read. */
+function readable(
+  replies: Awaited<ReturnType<ReturnType<typeof createMessageReader>>>,
+): Result<{ read: GraphMessage[]; skipped: number }, MailProviderError> {
+  // Anything but a refusal of one message stops the page, which is read again from its cursor.
+  const stopped = replies.find((r) => !r.ok && !(r.error instanceof ProviderFailed));
+  if (stopped?.ok === false) return stopped;
+  const read: GraphMessage[] = [];
+  const refused: MailProviderError[] = [];
+  let skipped = 0;
+  for (const reply of replies) {
+    if (!reply.ok) refused.push(reply.error);
+    else if (reply.value.status !== 404) {
+      const parsed = messageSchema.safeParse(reply.value.json);
+      if (parsed.success) read.push(parsed.data);
+      else skipped += 1;
+    }
+  }
+  const [first] = refused;
+  if (first !== undefined && readFailed(read.length, refused.length)) return err(first);
+  return ok({ read, skipped: skipped + refused.length });
 }
 
 const batch = (

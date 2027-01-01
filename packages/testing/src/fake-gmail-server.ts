@@ -29,6 +29,11 @@ export interface RecordedRequest {
   readonly body: unknown;
 }
 
+interface Refusal {
+  readonly status: number;
+  readonly reason?: string;
+}
+
 interface Stored {
   readonly message: FakeGmailMessage;
   readonly labels: Set<string>;
@@ -51,6 +56,8 @@ export interface FakeGmailServer {
   purge(id: string): void;
   failNext(status: number, options?: { times?: number; skip?: number; retryAfter?: string }): void;
   expireHistory(): void;
+  /** Refuses the requests the rule names, each time, with Google's reason code. */
+  refuseWhen(rule: ((request: RecordedRequest) => Refusal | undefined) | undefined): void;
   acceptOnly(token: string): void;
   requests(): readonly RecordedRequest[];
 }
@@ -73,6 +80,7 @@ export function createFakeGmailServer(): FakeGmailServer {
   let attachmentReads = 0;
   let token: string | null = null;
   let fault: { status: number; times: number; skip: number; retryAfter?: string } | null = null;
+  let refusing: ((request: RecordedRequest) => Refusal | undefined) | undefined;
   const log: RecordedRequest[] = [];
 
   const relabel = (s: Stored, add: readonly string[], remove: readonly string[]) => {
@@ -201,7 +209,13 @@ export function createFakeGmailServer(): FakeGmailServer {
     const url = new URL(rawUrl);
     const path = url.pathname.startsWith(PREFIX) ? url.pathname.slice(PREFIX.length) : url.pathname;
     const body = init.body === undefined ? undefined : (JSON.parse(init.body) as unknown);
-    log.push({ method: init.method ?? "GET", path, query: url.searchParams, body });
+    const request = { method: init.method ?? "GET", path, query: url.searchParams, body };
+    log.push(request);
+    const refusal = refusing?.(request);
+    if (refusal !== undefined)
+      return reply(refusal.status, {
+        error: { code: refusal.status, errors: [{ reason: refusal.reason ?? "backendError" }] },
+      });
     if (fault !== null && fault.skip > 0) fault.skip -= 1;
     else if (fault !== null && fault.times > 0) {
       fault.times -= 1;
@@ -262,6 +276,9 @@ export function createFakeGmailServer(): FakeGmailServer {
     expireHistory() {
       historyId += 1;
       oldestKept = historyId;
+    },
+    refuseWhen(rule) {
+      refusing = rule;
     },
     acceptOnly(value) {
       token = value;

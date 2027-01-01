@@ -18,7 +18,14 @@ export const recordAccountEvent = (queryClient: QueryClient, event: AccountEvent
   queryClient.setQueryData<NeedsReauthAccounts>(queryKeys.needsReauth(), (current = NONE) => {
     const others = current.filter((account) => account.accountId !== event.accountId);
     return event.type === "NeedsReauth"
-      ? [...others, { accountId: event.accountId, provider: event.provider }]
+      ? [
+          ...others,
+          {
+            accountId: event.accountId,
+            provider: event.provider,
+            ...(event.mailAccessMissing ? { mailAccessMissing: true as const } : {}),
+          },
+        ]
       : others;
   });
 };
@@ -43,6 +50,7 @@ export const useSignedOut = (accountIds: readonly string[]): readonly string[] =
 type ReconnectFailure = Extract<OutputOf<"accounts.reconnect">, { status: "failed" }>["reason"];
 
 const reconnectProblem = (reason: ReconnectFailure) => {
+  if (reason === "mail-access") return "connect.mailAccess";
   if (reason === "wrong-account") return "reconnect.wrongAccount";
   if (reason === "admin-approval") return "connect.adminApproval";
   return "reconnect.failed";

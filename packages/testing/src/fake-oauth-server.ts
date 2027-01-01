@@ -16,6 +16,8 @@ export interface FakeOAuthServer {
   issueRefreshToken(): string;
   revokeRefreshToken(token: string): void;
   signInAs(address: string): void;
+  /** The scopes every later token answer reports, as when a person leaves one out. */
+  grantOnly(scopes: readonly string[] | undefined): void;
   /** `description` is what the provider adds to its refusal. */
   denyNextConsent(description?: string): void;
   refreshRequests(): number;
@@ -72,6 +74,8 @@ export const startFakeOAuthServer = async (
   let challenge: string | undefined;
   let denial: { readonly description?: string | undefined } | undefined;
   let signedInAs = options.address;
+  let granted: readonly string[] | undefined;
+  const scope = () => (granted === undefined ? {} : { scope: granted.join(" ") });
   const expiresIn = options.expiresIn ?? 3600;
   const rotateRefreshTokens = options.rotateRefreshTokens ?? false;
 
@@ -139,6 +143,7 @@ export const startFakeOAuthServer = async (
             ...(refresh === undefined ? {} : { refresh_token: refresh }),
             token_type: "Bearer",
             expires_in: expiresIn,
+            ...scope(),
           });
           return;
         }
@@ -167,6 +172,7 @@ export const startFakeOAuthServer = async (
                 }),
             token_type: "Bearer",
             expires_in: expiresIn,
+            ...scope(),
           });
           return;
         }
@@ -200,6 +206,9 @@ export const startFakeOAuthServer = async (
     },
     signInAs: (address) => {
       signedInAs = address;
+    },
+    grantOnly: (scopes) => {
+      granted = scopes;
     },
     denyNextConsent: (description) => {
       denial = { description };

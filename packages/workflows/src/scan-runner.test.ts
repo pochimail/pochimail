@@ -31,6 +31,7 @@ const setup = async (execute: Execute) => {
   const clock = { now: () => new Date(Date.UTC(2026, 0, 1, 0, minutes++)) };
   const scanFor = vi.fn(() => ({ execute }) as unknown as RunScan);
   const runner = new ScanRunner({
+    timer: { set: () => () => {} },
     uow,
     workspaceId: WS_A,
     clock,

@@ -4,7 +4,7 @@ import { accountSecretKey, ConnectAccount } from "@pochimail/accounts/use-cases/
 import { MarkAccountNeedsReauth } from "@pochimail/accounts/use-cases/mark-account-needs-reauth";
 import { RemoveAccount } from "@pochimail/accounts/use-cases/remove-account";
 import { AuthExpired, Cancelled } from "@pochimail/kernel/errors";
-import { scopeUpgradeNeeded } from "@pochimail/net/oauth/providers";
+import { lacksMailAccess } from "@pochimail/net/oauth/providers";
 import { createOAuthRevoker } from "@pochimail/net/oauth/revoke";
 import { createAccessTokenSource } from "@pochimail/net/oauth/tokens";
 import type { OutboxEntry } from "@pochimail/pipeline/outbox";
@@ -128,8 +128,8 @@ it("stores the scopes granted at sign-in with the account, so raising autonomy k
   expect(stored.ok).toBe(true);
   if (!stored.ok) return;
   expect(stored.value.grantedScopes).toEqual(google.scopes.read);
-  expect(scopeUpgradeNeeded(google, stored.value.grantedScopes, "read")).toBe(false);
-  expect(scopeUpgradeNeeded(google, stored.value.grantedScopes, "modify")).toBe(true);
+  const mailScope = google.scopes.modify.at(-1) as string;
+  expect(lacksMailAccess({ ...google, mailScope }, stored.value.grantedScopes)).toBe(true);
 });
 
 it("removing an account revokes the token at the provider, then deletes the secret and the local data (guards credentials left behind)", async () => {

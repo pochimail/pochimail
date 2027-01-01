@@ -69,7 +69,8 @@ const failureView = (
       status: "error",
       words: { kind: "waiting", until: resumeAt },
       count: null,
-      action: "retry",
+      // The scan starts again by itself.
+      action: null,
     };
   if (reason === "offline")
     return { status: "offline", words: { kind: "offline" }, count: null, action: "retry" };

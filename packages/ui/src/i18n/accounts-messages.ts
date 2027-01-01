@@ -33,6 +33,10 @@ export const accountsMessages = {
       text: "I couldn’t reconnect your account. Please try again.",
       params: [],
     },
+    "connect.mailAccess": {
+      text: "Access to your email wasn’t allowed. Sign in again and tick the box for your email.",
+      params: [],
+    },
     "reconnect.wrongAccount": {
       text: "That sign-in was for a different account. Choose the account I lost access to.",
       params: [],
@@ -85,6 +89,10 @@ export const accountsMessages = {
     },
     "reconnect.failed": {
       text: "Je n’ai pas pu reconnecter votre compte. Veuillez réessayer.",
+      params: [],
+    },
+    "connect.mailAccess": {
+      text: "L’accès à vos e-mails n’a pas été autorisé. Reconnectez-vous et cochez la case de vos e-mails.",
       params: [],
     },
     "reconnect.wrongAccount": {
@@ -142,6 +150,10 @@ export const accountsMessages = {
     },
     "reconnect.failed": {
       text: "アカウントを再接続できませんでした。もう一度お試しください。",
+      params: [],
+    },
+    "connect.mailAccess": {
+      text: "メールへのアクセスが許可されませんでした。もう一度サインインして、メールのチェックボックスをオンにしてください。",
       params: [],
     },
     "reconnect.wrongAccount": {
