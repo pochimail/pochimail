@@ -60,6 +60,8 @@ for (const colorScheme of COLOR_SCHEMES) {
         ["settings", copy("settings.title")],
       ];
       for (const [name, title] of screens) {
+        // Activity adds the year to a day from another year: hold the demo's own year.
+        if (name === "activity") await page.clock.setFixedTime(new Date("2026-12-01T12:00:00"));
         await page
           .getByRole("navigation", { name: copy("nav.label") })
           .getByRole("link", { name: title })
