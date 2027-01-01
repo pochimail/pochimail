@@ -10,8 +10,11 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createLogger } from "@pochimail/logger/logger";
 import { expect, it } from "vitest";
-import { setAsideForeignData } from "./set-aside.ts";
+import { fakeVault } from "#test-support/fake-key-vault.ts";
+import { setAsideForeignData, setAsideUnsavedKeyData } from "./set-aside.ts";
+import { createStorageGate } from "./storage-gate.ts";
 
 const OLD = ["db.key", "pochimail.db", "pochimail.db-wal", "secrets.json"];
 const foreign = (key: Buffer) => key.toString().startsWith("old");
@@ -63,4 +66,50 @@ it("moves nothing it does not know to be old", () => {
   if (process.platform === "win32" || process.getuid?.() === 0) return;
   expect(() => setAsideForeignData(unreadable, "db.key", foreign)).not.toThrow();
   expect(listed(unreadable)).toEqual([...OLD, "notes.txt"].sort());
+});
+
+const logger = createLogger({ sink: { write: () => undefined } });
+const lostKeyVault = fakeVault({
+  decryptStringAsync: async () => {
+    throw new Error("another key wrapped this");
+  },
+});
+const firstLaunchKilled = () => {
+  const directory = mkdtempSync(join(tmpdir(), "pochimail-lost-"));
+  for (const name of ["db.key", "pochimail.db"]) writeFileSync(join(directory, name), name);
+  return directory;
+};
+
+// Guards: a first launch killed on Windows leaving the app blocked at every later launch.
+it("starts afresh when the key was never saved and nobody had signed in", async () => {
+  const directory = firstLaunchKilled();
+  await setAsideUnsavedKeyData(directory, lostKeyVault, "win32", logger);
+  expect(listed(directory)).toEqual(["set-aside"]);
+  expect(listed(directory, "set-aside", "1")).toEqual(["db.key", "pochimail.db"]);
+  const gate = createStorageGate({
+    vault: lostKeyVault,
+    platform: "win32",
+    directory,
+    databaseFile: join(directory, "pochimail.db"),
+    logger,
+  });
+  expect(await gate.status()).toBe("ready");
+});
+
+// Guards: data with a sign-in, a readable key or another OS's data moved away.
+it.each([
+  ["a sign-in was stored", "win32", lostKeyVault, ["secrets.json"]],
+  ["the key reads", "win32", fakeVault(), []],
+  [
+    "the keychain is unavailable",
+    "win32",
+    fakeVault({ isAsyncEncryptionAvailable: async () => false }),
+    [],
+  ],
+  ["the system is not Windows", "darwin", lostKeyVault, []],
+] as const)("leaves everything in place when %s", async (_, platform, vault, extra) => {
+  const directory = firstLaunchKilled();
+  for (const name of extra) writeFileSync(join(directory, name), name);
+  await setAsideUnsavedKeyData(directory, vault, platform, logger);
+  expect(listed(directory)).toEqual(["db.key", "pochimail.db", ...extra].sort());
 });
