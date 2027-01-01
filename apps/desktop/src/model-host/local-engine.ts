@@ -7,11 +7,7 @@ import { createHeadsClassifier } from "@pochimail/ai/heads/heads";
 import { createLlamaRuntime } from "@pochimail/ai/llm/llama-runtime";
 import { createLlmProvider } from "@pochimail/ai/llm/llm-provider";
 import { bundledHeads } from "@pochimail/ai/manifest";
-import { createLayeredClassifier } from "@pochimail/classification/rules/layered-classifier";
-import {
-  createRulesClassifier,
-  RULES_UNSURE_REASON,
-} from "@pochimail/classification/rules/rules-classifier";
+import { createAppClassifier } from "@pochimail/classification/rules/app-classifier";
 import type { ModelHostEngine } from "./serve.ts";
 
 interface ModelPaths {
@@ -54,10 +50,6 @@ export const createLocalEngine = (
     weights === undefined
       ? []
       : [createHeadsClassifier({ embedder, embedderId: bundledHeads.embedderId, weights })];
-  const classifier = createLayeredClassifier([createRulesClassifier(), ...heads], {
-    category: "personal",
-    confidence: 0.3,
-    reason: RULES_UNSURE_REASON,
-  });
+  const classifier = createAppClassifier(heads);
   return { classifier, llm, embedder, unloadLlm: () => llm.unload() };
 };
