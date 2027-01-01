@@ -125,6 +125,7 @@ export function ConnectionsPage({
     // The counts first, or companies would move to the top after the list is shown.
     enabled: loaded && !noAccount && !sent.loading,
     placeholderData: keepPreviousData,
+    select: choices.shown,
   });
   const first = pages.data?.pages[0];
   const listed = pages.data?.pages.flatMap((page) => page.connections);

@@ -13,7 +13,9 @@ import { silentLogger } from "#test-support/silent-logger.ts";
 
 afterEach(() => {
   led.length = 0;
+  listeners.length = 0;
   saving = Promise.resolve();
+  held = [{ accountId: "g", mark: null }];
   toast.dismiss();
   cleanup();
   vi.unstubAllGlobals();
@@ -52,8 +54,24 @@ type Files = OutputOf<"documents.files">["files"];
 type Senders = OutputOf<"review.senders">["items"];
 /** The companies each list read was asked to lead with. */
 const led: (readonly string[] | undefined)[] = [];
-/** Saving a mark waits on this. */
+/** Saving a choice waits on this. */
 let saving = Promise.resolve();
+/** The marks each account held before the one being saved. */
+let held: OutputOf<"connections.mark">["was"] = [{ accountId: "g", mark: null }];
+/** Every listener on app events. */
+const listeners: ((event: { type: "ActionUndone"; actionId: string }) => void)[] = [];
+/** Tells the app that the mailbox changed, as a scan does. */
+const changeMailbox = () => {
+  for (const emit of listeners) emit({ type: "ActionUndone", actionId: "action_1" });
+};
+
+const holdSaves = () => {
+  let settle = { save: () => {}, refuse: () => {} };
+  saving = new Promise((resolve, reject) => {
+    settle = { save: resolve, refuse: () => reject(new Error("not saved")) };
+  });
+  return settle;
+};
 
 const sender = (
   senderKey: string,
@@ -154,10 +172,11 @@ const open = (
       "connections.mark": async (input) => {
         sent.push(input);
         await saving;
-        return { was: [{ accountId: "g", mark: null }] };
+        return { was: held };
       },
-      "connections.restoreMarks": (input) => {
+      "connections.restoreMarks": async (input) => {
         sent.push(input);
+        await saving;
         return {};
       },
       "documents.files": ({ domain, offset = 0, limit = 50 }) => {
@@ -191,8 +210,9 @@ const open = (
         proofs: connections.slice(0, 1).map(({ proof }) => proof),
         summary,
       }),
-      "connections.dismiss": (input) => {
+      "connections.dismiss": async (input) => {
         sent.push(input);
+        await saving;
         return { accountIds: ["g"] };
       },
       "connections.restore": (input) => {
@@ -200,7 +220,13 @@ const open = (
         return {};
       },
     },
-    subscriptions: { "app.events": () => undefined, "scan.progress": () => undefined },
+    subscriptions: {
+      "app.events": (_, emit) => {
+        listeners.push(emit);
+        return undefined;
+      },
+      "scan.progress": () => undefined,
+    },
   });
   const client = createRpcClient(fromDomPort(port1));
   const router = createAppRouter(
@@ -366,7 +392,8 @@ describe("connections page", () => {
     fireEvent.keyDown(within(dialog).getByRole("button", { name: /^Set status/u }), {
       key: "Enter",
     });
-    fireEvent.click(await screen.findByRole("menuitemradio", { name: "Close" }));
+    expect(await screen.findByText(/doesn’t change/u)).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Close" }));
     fireEvent.click(await screen.findByRole("button", { name: /^Undo/u }));
     await waitFor(() => expect(sent).toHaveLength(2));
     expect(sent).toEqual([
@@ -387,24 +414,85 @@ describe("connections page", () => {
     expect(router.state.location.search).toMatchObject({ tab: "orders" });
   });
 
-  // Guards: a chosen status that shows only once saved, or that stays after the save failed.
-  it("shows a status as soon as it is chosen, and takes it back if it is not saved", async () => {
-    let refuse = (_: Error) => {};
-    saving = new Promise((_, reject) => {
-      refuse = reject;
-    });
-    open([connection("bank.example", "g")]);
-    const dialog = await openDetail("bank.example");
-    fireEvent.keyDown(within(dialog).getByRole("button", { name: /^Set status/u }), {
+  const choose = async (dialog: HTMLElement, status: string) => {
+    fireEvent.keyDown(within(dialog).getByRole("button", { name: /: bank\.example$/u }), {
       key: "Enter",
     });
-    expect(await screen.findByText(/Nothing changes|doesn’t change/u)).toBeTruthy();
-    fireEvent.click(screen.getByRole("menuitemradio", { name: "Close" }));
-    await within(dialog).findByRole("button", { name: "Close: bank.example" });
+    fireEvent.click(await screen.findByRole("menuitemradio", { name: status }));
+  };
+  const statusOf = (dialog: HTMLElement, status: string) =>
+    within(dialog).findByRole("button", { name: `${status}: bank.example` });
+
+  // Guards: a chosen status that shows only once saved, or that stays after the save failed.
+  it("shows a status as soon as it is chosen, and takes it back if it is not saved", async () => {
+    const save = holdSaves();
+    open([connection("bank.example", "g")]);
+    const dialog = await openDetail("bank.example");
+    await choose(dialog, "Close");
+    await statusOf(dialog, "Close");
     expect(screen.getByText("Marked to close")).toBeTruthy();
-    refuse(new Error("not saved"));
-    await within(dialog).findByRole("button", { name: "Set status: bank.example" });
+    save.refuse();
+    await statusOf(dialog, "Set status");
     expect(screen.queryByText("Marked to close")).toBeNull();
+    expect(await screen.findByText("I couldn’t save that")).toBeTruthy();
+  });
+
+  // Guards: the old status coming back while a list is read again before the save is done.
+  it("keeps the chosen status when the list is read again before it is saved", async () => {
+    holdSaves();
+    open([connection("bank.example", "g")]);
+    const dialog = await openDetail("bank.example");
+    await choose(dialog, "Close");
+    await statusOf(dialog, "Close");
+    const reads = led.length;
+    changeMailbox();
+    await waitFor(() => expect(led.length).toBeGreaterThan(reads));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByText("Marked to close")).toBeTruthy();
+  });
+
+  // Guards: a failed choice that takes a later one back with it.
+  it("keeps a later status when an earlier one is not saved", async () => {
+    const first = holdSaves();
+    const sent: Sent = [];
+    open([connection("bank.example", "g")], sent);
+    const dialog = await openDetail("bank.example");
+    await choose(dialog, "Close");
+    await waitFor(() => expect(sent).toHaveLength(1));
+    holdSaves();
+    await choose(dialog, "Keep");
+    await waitFor(() => expect(sent).toHaveLength(2));
+    first.refuse();
+    await screen.findByText("I couldn’t save that");
+    await statusOf(dialog, "Keep");
+    expect(screen.getByText("Marked to keep")).toBeTruthy();
+  });
+
+  // Guards: Undo showing another mark than the list will, when the accounts held different ones.
+  it("shows the mark Undo brings back before it is saved, over two accounts", async () => {
+    held = [
+      { accountId: "g", mark: "close" },
+      { accountId: "m", mark: "keep" },
+    ];
+    open([connection("bank.example", "g")]);
+    const dialog = await openDetail("bank.example");
+    await choose(dialog, "Change address");
+    const undo = await screen.findByRole("button", { name: /^Undo/u });
+    holdSaves();
+    fireEvent.click(undo);
+    await statusOf(dialog, "Close");
+    expect(screen.getByText("Marked to close")).toBeTruthy();
+  });
+
+  // Guards: a company gone for good after "Not mine" failed.
+  it("takes a company away at once with Not mine, and brings it back if it is not saved", async () => {
+    const save = holdSaves();
+    open([connection("bank.example", "g")]);
+    const dialog = await openDetail("bank.example");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Not mine" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "bank.example" })).toBeNull());
+    save.refuse();
+    expect(await screen.findByRole("button", { name: "bank.example" })).toBeTruthy();
     expect(await screen.findByText("I couldn’t save that")).toBeTruthy();
   });
 
