@@ -17,6 +17,8 @@ else {
   const own = join(profile, "cli-client");
   mkdirSync(own, { recursive: true });
   app.setPath("userData", own);
+  // Chromium's own errors would sit among a command's output.
+  app.commandLine.appendSwitch("log-level", "3");
   // Never awaited: Electron is not ready while the entry module is still being evaluated.
   void Promise.all([import("#cli/run.ts"), import("#cli/connect.ts")]).then(
     async ([{ runCli }, { connectToApp, hasDesktopSession, startHidden }]) => {
