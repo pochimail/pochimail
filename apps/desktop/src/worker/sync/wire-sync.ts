@@ -62,7 +62,14 @@ export const wireSync = (deps: {
         pause: yieldToEventLoop,
       }),
     classifyFor: (account) =>
-      new ClassifyPending({ uow, classifier, clock, workspaceId, accountId: account.id }),
+      new ClassifyPending({
+        uow,
+        provider: adapters.providerFor(account),
+        classifier,
+        clock,
+        workspaceId,
+        accountId: account.id,
+      }),
     flaggedFor: (account) =>
       new FindFlaggedMail({
         uow,

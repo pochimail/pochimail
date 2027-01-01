@@ -68,6 +68,11 @@ export function createFakeMailProvider(options: { pageSize?: number } = {}): Fak
       if (failure) return err(failure as MailProviderError);
       return ok(searchByDomain(mailbox, domain, page, pageSize));
     },
+    async fetchMessages(ids, signal) {
+      const failure = gate(signal);
+      if (failure) return err(failure as MailProviderError);
+      return ok(structuredClone(mailbox.filter((m) => ids.includes(m.id))));
+    },
     async messageLink(id, signal) {
       const failure = gate(signal);
       if (failure) return err(failure as MailProviderError);

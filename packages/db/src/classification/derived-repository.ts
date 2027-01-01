@@ -1,4 +1,5 @@
 import { derivedMessageSchema } from "@pochimail/classification/model/derived";
+import { RULES_UNSURE_REASON } from "@pochimail/classification/rules/rules-classifier";
 import type { Database } from "better-sqlite3-multiple-ciphers";
 import type { z } from "zod";
 import { decodeCursor, page } from "../shared/paging.ts";
@@ -6,6 +7,9 @@ import { reasonCode } from "../shared/reason-code.ts";
 import type { RepositoryContext } from "../shared/repository-context.ts";
 import { CHUNK, find, guard, type Row, sqlHelpers } from "../shared/sql.ts";
 import { text } from "../shared/values.ts";
+
+/** A reason is stored as its code; these must be told apart after a restart. */
+const READ_BACK = new Map([[reasonCode(RULES_UNSURE_REASON), RULES_UNSURE_REASON]]);
 
 const derivedOf = (r: Row, context: RepositoryContext) => {
   const ws = text(r.workspace_id);
@@ -17,7 +21,7 @@ const derivedOf = (r: Row, context: RepositoryContext) => {
     accountId: r.account_id,
     messageId: id,
     category: r.category,
-    reason: fields.reason ?? text(r.reason_code),
+    reason: fields.reason ?? READ_BACK.get(text(r.reason_code)) ?? text(r.reason_code),
     confidence: r.confidence,
     modelVersion: r.model_version,
     ...(fields.templateHash === undefined ? {} : { templateHash: fields.templateHash }),

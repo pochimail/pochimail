@@ -29,9 +29,13 @@ async function setUp() {
   const provider = createFakeMailProvider({ pageSize: 1 });
   const sync = () => new RunIncrementalSync({ uow, provider, clock }).execute(request, never);
   const sort = () =>
-    new ClassifyPending({ uow, classifier: createFakeClassifier(), clock, ...request }).execute(
-      never,
-    );
+    new ClassifyPending({
+      uow,
+      provider,
+      classifier: createFakeClassifier(),
+      clock,
+      ...request,
+    }).execute(never);
   const marks = () =>
     storage.reader
       .prepare(
@@ -82,7 +86,13 @@ describe("flagged mail", () => {
       scans: { busy: () => false, latest: () => undefined, start: vi.fn() },
       syncFor: () => ({ execute: sync }) as unknown as RunIncrementalSync,
       classifyFor: () =>
-        new ClassifyPending({ uow, classifier: createFakeClassifier(), clock, ...request }),
+        new ClassifyPending({
+          uow,
+          provider,
+          classifier: createFakeClassifier(),
+          clock,
+          ...request,
+        }),
       flaggedFor: () => new FindFlaggedMail({ uow, provider, clock, pause: async () => {} }),
       stateFor: () => ({ execute: async () => ok(undefined) }),
       pastFor: () => ({ execute: async () => ok(undefined) }),

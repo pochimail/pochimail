@@ -151,6 +151,11 @@ export function createFixtureMailProvider(
         ),
       );
     },
+    async fetchMessages(ids, signal) {
+      const failure = gate(signal);
+      if (failure) return err(failure as MailProviderError);
+      return ok(structuredClone(ids.flatMap((id) => records.get(id)?.message ?? [])));
+    },
     async messageLink(id, signal) {
       const failure = gate(signal);
       if (failure) return err(failure as MailProviderError);

@@ -22,6 +22,7 @@ const reclassifyWith = async (list: () => Promise<unknown>) => {
     } as never,
     workspaceId: "w1" as never,
     classifier: {} as never,
+    providerFor: () => ({}) as never,
     clock: { now: () => new Date(0) },
     logger: createLogger({ sink: { write: (record) => void records.push(record) } }),
     settings: { get: async () => ok({ aiModel: null }) } as never,

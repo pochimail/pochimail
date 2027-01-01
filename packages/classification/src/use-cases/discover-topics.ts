@@ -4,7 +4,6 @@ import type { IdGenerator } from "@pochimail/kernel/id-generator";
 import type { MessageId, TopicId, WorkspaceId } from "@pochimail/kernel/ids";
 import { ok } from "@pochimail/kernel/result";
 import { topicIdSchema } from "@pochimail/kernel/schemas";
-import type { ClassifiableMessage } from "../model/message-facts.ts";
 import { TOPICS_MAX, type Topic, topicSchema } from "../model/topic.ts";
 import type { AiError } from "../ports/classifier.ts";
 import type { TopicDiscoverer, TopicProposal } from "../ports/topic-discoverer.ts";
@@ -39,12 +38,9 @@ export class DiscoverTopics {
   ): AsyncResult<DiscoverTopicsReport, DiscoverTopicsError> {
     const { uow, discoverer, ids } = this.deps;
     const { workspaceId } = request;
-    const messages: ClassifiableMessage[] = [];
-    for (const id of [...request.messageIds].sort()) {
-      const found = await uow.reads.messages.get(workspaceId, id);
-      if (!found.ok) return found;
-      messages.push(found.value);
-    }
+    const held = await uow.reads.messages.readContent(workspaceId, [...request.messageIds].sort());
+    if (!held.ok) return held;
+    const messages = held.value;
     const known = await uow.reads.topics.list(workspaceId);
     if (!known.ok) return known;
     const proposals = await discoverer.discover(

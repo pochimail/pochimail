@@ -10,6 +10,11 @@ export interface TypeCounts {
 
 export interface MessageSource extends UnclassifiedSource {
   get(ws: WorkspaceId, id: MessageId): AsyncResult<ClassifiableMessage, StorageError | NotFound>;
+  /** Only mail whose sender and subject are held: what is not is left out, never made up. */
+  readContent(
+    ws: WorkspaceId,
+    ids: readonly MessageId[],
+  ): AsyncResult<readonly ClassifiableMessage[], StorageError | NotFound>;
   countByType(
     ws: WorkspaceId,
     accountIds: readonly AccountId[],

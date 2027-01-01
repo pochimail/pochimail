@@ -11,14 +11,9 @@ import { expect } from "vitest";
 import { createFakeClock } from "./fake-clock.ts";
 import { ACCOUNT_1, ACCOUNT_2, makeAccount, makeIncomingMessage, WS_A } from "./fixtures.ts";
 import { createInMemoryUnitOfWork } from "./in-memory-store.ts";
+import { id, live, type MailProviderHarness, mailFetchChecks } from "./mail-fetch-contract.ts";
 
-export interface MailProviderHarness {
-  readonly provider: MailProvider;
-  deliver(...messages: IncomingMessage[]): void | Promise<void>;
-}
-
-const live = () => new AbortController().signal;
-const id = (n: number) => `msg-${n}` as MessageId;
+export type { MailProviderHarness };
 
 async function syncAll(provider: MailProvider, from: SyncCursor | null) {
   const messages: IncomingMessage[] = [];
@@ -85,7 +80,7 @@ const mailProviderChecks: readonly Check<MailProviderHarness>[] = [
 export function mailProviderContract(
   make: () => MailProviderHarness | Promise<MailProviderHarness>,
 ): void {
-  registerContract("MailProvider contract", mailProviderChecks, make);
+  registerContract("MailProvider contract", [...mailProviderChecks, ...mailFetchChecks], make);
 }
 
 export interface MailUndoHarness extends MailProviderHarness {

@@ -153,6 +153,18 @@ export function createMessageRepository(db: Database, context: RepositoryContext
         );
         return r === undefined ? undefined : messageOf(r, cache);
       }),
+    readContent: (ws: string, ids: readonly string[]) =>
+      find("Message", () => {
+        const rows = ids.map((id) =>
+          one(`SELECT ${MESSAGE_COLUMNS} FROM message WHERE workspace_id = ? AND id = ?`, ws, id),
+        );
+        if (rows.some((r) => r === undefined)) return undefined;
+        return rows.flatMap((r) =>
+          r === undefined || cache.of(ws, text(r.id)).from === undefined
+            ? []
+            : [messageOf(r, cache)],
+        );
+      }),
     query: (ws: string, q: MessageQuery) =>
       guard(() => {
         const where = ["workspace_id = ?", "account_id = ?"];

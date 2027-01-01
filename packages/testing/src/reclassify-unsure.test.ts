@@ -62,7 +62,9 @@ async function setup() {
   const reasons = async () =>
     unwrap(await uow.reads.derived.listForMessages(workspaceId, ids)).map((d) => d.reason);
   const redo = (classifier: Classifier) =>
-    new ReclassifyUnsure({ uow, classifier, clock, workspaceId, accountId }).execute(live());
+    new ReclassifyUnsure({ uow, provider, classifier, clock, workspaceId, accountId }).execute(
+      live(),
+    );
   return { first, reasons, redo, count: ids.length };
 }
 

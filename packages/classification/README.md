@@ -6,7 +6,7 @@ Understanding each email: its type and signals, and the reason and confidence be
 
 ## Owns
 - The five email types (the stored `category` label holds one, ADR 0014), signal kinds, topics, derived data (`DerivedMessage`), stored signals.
-- Ports: `Classifier`, `Embedder`, `LlmProvider`, `TopicDiscoverer`, derived, signal and topic repositories, plain-data message and signal-facts sources, `ClassificationUnitOfWork`.
+- Ports: `Classifier`, `Embedder`, `LlmProvider`, `TopicDiscoverer`, `ContentSource`, derived, signal and topic repositories, plain-data message and signal-facts sources, `ClassificationUnitOfWork`.
 - The rules layer (`rules/`): sender and header rules, decided once per sender, and the layered classifier.
 - `ClassifyBatch`, `DiscoverTopics`, `DetectSignals`, `RefreshSignals`, `EvaluateSignals`, `EvaluateSuspicious`, `CountTypes`, `CountTopics`, `RecordCorrection`, learned layer, the signal and suspicious rules, the signal age windows (`SignalSettings`), and the `MessageClassified` and `SignalDetected` events.
 - In-memory adapters, fakes, contract suites under `./testing/*`.

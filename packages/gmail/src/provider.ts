@@ -70,6 +70,7 @@ export function createGmailProvider(deps: GmailProviderDeps): GmailProvider {
       live(signal, () => commands.execute(list, signal)),
     searchSubjects: (terms, page, signal) => live(signal, () => sync.search(terms, page, signal)),
     flaggedIds: (page, signal) => live(signal, () => flaggedIds(client, page, signal)),
+    fetchMessages: (ids, signal) => live(signal, () => sync.metadata(ids, signal)),
     searchSender: (domain, page, signal) =>
       live(signal, () => sync.searchSender(domain, page, signal)),
     messageLink: (id, signal) => live(signal, async () => ok({ webUrl: webUrl(deps.address, id) })),

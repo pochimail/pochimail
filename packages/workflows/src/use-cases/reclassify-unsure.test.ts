@@ -19,6 +19,7 @@ it("propagates StorageError when persisting recomputed signals fails", async () 
   const reclassify = new ReclassifyUnsure({
     workspaceId: ws,
     accountId: acc,
+    provider: {} as never,
     clock: { now: () => new Date("2026-12-27T00:00:00.000Z") },
     classifier: {
       classify: async () =>
@@ -54,19 +55,21 @@ it("propagates StorageError when persisting recomputed signals fails", async () 
             }),
         },
         messages: {
-          get: async () =>
-            ok({
-              id: msg,
-              accountId: acc,
-              threadId: thread,
-              from: "news@example.com",
-              to: ["owner@example.com"],
-              subject: "",
-              snippet: "",
-              receivedAt: "2026-12-27T00:00:00.000Z",
-              hasListUnsubscribe: true,
-              opened: false,
-            }),
+          readContent: async () =>
+            ok([
+              {
+                id: msg,
+                accountId: acc,
+                threadId: thread,
+                from: "news@example.com",
+                to: ["owner@example.com"],
+                subject: "",
+                snippet: "",
+                receivedAt: "2026-12-27T00:00:00.000Z",
+                hasListUnsubscribe: true,
+                opened: false,
+              },
+            ]),
           list: async () => ok({ items: [], nextCursor: null }),
         },
         senderStats: { get: async () => ok(null), list: async () => ok([]) },

@@ -124,6 +124,7 @@ async function launch(
         }).execute({ workspaceId: WS_A, accountId: ACCOUNT_1 }, never);
         const classified = await new ClassifyPending({
           uow,
+          provider: mail,
           classifier,
           clock,
           workspaceId: WS_A,

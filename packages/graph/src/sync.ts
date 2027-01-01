@@ -179,7 +179,7 @@ export class GraphSync {
     return folders.ok ? goneIds(this.client, ids, folders.value, signal) : folders;
   }
 
-  private async messages(
+  async messages(
     ids: readonly string[],
     signal: CancelSignal,
   ): AsyncResult<IncomingMessage[], MailProviderError> {

@@ -116,6 +116,10 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
         const opened = await open(account, signal);
         return opened.ok ? opened.value.searchSender(domain, page, signal) : opened;
       },
+      fetchMessages: async (ids, signal) => {
+        const opened = await open(account, signal);
+        return opened.ok ? opened.value.fetchMessages(ids, signal) : opened;
+      },
       messageLink: async (id, signal) => {
         const opened = await open(account, signal);
         return opened.ok ? opened.value.messageLink(id, signal) : opened;

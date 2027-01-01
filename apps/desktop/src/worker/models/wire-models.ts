@@ -1,3 +1,4 @@
+import type { Account } from "@pochimail/accounts/model/account";
 import { ListAccounts } from "@pochimail/accounts/use-cases/list-accounts";
 import type { Classifier } from "@pochimail/classification/ports/classifier";
 import type { Clock } from "@pochimail/kernel/clock";
@@ -6,6 +7,7 @@ import type { Logger } from "@pochimail/logger/logger";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import type { EventBus } from "@pochimail/pipeline/event-bus";
 import type { DomainEvent } from "@pochimail/workflows/events";
+import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import { ReclassifyUnsure } from "@pochimail/workflows/use-cases/reclassify-unsure";
 import { causeName } from "#shared/cause-name.ts";
@@ -22,6 +24,7 @@ function watchModels(options: {
   readonly uow: WorkflowUnitOfWork;
   readonly workspaceId: WorkspaceId;
   readonly classifier: Classifier;
+  readonly providerFor: (account: Account) => MailProvider;
   readonly clock: Clock;
   readonly logger: Logger;
   readonly settings: ManageSettings;
@@ -33,6 +36,7 @@ function watchModels(options: {
     for (const account of accounts.value) {
       const done = await new ReclassifyUnsure({
         uow,
+        provider: options.providerFor(account),
         classifier,
         clock,
         workspaceId,
@@ -87,6 +91,7 @@ export function wireModels(options: {
   readonly uow: WorkflowUnitOfWork;
   readonly workspaceId: WorkspaceId;
   readonly classifier: Classifier;
+  readonly providerFor: (account: Account) => MailProvider;
   readonly clock: Clock;
   readonly logger: Logger;
   readonly settings: ManageSettings;

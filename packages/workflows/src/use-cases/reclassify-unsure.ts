@@ -8,7 +8,7 @@ import { createClassifyStages, type ScanPipelineDeps } from "../jobs/scan-pipeli
 
 type ReclassifyUnsureDeps = Pick<
   ScanPipelineDeps,
-  "uow" | "classifier" | "clock" | "workspaceId" | "accountId"
+  "uow" | "provider" | "classifier" | "clock" | "workspaceId" | "accountId"
 >;
 
 interface ReclassifyUnsureReport {

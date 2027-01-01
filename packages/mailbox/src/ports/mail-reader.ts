@@ -56,6 +56,11 @@ export interface MailReader<E extends Error = Error> extends Partial<MailboxStat
     signal: CancelSignal,
   ): AsyncResult<MailMatches, E>;
   flaggedIds(page: string | null, signal: CancelSignal): AsyncResult<FlaggedIds, E>;
+  /** The named mail as the provider holds it now; what it no longer holds or cannot read is left out. */
+  fetchMessages(
+    ids: readonly MessageId[],
+    signal: CancelSignal,
+  ): AsyncResult<readonly IncomingMessage[], E>;
   /** Mail whose sender the server matches to the domain; it matches loosely. */
   searchSender(
     domain: string,

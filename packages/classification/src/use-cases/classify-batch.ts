@@ -1,6 +1,6 @@
 import type { Clock } from "@pochimail/kernel/clock";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
-import type { Cancelled, NotFound, StorageError } from "@pochimail/kernel/errors";
+import type { Cancelled, DomainError, NotFound, StorageError } from "@pochimail/kernel/errors";
 import type { MessageId, WorkspaceId } from "@pochimail/kernel/ids";
 import { ok } from "@pochimail/kernel/result";
 import type { MessageClassified } from "../events.ts";
@@ -9,12 +9,15 @@ import { emailTypeSchema } from "../model/email-type.ts";
 import type { ClassifiableMessage } from "../model/message-facts.ts";
 import { confidenceSchema } from "../model/scores.ts";
 import type { AiError, Classification, Classifier } from "../ports/classifier.ts";
+import type { ContentSource } from "../ports/content-source.ts";
 import type { ClassificationUnitOfWork } from "../ports/unit-of-work.ts";
 
 interface ClassifyBatchDeps {
   readonly uow: ClassificationUnitOfWork;
   readonly classifier: Classifier;
   readonly clock: Clock;
+  /** Asked for mail whose sender and subject are no longer held; without it that mail waits. */
+  readonly content?: ContentSource;
 }
 
 interface ClassifyBatchRequest {
@@ -27,7 +30,7 @@ interface ClassifyBatchReport {
   readonly unclassified: readonly MessageId[];
 }
 
-type ClassifyBatchError = AiError | StorageError | NotFound | Cancelled;
+type ClassifyBatchError = AiError | DomainError | StorageError | NotFound | Cancelled;
 
 export class ClassifyBatch {
   constructor(private readonly deps: ClassifyBatchDeps) {}
@@ -37,13 +40,10 @@ export class ClassifyBatch {
     signal: CancelSignal,
   ): AsyncResult<ClassifyBatchReport, ClassifyBatchError> {
     const { uow, classifier, clock } = this.deps;
-    const messages: ClassifiableMessage[] = [];
-    for (const id of request.messageIds) {
-      const found = await uow.reads.messages.get(request.workspaceId, id);
-      if (!found.ok) return found;
-      messages.push(found.value);
-    }
-    if (messages.length === 0) return ok({ classified: 0, unclassified: [] });
+    const read = await this.read(request, signal);
+    if (!read.ok) return read;
+    const messages = read.value;
+    if (messages.length === 0) return ok({ classified: 0, unclassified: request.messageIds });
 
     const answered = await classifier.classify(messages, signal);
     if (!answered.ok) return answered;
@@ -110,7 +110,24 @@ export class ClassifyBatch {
 
     return ok({
       classified: usable.size,
-      unclassified: messages.map((m) => m.id).filter((id) => !usable.has(id)),
+      unclassified: request.messageIds.filter((id) => !usable.has(id)),
     });
+  }
+
+  private async read(
+    { workspaceId, messageIds }: ClassifyBatchRequest,
+    signal: CancelSignal,
+  ): AsyncResult<readonly ClassifiableMessage[], ClassifyBatchError> {
+    const { uow, content } = this.deps;
+    const held = await uow.reads.messages.readContent(workspaceId, messageIds);
+    if (!held.ok) return held;
+    const byId = new Map(held.value.map((m) => [m.id, m]));
+    const missing = messageIds.filter((id) => !byId.has(id));
+    if (content !== undefined && missing.length > 0) {
+      const again = await content.fetch(missing, signal);
+      if (!again.ok) return again;
+      for (const m of again.value) if (missing.includes(m.id)) byId.set(m.id, m);
+    }
+    return ok(messageIds.flatMap((id) => byId.get(id) ?? []));
   }
 }
