@@ -31,7 +31,6 @@ export interface SyncHarness {
   readonly classifier: Classifier;
   makeClassifierUnavailable(): void;
   deliver(...messages: IncomingMessage[]): void | Promise<void>;
-  setBody(messageId: string, body: string): void;
   failNextSync(error: ProviderError): void;
   snapshot(): Promise<unknown>;
   committedOutbox(): Promise<readonly OutboxEntry[]>;
@@ -279,7 +278,6 @@ export const syncChecks: readonly Check<SyncHarness>[] = [
         attachments: [{ filename: ATTACHMENT, content: ATTACHMENT }],
       } as IncomingMessage;
       await h.deliver(bloated);
-      h.setBody("msg-1", `${BODY} full text`);
       h.labels.set("msg-1", "transactional");
 
       unwrap(await sync.execute({ workspaceId: WS_A, accountId: account.id }, live()));

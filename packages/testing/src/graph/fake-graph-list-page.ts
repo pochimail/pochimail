@@ -32,3 +32,35 @@ export function flagPage(
     listed.map(({ id, flag }) => ({ id, flag })),
   );
 }
+
+interface Searched {
+  readonly message: {
+    readonly id: string;
+    readonly subject: string;
+    readonly from: string;
+    readonly receivedAt: string;
+  };
+}
+
+// Only the queries the adapter sends: one quoted `subject:` or `from:`, optionally up to a day.
+export function searchPage(
+  url: URL,
+  messages: readonly Searched[],
+  refuseDated = false,
+): FetchResponse {
+  const [, field, term = "", before] =
+    /^"(subject|from):(.*?)(?: AND received<=(.*))?"$/.exec(
+      url.searchParams.get("$search") ?? "",
+    ) ?? [];
+  if (before !== undefined && refuseDated) return reply(400, { error: { code: "BadRequest" } });
+  // Like Graph: newest first, and never more than 1,000.
+  const found = messages
+    .filter((s) => s.message[field === "from" ? "from" : "subject"].toLowerCase().includes(term))
+    .filter((s) => before === undefined || s.message.receivedAt.slice(0, 10) <= before)
+    .sort((a, b) => Date.parse(b.message.receivedAt) - Date.parse(a.message.receivedAt))
+    .slice(0, 1000);
+  return listPage(
+    url,
+    found.map((s) => ({ id: s.message.id })),
+  );
+}

@@ -28,7 +28,11 @@ import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { DEMO_SEED, type DemoScale } from "#shared/demo.ts";
 import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
 import type { WorkerAdapters } from "./app.ts";
-import { demoConnectionMail, withDemoConnections } from "./demo-connections.ts";
+import {
+  demoConnectionMail,
+  withDemoCompanyMail,
+  withDemoConnections,
+} from "./demo-connections.ts";
 import {
   createDemoDocuments,
   DEMO_DOCUMENT_COUNT,
@@ -248,7 +252,8 @@ export async function createFixtureAdapters(
     providerFor: (account) => {
       const provider = providers.get(account.id);
       if (provider === undefined) throw new Error("no fixture for this account");
-      return provider;
+      if (account.id !== libraryAccount) return provider;
+      return withDemoCompanyMail(provider, { workspaceId, accountId: account.id }, FIXTURE_NOW);
     },
     displayFor: (account) => readers.get(account.id) ?? createFakeDisplayFieldsReader(),
     activity: ALWAYS_VISIBLE,

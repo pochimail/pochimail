@@ -4,7 +4,7 @@ import { accountSecretKey, ConnectAccount } from "@pochimail/accounts/use-cases/
 import { MarkAccountNeedsReauth } from "@pochimail/accounts/use-cases/mark-account-needs-reauth";
 import { RemoveAccount } from "@pochimail/accounts/use-cases/remove-account";
 import { AuthExpired, Cancelled } from "@pochimail/kernel/errors";
-import { oauthProviderConfig, scopeUpgradeNeeded } from "@pochimail/net/oauth/providers";
+import { scopeUpgradeNeeded } from "@pochimail/net/oauth/providers";
 import { createOAuthRevoker } from "@pochimail/net/oauth/revoke";
 import { createAccessTokenSource } from "@pochimail/net/oauth/tokens";
 import type { OutboxEntry } from "@pochimail/pipeline/outbox";
@@ -17,6 +17,7 @@ import { domainEventSchema } from "@pochimail/workflows/events";
 import { RunIncrementalSync } from "@pochimail/workflows/use-cases/run-incremental-sync";
 import { expect, it } from "vitest";
 import { createFakeClock } from "../fake-clock.ts";
+import { SAMPLE_OAUTH } from "./provider-samples.ts";
 
 const live = () => new AbortController().signal;
 const CLIENT_ID = "test-client-id";
@@ -76,7 +77,7 @@ it("a dead refresh token marks only that account needs_reauth while another acco
     });
     server.revokeRefreshToken("revoked-refresh-token");
     const tokenSource = createAccessTokenSource({
-      config: { ...oauthProviderConfig("google"), tokenUrl: server.tokenUrl },
+      config: { ...SAMPLE_OAUTH.google, tokenUrl: server.tokenUrl },
       clientId: CLIENT_ID,
       env: {},
       secretKey: accountSecretKey(broken),
@@ -115,7 +116,7 @@ it("a dead refresh token marks only that account needs_reauth while another acco
 
 it("stores the scopes granted at sign-in with the account, so raising autonomy knows a re-prompt is needed (guards a consent that never happens)", async () => {
   const ctx = setup();
-  const google = oauthProviderConfig("google");
+  const google = SAMPLE_OAUTH.google;
   const account = await connectAccount(ctx, {
     provider: "gmail",
     address: "scopes@example.com",
@@ -142,9 +143,7 @@ it("removing an account revokes the token at the provider, then deletes the secr
     });
     const revoker = createOAuthRevoker({
       fetch: loopbackFetch,
-      configs: {
-        google: { ...oauthProviderConfig("google"), revokeUrl: server.revokeUrl },
-      },
+      configOf: () => ({ ...SAMPLE_OAUTH.google, revokeUrl: server.revokeUrl }),
     });
     const removed = await new RemoveAccount({
       uow: ctx.store.uow,
@@ -178,9 +177,7 @@ it("removal still wipes the credential when the provider cannot be reached (guar
     credentials: "refresh-offline",
   });
   const revoker = createOAuthRevoker({
-    configs: {
-      google: { ...oauthProviderConfig("google"), revokeUrl: "http://127.0.0.1:1/revoke" },
-    },
+    configOf: () => ({ ...SAMPLE_OAUTH.google, revokeUrl: "http://127.0.0.1:1/revoke" }),
     fetch: async () => {
       throw new Error("network down");
     },
@@ -210,6 +207,7 @@ it("a cancellation during removal changes nothing (guards a half-removed account
     fetch: async () => {
       throw new Error("must not be called");
     },
+    configOf: () => SAMPLE_OAUTH.google,
   });
   const removed = await new RemoveAccount({
     uow: ctx.store.uow,

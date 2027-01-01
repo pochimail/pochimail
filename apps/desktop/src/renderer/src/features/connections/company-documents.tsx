@@ -4,13 +4,13 @@ import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { LinkRow, takeFocus } from "#renderer/lib/link-row.tsx";
 import { LoadMore } from "#renderer/lib/load-more.tsx";
 import { longMonthLabel } from "#renderer/lib/month-label.ts";
 import { documentFilesQuery } from "#renderer/lib/query/document-queries.ts";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { useOpenEmail } from "#renderer/lib/use-open-email.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
-import { LinkRow, takeFocus } from "./link-row.tsx";
 
 const FIRST_PAGE = 5;
 

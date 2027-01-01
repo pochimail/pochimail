@@ -2,7 +2,8 @@ import { digestFiguresSchema } from "@pochimail/cleanup/model/digest";
 import { documentFoldersSchema } from "@pochimail/documents/model/folders";
 import { documentLayoutSchema } from "@pochimail/documents/model/layout";
 import { z } from "zod";
-import { SETTINGS_LOCALES, THEMES, TIDY_CADENCES } from "#shared/settings.ts";
+import { PROVIDERS, REGISTRATIONS, SERVICES } from "#providers/registry.ts";
+import { labelFoldersSchema, SETTINGS_LOCALES, THEMES, TIDY_CADENCES } from "#shared/settings.ts";
 import { cleanupMutations, cleanupQueries } from "./cleanup-contract.ts";
 import { connectionsMutations, connectionsQueries } from "./connections-contract.ts";
 import { documentsMutations, documentsQueries } from "./documents-contract.ts";
@@ -13,7 +14,14 @@ import { reviewMutations, reviewQueries } from "./review-contract.ts";
 import { accountId, count } from "./schema-parts.ts";
 import { syncChangedEvent, syncMutations, syncQueries } from "./sync-contract.ts";
 
-const imapProvider = z.enum(["icloud", "fastmail", "yahoo", "gmx"]);
+const oneOf = (entries: readonly { readonly id: string }[]) =>
+  z.enum(entries.map((entry) => entry.id));
+const registration = oneOf(REGISTRATIONS);
+const service = oneOf(SERVICES);
+const signsInByBrowser = PROVIDERS.filter((entry) => entry.oauth !== undefined);
+const takesPassword = REGISTRATIONS.filter(
+  (entry) => !signsInByBrowser.some(({ id }) => id === entry.id),
+);
 const jobId = z.string().min(1).max(200);
 const actionId = z.string().min(1).max(200);
 const themeSchema = z.enum(THEMES);
@@ -32,27 +40,32 @@ const queries = {
       .array(
         z.object({
           id: accountId,
-          provider: z.enum(["google", "microsoft", "imap"]),
+          /** The registration that names it. */
+          provider: registration,
           displayName: z.string().max(200),
-          /** The name of the IMAP provider, when the app knows it. */
-          service: z.string().max(80).optional(),
         }),
       )
       .max(100),
   },
   "accounts.providers": {
     input: z.undefined(),
-    output: z.object({ outlook: z.boolean() }),
+    /** What the Connect list offers in this build. */
+    output: z.object({ available: z.array(registration) }),
   },
-  "accounts.imapPreset": {
+  /** The accounts whose emails can be opened here, on the web or in a mail app. */
+  "accounts.openableEmail": {
+    input: z.undefined(),
+    output: z.array(accountId).max(100),
+  },
+  "accounts.passwordPreset": {
     input: z.object({ address: z.email().max(320) }),
-    output: z.object({ provider: imapProvider.nullable() }),
+    output: z.object({ provider: service.nullable() }),
   },
-  /** How an IMAP account signed in, to take its password again. Never the password. */
-  "accounts.imapServer": {
+  /** How an account signed in, to take its password again. Never the password. */
+  "accounts.passwordServer": {
     input: z.object({ accountId }),
     output: z.object({
-      provider: imapProvider.nullable(),
+      provider: service.nullable(),
       /** Only for a server that is no known provider's. */
       server: z.object({ host: z.string().max(253), port: z.int().min(1).max(65535) }).nullable(),
     }),
@@ -85,6 +98,7 @@ const queries = {
       tidyCadence: tidyCadenceSchema.optional(),
       documentLayout: documentLayoutSchema.nullable().optional(),
       documentFolders: documentFoldersSchema.optional(),
+      labelFolders: labelFoldersSchema.optional(),
     }),
   },
   "storage.state": {
@@ -111,12 +125,13 @@ export const CONNECT_FAILURES = [
   "no-address",
   "provider-failed",
   "admin-approval",
+  "wrong-password",
+  "unreachable",
   "storage-unavailable",
   "unknown",
 ] as const;
 
 export const RECONNECT_FAILURES = [...CONNECT_FAILURES, "not-found", "wrong-account"] as const;
-const IMAP_FAILURES = ["wrong-password", "unreachable", "storage-unavailable", "unknown"] as const;
 const REMOVE_FAILURES = ["not-found", "storage-unavailable", "unknown"] as const;
 
 export const CONNECT_CALL_TIMEOUT_MS = 6 * 60_000;
@@ -127,7 +142,26 @@ const mutations = {
   ...documentsMutations,
   ...connectionsMutations,
   "accounts.connect": {
-    input: z.object({ provider: z.enum(["google", "microsoft"]) }),
+    input: z.union([
+      /** Signs in on the provider's own page. */
+      z.strictObject({ provider: oneOf(signsInByBrowser) }),
+      z.object({
+        /** A service picked by name, whose server is bundled, or any other one. */
+        provider: oneOf(takesPassword),
+        address: z.email().max(320),
+        password: z.string().min(1).max(512),
+        /** Typed by hand for any other service. */
+        server: z
+          .object({
+            host: z
+              .string()
+              .max(253)
+              .regex(/^[^\s/:@]+$/),
+            port: z.int().min(1).max(65535),
+          })
+          .optional(),
+      }),
+    ]),
     output: z.discriminatedUnion("status", [
       z.object({ status: z.literal("connected"), accountId }),
       z.object({ status: z.literal("already-connected"), accountId }),
@@ -135,44 +169,20 @@ const mutations = {
       z.object({ status: z.literal("failed"), reason: z.enum(CONNECT_FAILURES) }),
     ]),
   },
-  /** Shows one message in the provider's web mail. Outlook only: it gives each message a link. */
+  /** Shows one message in web mail or in the mail app. */
   "accounts.openEmail": {
     input: z.object({ accountId, messageId: z.string().min(1).max(200) }),
     output: z.object({ opened: z.boolean() }),
   },
   "accounts.openPasswordPage": {
-    input: z.object({ provider: z.enum(["icloud", "yahoo"]) }),
+    input: z.object({ provider: service }),
     output: z.undefined(),
-  },
-  "accounts.connectImap": {
-    input: z.object({
-      address: z.email().max(320),
-      password: z.string().min(1).max(512),
-      /** The provider picked by name; its server is bundled. */
-      provider: imapProvider.optional(),
-      /** Typed by hand for any other provider. */
-      server: z
-        .object({
-          host: z
-            .string()
-            .max(253)
-            .regex(/^[^\s/:@]+$/),
-          port: z.int().min(1).max(65535),
-        })
-        .optional(),
-    }),
-    output: z.discriminatedUnion("status", [
-      z.object({ status: z.literal("connected"), accountId }),
-      z.object({ status: z.literal("already-connected"), accountId }),
-      z.object({ status: z.literal("cancelled") }),
-      z.object({ status: z.literal("failed"), reason: z.enum(IMAP_FAILURES) }),
-    ]),
   },
   "accounts.reconnect": {
     input: z.object({ accountId }),
     output: z.discriminatedUnion("status", [
       z.object({ status: z.literal("reconnected") }),
-      /** IMAP has no sign-in page: the app password is typed again. */
+      /** No sign-in page: the password is typed again. */
       z.object({ status: z.literal("password-needed") }),
       z.object({ status: z.literal("cancelled") }),
       z.object({ status: z.literal("failed"), reason: z.enum(RECONNECT_FAILURES) }),
@@ -210,6 +220,7 @@ const mutations = {
       locale: localeSchema.nullable().optional(),
       tidyCadence: tidyCadenceSchema.optional(),
       documentLayout: documentLayoutSchema.nullable().optional(),
+      labelFolders: labelFoldersSchema.optional(),
     }),
     output: z.undefined(),
   },

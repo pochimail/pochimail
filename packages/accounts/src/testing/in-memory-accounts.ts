@@ -25,7 +25,7 @@ export function createInMemoryAccounts(): InMemoryAccounts {
       ok(
         [...data().values()]
           .filter((a) => a.workspaceId === ws)
-          .sort((a, b) => (a.id < b.id ? -1 : 1))
+          .sort((a, b) => a.connectedAt.localeCompare(b.connectedAt) || a.id.localeCompare(b.id))
           .map((a) => copy(a)),
       ),
   });

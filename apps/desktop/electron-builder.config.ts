@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Configuration } from "electron-builder";
 import { applyFuses } from "./packaging/apply-fuses.ts";
@@ -12,6 +12,12 @@ const rootManifest = JSON.parse(
 const homepage = rootManifest.repository.url.replace(/^git\+/, "").replace(/\.git$/, "");
 
 const linuxExecutableName = "pochimail";
+
+// Every package that carries third-party notices ships them.
+const packagesDir = join(import.meta.dirname, "..", "..", "packages");
+const notices = readdirSync(packagesDir)
+  .filter((name) => existsSync(join(packagesDir, name, "NOTICE")))
+  .map((name) => ({ from: `../../packages/${name}/NOTICE`, to: `notices/${name}.txt` }));
 
 const driverPrebuilds = "node_modules/better-sqlite3-multiple-ciphers/prebuilds";
 const onlyPrebuild = (os: string): string[] => [`!${driverPrebuilds}/!(${os}-\${arch}).node`];
@@ -57,10 +63,7 @@ export const buildConfig = (env: NodeJS.ProcessEnv): Configuration => {
     ],
     extraMetadata: { homepage },
     asar: true,
-    extraResources: [
-      { from: "resources/tray", to: "tray" },
-      { from: "../../packages/imap/NOTICE", to: "notices/imap.txt" },
-    ],
+    extraResources: [{ from: "resources/tray", to: "tray" }, ...notices],
     npmRebuild: true,
     afterPack: async (context) => {
       await applyFuses({

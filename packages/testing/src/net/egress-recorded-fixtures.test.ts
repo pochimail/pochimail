@@ -1,7 +1,7 @@
 import { RateLimited } from "@pochimail/kernel/errors";
 import { AccountId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
-import { egressPolicy } from "@pochimail/net/egress/allowlist";
+import { createHostAllowlist } from "@pochimail/net/egress/allowlist";
 import {
   BlockedHostError,
   createHttpClient,
@@ -21,6 +21,7 @@ import {
 import { protocolContract } from "@pochimail/testing/recorded/protocol-contract";
 import { describe, expect, it } from "vitest";
 import { createFakeClock } from "../fake-clock.ts";
+import { SAMPLE_HOSTS } from "./provider-samples.ts";
 
 const SEED = 20261117;
 const small = generateMailbox({ seed: SEED, scale: "small" });
@@ -32,7 +33,10 @@ const graphMessages = readMailbox(graphAccount.mbox, ids(graphAccount));
 
 const clientFor = (recording: Recording) => {
   const replay = createHttpReplay(recording);
-  const client = createHttpClient({ allowlist: egressPolicy.create(), fetch: replay.fetch });
+  const client = createHttpClient({
+    allowlist: createHostAllowlist(SAMPLE_HOSTS),
+    fetch: replay.fetch,
+  });
   return { replay, client };
 };
 
@@ -91,8 +95,9 @@ describe("recorded fixtures behind the egress client", () => {
       clock,
       random: () => 0.5,
       sleep: async () => true,
+      quota: { capacity: 6_000, refillPerMinute: 6_000 },
     });
-    const account = { id: unwrap(AccountId("acc-replay")), provider: "gmail" as const };
+    const account = { id: unwrap(AccountId("acc-replay")) };
     const first = await limited.request({ url, account });
     expect(!first.ok && first.error).toBeInstanceOf(RateLimited);
     if (!first.ok && first.error instanceof RateLimited)

@@ -16,8 +16,8 @@ export interface SyncBatch {
   readonly removed?: readonly MessageId[];
 }
 
-/** One page of the mail whose subject holds one of the words; `next` is null after the last. */
-export interface SubjectMatches {
+/** One page of the mail a search matched; `next` is null after the last. */
+export interface MailMatches {
   readonly messages: readonly IncomingMessage[];
   readonly next: string | null;
 }
@@ -27,6 +27,9 @@ export interface FlaggedIds {
   readonly ids: readonly MessageId[];
   readonly next: string | null;
 }
+
+/** Where one email can be shown: its own web page, or the id a mail app finds it by. */
+export type MessageLink = { readonly webUrl: string } | { readonly messageId: string | null };
 
 export type MailboxPlace = "inbox" | "trash" | "kept";
 
@@ -51,13 +54,14 @@ export interface MailReader<E extends Error = Error> extends Partial<MailboxStat
     terms: readonly string[],
     page: string | null,
     signal: CancelSignal,
-  ): AsyncResult<SubjectMatches, E>;
+  ): AsyncResult<MailMatches, E>;
   flaggedIds(page: string | null, signal: CancelSignal): AsyncResult<FlaggedIds, E>;
-  fetchBody(messageId: MessageId, signal: CancelSignal): AsyncResult<string, E>;
-}
-
-/** Server push (ADR 0004). It only says "changed"; `sync` reads what did. */
-export interface MailPush<E extends Error = Error> {
-  /** Stays connected, and settles once the connection ends or `signal` aborts. */
-  watch(onChange: () => void, signal: CancelSignal): AsyncResult<void, E>;
+  /** Mail whose sender the server matches to the domain; it matches loosely. */
+  searchSender(
+    domain: string,
+    page: string | null,
+    signal: CancelSignal,
+  ): AsyncResult<MailMatches, E>;
+  /** Read live: neither the link nor the id is kept or logged. */
+  messageLink(id: MessageId, signal: CancelSignal): AsyncResult<MessageLink, E>;
 }

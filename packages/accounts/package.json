@@ -8,6 +8,7 @@
     "./events": "./src/events.ts",
     "./model/account": "./src/model/account.ts",
     "./ports/account-repository": "./src/ports/account-repository.ts",
+    "./ports/mail-sign-in": "./src/ports/mail-sign-in.ts",
     "./ports/oauth": "./src/ports/oauth.ts",
     "./ports/secret-store": "./src/ports/secret-store.ts",
     "./ports/unit-of-work": "./src/ports/unit-of-work.ts",

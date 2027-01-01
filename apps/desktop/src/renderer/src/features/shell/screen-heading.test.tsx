@@ -21,7 +21,7 @@ const open = async (path: string) => {
     procedures: {
       "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
       "accounts.list": () => [
-        { id: "a1", provider: "google" as const, displayName: "a@example.test" },
+        { id: "a1", provider: "gmail" as const, displayName: "a@example.test" },
       ],
       "mailbox.types": () => ({
         personal: 0,

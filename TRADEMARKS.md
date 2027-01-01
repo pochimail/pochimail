@@ -6,7 +6,7 @@ The Pochimail code and artwork are licensed under [AGPL-3.0](LICENSE). That lice
 - the logo, wordmark and app icon,
 - the mascot Pochi (the plush envelope character, in every pose and colorway).
 
-The Gmail, Outlook, iCloud Mail and Yahoo logos in the app belong to their owners.
+The Gmail, Outlook and Yahoo logos in the app belong to their owners.
 
 ## What you can do
 - Use, study, modify and fork the code and artwork under the AGPL-3.0.
@@ -17,6 +17,6 @@ The Gmail, Outlook, iCloud Mail and Yahoo logos in the app belong to their owner
 Redistributed or modified builds (forks, repackaged apps, hosted versions) **must use a different name and a different icon and mascot**, and must not suggest they are the official project.
 
 ## Official builds
-Official builds are the releases published on GitHub Releases in `pochimail/pochimail`, with a SHA-256 checksum file, and linked from the project site (https://pochimail.github.io/ until the project has its own domain). In v1 they are **not code-signed**. Signed builds will follow and do not change what "official" means: an official build is one from that Releases page, not one with a signature. Only official builds use the project's Google and Microsoft OAuth client IDs. Forks and development builds register their own (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+Official builds are the releases published on GitHub Releases in `pochimail/pochimail`, with a SHA-256 checksum file, and linked from the project site (https://getpochimail.com/). In v1 they are **not code-signed**. Signed builds will follow and do not change what "official" means: an official build is one from that Releases page, not one with a signature. Only official builds use the project's Google and Microsoft OAuth client IDs. Forks and development builds register their own (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 Questions about brand use: open a GitHub discussion or issue.

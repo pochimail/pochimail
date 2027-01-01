@@ -30,6 +30,7 @@ it("a worker reopened on the same database finds theme and language unchanged", 
           protection: async () => ({ level: "os-keychain" as const, backend: "test" }),
         }),
         chooseFolder: async () => null,
+        emailApps: { hasMailApp: async () => false, open: async () => false },
         openBrowser: async () => undefined,
       },
       {

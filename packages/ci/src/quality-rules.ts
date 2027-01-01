@@ -6,7 +6,8 @@ type RuleId =
   | "deep-relative-import"
   | "todo-without-ticket"
   | "issue-number-in-comment"
-  | "empty-catch";
+  | "empty-catch"
+  | "provider-name";
 
 interface Finding {
   readonly rule: RuleId;
@@ -26,6 +27,21 @@ const isMarkup = (path: string) => path.endsWith(".tsx");
 const isStyles = (path: string) => /\/styles\//.test(path) || path.endsWith(".css");
 
 const count = (text: string, pattern: RegExp) => (text.match(pattern) ?? []).length;
+
+const PROVIDER_NAME =
+  /gmail|outlook|icloud|yahoo|fastmail|gmx|hotmail|o365|msal|imap|google|microsoft|["'`]graph["'`]|\bgraph\s*:|graph(?=provider|for\b|\.microsoft)/gi;
+
+/** Where a provider may be named: its adapter, its registration, tests and data that checks nothing. */
+const MAY_NAME_PROVIDERS = [
+  /^packages\/(gmail|graph|imap|testing|ci)\//,
+  /^apps\/desktop\/src\/providers\//,
+  /^apps\/website\//,
+  /\/(testing|e2e)\//,
+  // Email domains of public mail services, model publishers, words a log may hold.
+  /^packages\/(kernel\/src\/free-mail|ai\/src\/manifest|logger\/src\/field-rules)\.ts$/,
+  // A protocol's socket: every network call goes through net.
+  /^packages\/net\/src\/egress\/imap-connection\.ts$/,
+];
 
 const RULES: Record<RuleId, (file: SourceFile) => number> = {
   "file-too-long": ({ text }) => {
@@ -47,6 +63,10 @@ const RULES: Record<RuleId, (file: SourceFile) => number> = {
       : count(text, /["'`]#(?:[0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b|rgba?\(\s*\d/g),
   "deep-relative-import": ({ text }) =>
     count(text, /(?:from\s+|import\(\s*|mock\(\s*)["'](?:\.\.\/){3,}/g),
+  "provider-name": ({ path, text }) =>
+    MAY_NAME_PROVIDERS.some((allowed) => allowed.test(path))
+      ? 0
+      : count(`${path}\n${text}`, PROVIDER_NAME),
   "todo-without-ticket": ({ text }) => count(text, /\b(?:T[O]DO|F[I]XME|H[A]CK)\b(?!\(#\d+\))/g),
   "empty-catch": ({ path, text }) =>
     isApp(path)
@@ -78,7 +98,18 @@ export function findingsFor(
 
 export type Baseline = Readonly<Record<string, number>>;
 
-export const keyOf = (f: Pick<Finding, "rule" | "file">) => `${f.rule}|${f.file}`;
+const keyOf = (f: Pick<Finding, "rule" | "file">) => `${f.rule}|${f.file}`;
+
+/** The baseline after debt was paid: no count rises and no entry appears. */
+export function lowered(findings: readonly Finding[], baseline: Baseline): Baseline {
+  const now = new Map(findings.map((f) => [keyOf(f), f.count]));
+  return Object.fromEntries(
+    Object.entries(baseline).flatMap(([key, allowed]) => {
+      const current = Math.min(now.get(key) ?? 0, allowed);
+      return current > 0 ? [[key, current]] : [];
+    }),
+  );
+}
 
 export interface Verdict {
   readonly regressions: readonly (Finding & { readonly allowed: number })[];
@@ -163,7 +194,7 @@ const MEDIA_HOMES = [
   /^packages\/[^/]+\/(?:src\/)?assets\//,
 ];
 export const SKILLS_DIR = ".claude/skills";
-const ASSETS_BRANCH = "PR screenshots go on an assets/<issue>-<name> branch, not in the tree";
+const SCREENSHOTS_BRANCH = "PR screenshots go on the pr-screenshots branch, not in the tree";
 
 export function strayFileProblems(trackedPaths: readonly string[]): string[] {
   const strayDirs = new Set(
@@ -176,7 +207,9 @@ export function strayFileProblems(trackedPaths: readonly string[]): string[] {
     (path) => MEDIA.test(path) && !MEDIA_HOMES.some((home) => home.test(path)),
   );
   return [
-    ...[...strayDirs].map((dir) => `${dir}/ is not an allowed root folder. ${ASSETS_BRANCH}`),
-    ...strayMedia.map((path) => `${path} is outside the allowed media folders. ${ASSETS_BRANCH}`),
+    ...[...strayDirs].map((dir) => `${dir}/ is not an allowed root folder. ${SCREENSHOTS_BRANCH}`),
+    ...strayMedia.map(
+      (path) => `${path} is outside the allowed media folders. ${SCREENSHOTS_BRANCH}`,
+    ),
   ];
 }

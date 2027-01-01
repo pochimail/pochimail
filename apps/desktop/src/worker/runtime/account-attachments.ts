@@ -1,17 +1,17 @@
 import type { Account } from "@pochimail/accounts/model/account";
 import type { AccountsUnitOfWork } from "@pochimail/accounts/ports/unit-of-work";
 import type { AttachmentSource } from "@pochimail/documents/ports/attachment-source";
-import type { GmailProvider } from "@pochimail/gmail/provider";
 import { ProviderFailed } from "@pochimail/kernel/errors";
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { err } from "@pochimail/kernel/result";
+import type { AccountAdapter } from "#providers/adapter-types.ts";
 
 export const createAccountAttachments = (deps: {
   readonly workspaceId: WorkspaceId;
   readonly uow: AccountsUnitOfWork;
   readonly providerFor: (
     account: Account,
-  ) => Pick<GmailProvider, "listAttachments" | "downloadAttachment">;
+  ) => Pick<AccountAdapter, "listAttachments" | "downloadAttachment">;
 }): AttachmentSource => {
   const providerOf = async (accountId: AccountId) => {
     const account = await deps.uow.reads.accounts.get(deps.workspaceId, accountId);

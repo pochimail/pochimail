@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { pageFile, pagePath, USER_LOCALES } from "../src/site.ts";
 
 const WEBSITE = join(import.meta.dirname, "..");
-const SITE = "https://pochimail.github.io";
+const SITE = "https://getpochimail.com";
 
 /* No referrer: the site would take a visit from the same origin as one from its own pages, and keep English. */
 const redirectTo = (url: string): string =>

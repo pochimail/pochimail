@@ -36,10 +36,10 @@ describe("Account", () => {
     const { workspaceId: _omit, ...rest } = sampleBuilders.account(r);
     expect(accountSchema.safeParse(rest).success).toBe(false);
   });
-  it("rejects an unknown provider kind", () => {
-    expect(
-      accountSchema.safeParse({ ...sampleBuilders.account(r), provider: "yahoo" }).success,
-    ).toBe(false);
+  it("rejects an account without a provider (no registration could serve it)", () => {
+    expect(accountSchema.safeParse({ ...sampleBuilders.account(r), provider: "" }).success).toBe(
+      false,
+    );
   });
 });
 

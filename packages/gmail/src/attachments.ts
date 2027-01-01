@@ -3,11 +3,11 @@ import type { AttachmentSourceError } from "@pochimail/documents/ports/attachmen
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { ProviderFailed } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
-import { GMAIL_QUOTA_UNITS } from "@pochimail/net/egress/rate-limit";
 import {
   attachmentDataSchema,
   attachmentMessageSchema,
   EXTRA_QUOTA_UNITS,
+  GMAIL_QUOTA_UNITS,
   type GmailAttachmentPart,
 } from "./api.ts";
 import type { GmailClient } from "./client.ts";

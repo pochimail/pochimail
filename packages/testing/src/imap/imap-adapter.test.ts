@@ -59,6 +59,17 @@ describe("IMAP sync", () => {
     expect(fetched.join()).not.toMatch(/TEXT|BODY\.PEEK\[\]/);
   });
 
+  it("asks once where mail is after a cursor that never counted folders", async () => {
+    // Guards: mail moved between an update and the first sync after it, never noticed.
+    const { provider } = await filled();
+    const before = await walk(provider);
+    const token = JSON.parse(before.cursor?.token ?? "");
+    delete token.folders;
+    const after = await walk(provider, { scope: "inbox", token: JSON.stringify(token) });
+    expect(after.restarted).toBe(true);
+    expect((await walk(provider, after.cursor)).restarted).toBe(false);
+  });
+
   it("searches subjects and fetches only the matches", async () => {
     // Guards: old account mail never found, or the whole mailbox fetched to find it.
     const { server, provider } = await filled();
@@ -135,6 +146,56 @@ describe("IMAP sync", () => {
   });
 });
 
+describe("IMAP folders", () => {
+  const folders = {
+    Archive: "\\Archive",
+    Projects: undefined,
+    Trash: "\\Trash",
+    Drafts: "\\Drafts",
+  };
+  const body = { text: "Hello" };
+
+  async function filed() {
+    const harness = await createImapHarness({ folders, pageSize: 2 });
+    const { server } = harness;
+    server.add(makeIncomingMessage(1, { subject: "Your order" }));
+    for (const n of [2, 3, 4])
+      server.add(makeIncomingMessage(n, { subject: "Your order" }), body, "Projects");
+    server.add(makeIncomingMessage(5, { subject: "Your order" }), body, "Drafts");
+    return { ...harness, provider: await connectImap(harness.deps) };
+  }
+
+  it("finds subjects outside the inbox, then opens only folders that changed", async () => {
+    // Guards: a filed receipt never found, or every folder opened at every poll.
+    const { server, provider } = await filed();
+    const first = unwrap(await provider.searchSubjects(["order"], null, live()));
+    const second = unwrap(await provider.searchSubjects(["order"], first.next, live()));
+    expect([...first.messages, ...second.messages]).toHaveLength(4);
+    const { cursor } = await walk(provider);
+    server.commands.length = 0;
+    await walk(provider, cursor);
+    expect(server.commands.filter((c) => c.startsWith("EXAMINE"))).toHaveLength(1);
+  });
+
+  it("deletes filed mail and puts it back where it was", async () => {
+    // Guards: mail read from a folder that cannot be cleaned up from it.
+    const { server, provider } = await filed();
+    const { messages } = await walk(provider);
+    const id = messages.find((m) => m.receivedAt === makeIncomingMessage(3).receivedAt)?.id;
+    const applied = unwrap(
+      await provider.applyCommands([{ kind: "trash", messageIds: [id as never] }], live()),
+    );
+    expect(server.folder("Trash")?.map((m) => m.id)).toEqual(["msg-3"]);
+    unwrap(
+      await provider.applyCommands(
+        applied.flatMap((a) => a.inverse ?? []),
+        live(),
+      ),
+    );
+    expect(server.folder("Projects")?.map((m) => m.id)).toContain("msg-3");
+  });
+});
+
 describe("IMAP failures", () => {
   const code = async (result: ReturnType<typeof createImapProvider>) => {
     const settled = await result;
@@ -187,34 +248,6 @@ describe("IMAP failures", () => {
     };
     const result = createImapProvider({ ...deps, auth: { kind: "xoauth2", tokens } }, live());
     expect(await code(result)).toBe("ok");
-  });
-});
-
-describe("IMAP capabilities and bodies", () => {
-  it("organizes with folders when the server takes no keywords", async () => {
-    // Guards: offering labels on a server that cannot store them.
-    const keywords = await connectImap((await createImapHarness()).deps);
-    const plain = await connectImap((await createImapHarness({ keywords: false })).deps);
-    expect([keywords.capabilities.organization, plain.capabilities.organization]).toEqual([
-      "labels",
-      "folders",
-    ]);
-  });
-
-  it("reads a body by id, as text, and says when the message is gone", async () => {
-    // Guards: the hashed id not leading back to its message, or raw HTML handed on.
-    const { server, deps } = await createImapHarness();
-    server.add(makeIncomingMessage(1), { text: "plain words", html: "<p>other</p>" });
-    server.add(makeIncomingMessage(2), { html: "<p>only html</p>" });
-    const provider = await connectImap(deps);
-    const [second, first] = (await walk(provider)).messages;
-    if (!first || !second) throw new Error("expected two messages");
-    expect(unwrap(await provider.fetchBody(first.id, live()))).toBe("plain words");
-    expect(unwrap(await provider.fetchBody(second.id, live()))).toBe("only html");
-    server.renumber();
-    expect(unwrap(await provider.fetchBody(first.id, live()))).toBe("plain words");
-    const gone = await provider.fetchBody("imap_gone" as never, live());
-    expect(gone.ok).toBe(false);
   });
 });
 

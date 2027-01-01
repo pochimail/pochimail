@@ -12,7 +12,7 @@ interface SubRequest {
 interface Mailbox<Found extends { categories: readonly string[] }> {
   find(id: string): Found | undefined;
   render(found: Found, fields: string | null): object;
-  move(id: string, folder: string): void;
+  move(id: string, folder: string): boolean;
 }
 
 /** `$batch` as Microsoft Graph documents it: each request has its own status, in any order. */
@@ -39,8 +39,8 @@ export function createFakeGraphBatch<Found extends { categories: readonly string
     const found = mailbox.find(id);
     if (found === undefined) return { id: sub.id, status: 404 };
     if (sub.method === "POST" && moving !== undefined) {
+      if (!mailbox.move(id, sub.body?.destinationId ?? "")) return { id: sub.id, status: 404 };
       changes += 1;
-      mailbox.move(id, sub.body?.destinationId ?? "");
       return { id: sub.id, status: 201, body: { id } };
     }
     if (sub.method === "PATCH") {

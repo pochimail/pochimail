@@ -1,4 +1,4 @@
-import { type QueryClient, queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, type QueryClient, queryOptions } from "@tanstack/react-query";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import { queryKeys, queryRoots } from "./keys.ts";
 
@@ -27,18 +27,39 @@ export const providersQuery = (client: RpcClient) =>
     staleTime: Number.POSITIVE_INFINITY,
   });
 
-export const imapServerQuery = (client: RpcClient, accountId: string) =>
+export const openableEmailQuery = (client: RpcClient, accountIds: readonly string[]) =>
   queryOptions({
-    queryKey: queryKeys.imapServer(accountId),
-    queryFn: () => client.call("accounts.imapServer", { accountId }),
+    queryKey: queryKeys.openableEmail(accountIds),
+    queryFn: () => client.call("accounts.openableEmail"),
+  });
+
+export const senderMailQuery = (client: RpcClient, domain: string, accountIds: readonly string[]) =>
+  infiniteQueryOptions({
+    queryKey: queryKeys.senderMail(domain, accountIds),
+    queryFn: ({ pageParam }) =>
+      client.call("mail.fromSender", {
+        accountIds: [...accountIds],
+        domain,
+        ...(pageParam === null ? {} : { cursor: pageParam }),
+      }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (page) => page.nextCursor,
+    // Subjects are shown, not kept: gone as soon as the list closes.
+    gcTime: 0,
+  });
+
+export const passwordServerQuery = (client: RpcClient, accountId: string) =>
+  queryOptions({
+    queryKey: queryKeys.passwordServer(accountId),
+    queryFn: () => client.call("accounts.passwordServer", { accountId }),
     // Read again each time: a reconnect may have changed it.
     gcTime: 0,
   });
 
-export const imapPresetQuery = (client: RpcClient, address: string) =>
+export const passwordPresetQuery = (client: RpcClient, address: string) =>
   queryOptions({
-    queryKey: queryKeys.imapPreset(address),
-    queryFn: () => client.call("accounts.imapPreset", { address }),
+    queryKey: queryKeys.passwordPreset(address),
+    queryFn: () => client.call("accounts.passwordPreset", { address }),
     staleTime: Number.POSITIVE_INFINITY,
   });
 

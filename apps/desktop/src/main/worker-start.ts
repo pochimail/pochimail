@@ -3,7 +3,7 @@ import type { Logger } from "@pochimail/logger/logger";
 import type { MessageChannelMain, MessagePortMain } from "electron";
 import { causeName } from "#shared/cause-name.ts";
 import { serveFolderPicker } from "#shared/ipc/folder-picker.ts";
-import { serveOpenBrowser } from "#shared/ipc/open-browser.ts";
+import { type EmailApps, serveEmailApps, serveOpenBrowser } from "#shared/ipc/open-browser.ts";
 import { serveSecrets } from "#shared/ipc/secrets.ts";
 import type { SecretVault } from "./secret-vault.ts";
 import type { DatabaseKeyError } from "./storage-key.ts";
@@ -18,6 +18,7 @@ export const startWorker = (
     throw new Error("no system browser");
   },
   chooseFolder: () => Promise<string | null> = async () => null,
+  emailApps: EmailApps = { hasMailApp: async () => false, open: async () => false },
 ): void => {
   const { port1, port2 } = createChannel();
   const transport = {
@@ -27,6 +28,7 @@ export const startWorker = (
   };
   serveSecrets(transport, secrets);
   serveOpenBrowser(transport, openExternal);
+  serveEmailApps(transport, emailApps);
   serveFolderPicker(transport, chooseFolder);
   port1.start();
   worker.postMessage(
@@ -50,6 +52,7 @@ export const bootWorker = async (options: {
   createChannel: () => Pick<MessageChannelMain, "port1" | "port2">;
   openExternal?: (url: string) => Promise<void>;
   chooseFolder?: () => Promise<string | null>;
+  emailApps?: EmailApps;
   logger: Logger;
 }): Promise<boolean> => {
   const { worker, secrets, loadKey, createChannel, logger } = options;
@@ -76,6 +79,7 @@ export const bootWorker = async (options: {
       createChannel,
       options.openExternal,
       options.chooseFolder,
+      options.emailApps,
     );
   } finally {
     key.value?.fill(0);

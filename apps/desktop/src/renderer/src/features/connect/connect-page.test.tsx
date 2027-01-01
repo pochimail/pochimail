@@ -5,10 +5,12 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { offered } from "#providers/registry.ts";
 import { App } from "#renderer/app/app.tsx";
+import type { PasswordInput } from "#renderer/lib/use-connect-account.ts";
 import { createAppRouter } from "#renderer/router.tsx";
 import { createRpcClient } from "#shared/ipc/client.ts";
-import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
+import type { OutputOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 import { silentLogger } from "#test-support/silent-logger.ts";
@@ -34,8 +36,16 @@ const harness = (
   port2.start();
   let connects = 0;
   let lists = 0;
-  const logins: InputOf<"accounts.connectImap">[] = [];
+  const logins: PasswordInput[] = [];
   const chosen: string[] = [];
+  const signInWithPassword = (input: PasswordInput) => {
+    logins.push(input);
+    if (input.address === "a@example.test")
+      return { status: "already-connected" as const, accountId: "acc-0" };
+    return logins.length === 1
+      ? { status: "failed" as const, reason: "wrong-password" as const }
+      : { status: "connected" as const, accountId: "acc-1" };
+  };
   serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "app.state": () => ({
@@ -50,15 +60,17 @@ const harness = (
           throw new Error("list failed");
         return Array.from({ length: existing }, (_, n) => ({
           id: `acc-${n}`,
-          provider: "google" as const,
+          provider: "gmail" as const,
           displayName: "a@example.test",
         }));
       },
-      "accounts.providers": () => ({ outlook }),
+      "accounts.providers": () => ({ available: offered(() => outlook) }),
       "accounts.cancelConnect": () => {
         release?.();
       },
-      "accounts.connect": async ({ provider }) => {
+      "accounts.connect": async (input) => {
+        if ("password" in input) return signInWithPassword(input);
+        const { provider } = input;
         chosen.push(provider);
         connects += 1;
         if (throwFirst && connects === 1) throw new Error("ipc failed");
@@ -66,15 +78,9 @@ const harness = (
           await new Promise<void>((resolve) => (release = resolve));
         return outcomes.shift() ?? { status: "failed" as const, reason: "unknown" as const };
       },
-      "accounts.imapPreset": ({ address }) => ({
+      "accounts.passwordPreset": ({ address }) => ({
         provider: address.endsWith("@icloud.com") ? ("icloud" as const) : null,
       }),
-      "accounts.connectImap": (input: InputOf<"accounts.connectImap">) => {
-        logins.push(input);
-        return logins.length === 1
-          ? { status: "failed" as const, reason: "wrong-password" as const }
-          : { status: "connected" as const, accountId: "acc-1" };
-      },
       "settings.get": () => ({
         notifications: true,
       }),
@@ -144,23 +150,26 @@ describe("Connect screen", () => {
   });
 
   // Guards: a list that the keyboard cannot reach or leave, that offers a provider the build cannot sign in to, or loses its marks.
-  it("opens one list of supported providers by keyboard, Gmail first, and Escape closes it", async () => {
-    const h = harness([]);
-    const arrow = await screen.findByRole("button", { name: "Choose provider" });
-    arrow.focus();
-    await userEvent.keyboard("{Enter}");
-    const items = await screen.findAllByRole("menuitem");
-    expect(items.map((item) => [item.textContent, item.querySelector("img") !== null])).toEqual([
-      ["Gmail", true],
-      ["iCloud Mail", true],
-      ["Yahoo Mail", true],
-      ["Another provider", false],
-    ]);
-    await userEvent.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-    expect(document.activeElement).toBe(arrow);
-    expect(h.connects()).toBe(0);
-  });
+  it.each([
+    ["with", true, ["Gmail", "Outlook", "Yahoo", "iCloud", "IMAP"]],
+    ["without", false, ["Gmail", "Yahoo", "iCloud", "IMAP"]],
+  ])(
+    "%s a Microsoft client id, opens the list by keyboard, and Escape closes it",
+    async (_, outlook, names) => {
+      const h = harness([], 0, false, false, false, ["/connect"], false, outlook);
+      const arrow = await screen.findByRole("button", { name: "Choose provider" });
+      arrow.focus();
+      await userEvent.keyboard("{Enter}");
+      const items = await screen.findAllByRole("menuitem");
+      expect(
+        items.map((item) => [item.textContent, item.querySelector("img, svg") !== null]),
+      ).toEqual(names.map((name) => [name, true]));
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+      expect(document.activeElement).toBe(arrow);
+      expect(h.connects()).toBe(0);
+    },
+  );
 
   // Guards: a build set up for Outlook that drops the one button, signs in or retries with the wrong provider,
   // or blames Google for a Microsoft failure.
@@ -175,14 +184,14 @@ describe("Connect screen", () => {
     await userEvent.click(await screen.findByRole("menuitem", { name: "Outlook" }));
     expect((await screen.findByRole("alert")).textContent).toContain("signing in with Microsoft");
     await userEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await waitFor(() => expect(h.chosen).toEqual(["microsoft", "microsoft"]));
+    await waitFor(() => expect(h.chosen).toEqual(["graph", "graph"]));
     expect(await screen.findByRole("button", { name: "Choose provider" })).toBeTruthy();
   });
 
   // Guards: a named provider asking for its server, or signing in to another one.
   it("presets the server of a provider picked by name and says where its password is", async () => {
     const h = harness([]);
-    await pick("iCloud Mail");
+    await pick("iCloud");
     const dialog = await screen.findByRole("dialog", { name: "Connect iCloud Mail" });
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(2);
     expect(within(dialog).queryByLabelText("IMAP server")).toBeNull();
@@ -196,8 +205,8 @@ describe("Connect screen", () => {
 
   // Guards: a refused Yahoo or iCloud password leaving people to retype their usual one.
   it.each([
-    ["Yahoo Mail", "App password", "Use an app password"],
-    ["iCloud Mail", "App-specific password", "Use an app-specific password"],
+    ["Yahoo", "App password", "Use an app password"],
+    ["iCloud", "App-specific password", "Use an app-specific password"],
   ])("points a refused %s password to the right one", async (name, label, says) => {
     harness([]);
     await pick(name);
@@ -210,7 +219,7 @@ describe("Connect screen", () => {
   // Guards: an app password kept on screen after it is refused, or a form emptied by one mistake.
   it("asks any other provider for its server and keeps the form", async () => {
     const h = harness([]);
-    await pick("Another provider");
+    await pick("IMAP");
     const address = screen.getByLabelText<HTMLInputElement>("Email address");
     const password = screen.getByLabelText<HTMLInputElement>("Password");
     const server = screen.getByLabelText<HTMLInputElement>("IMAP server");
@@ -422,6 +431,20 @@ describe("Connect screen", () => {
     await waitFor(() => expect(h.router.state.location.pathname).toBe("/overview"));
     expect(h.router.state.location.search).toEqual({ account: "acc-0" });
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  // Guards: an IMAP address added again closing the dialog as if it were a new account.
+  it("the dialog says an IMAP address is already connected", async () => {
+    harness([], 1, false, false, false, ["/settings?add=true"]);
+    const dialog = await screen.findByRole("dialog", { name: "Add an account" });
+    await pick("IMAP");
+    await userEvent.type(screen.getByLabelText("Email address"), "a@example.test");
+    await userEvent.type(screen.getByLabelText("IMAP server"), "imap.example.com");
+    await userEvent.type(screen.getByLabelText("Password"), "made-up");
+    await userEvent.click(screen.getByRole("button", { name: "Connect" }));
+    expect((await within(dialog).findByRole("alert")).textContent).toContain(
+      "a@example.test is already connected",
+    );
   });
 
   // Guards: a failed accounts refresh emptying the dialog's list instead of keeping it next to Try again.

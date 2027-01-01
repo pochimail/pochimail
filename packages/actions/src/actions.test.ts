@@ -4,30 +4,19 @@ import { expect, it } from "vitest";
 import { ActionId } from "./ids.ts";
 import { authorize } from "./policies/authorize.ts";
 import { describeActionUseCases } from "./testing/action-contract.ts";
-import { BASE_CAPABILITIES, createActionHarness } from "./testing/action-harness.ts";
+import { createActionHarness } from "./testing/action-harness.ts";
 import { createInMemoryActions } from "./testing/in-memory-actions.ts";
 import { authorizeContract } from "./testing/policy-contract.ts";
 import { ApplyAction } from "./use-cases/apply-action.ts";
 import { UndoAction } from "./use-cases/undo-action.ts";
 
-const memory = (capabilities: Parameters<typeof createActionHarness>[0]) =>
-  createActionHarness(capabilities, createInMemoryActions().uow);
+const memory = () => createActionHarness(createInMemoryActions().uow);
 
-describeActionUseCases("one command per call", () =>
-  memory({ ...BASE_CAPABILITIES, batchModify: null }),
-);
-describeActionUseCases("batch modify, folders", () =>
-  memory({
-    ...BASE_CAPABILITIES,
-    organization: "folders",
-    archive: "move-to-archive-folder",
-    batchModify: { maxCommands: 50 },
-  }),
-);
+describeActionUseCases("in memory", memory);
 
 // Guards: a half-applied action whose applied part cannot be undone, or an undo that touches the rest.
 it("a provider failing part-way logs the applied part as applied and undo restores exactly that part", async () => {
-  const h = memory({ ...BASE_CAPABILITIES, batchModify: { maxCommands: 50 } });
+  const h = memory();
   const ws = unwrap(WorkspaceId("wsp_1"));
   const ids = [1, 2, 3].map((n) => unwrap(MessageId(`m${n}`)));
   h.failPartlyAt("m3");
@@ -80,7 +69,7 @@ it("a provider failing part-way logs the applied part as applied and undo restor
 const signal = { aborted: false, addEventListener() {}, removeEventListener() {} };
 
 async function trashed(kind: "trash" | "archive") {
-  const h = memory({ ...BASE_CAPABILITIES, batchModify: { maxCommands: 50 } });
+  const h = memory();
   const workspaceId = unwrap(WorkspaceId("wsp_1"));
   const actionId = unwrap(ActionId("act_1"));
   const ids = [1, 2, 3].map((n) => unwrap(MessageId(`m${n}`)));

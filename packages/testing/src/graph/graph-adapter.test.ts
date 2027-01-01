@@ -2,14 +2,14 @@ import { createInMemorySecretStore } from "@pochimail/accounts/testing/in-memory
 import { AuthExpired, Offline, ProviderFailed, RateLimited } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
-import type { SubjectMatches, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
-import { oauthProviderConfig } from "@pochimail/net/oauth/providers";
+import type { MailMatches, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import { OAuthSignIn } from "@pochimail/net/oauth/sign-in";
 import { createAccessTokenSource } from "@pochimail/net/oauth/tokens";
 import { describe, expect, it } from "vitest";
 import { startFakeOAuthServer } from "../fake-oauth-server.ts";
 import { makeIncomingMessage } from "../fixtures.ts";
 import { loopbackFetch } from "../loopback-fetch.ts";
+import { SAMPLE_OAUTH } from "../net/provider-samples.ts";
 import { createGraphHarness } from "./graph-harness.ts";
 
 const live = () => new AbortController().signal;
@@ -76,7 +76,7 @@ describe("Graph adapter", () => {
   });
 
   // Guards: a later sync that misses a change, re-imports a move, or fails on a deleted message.
-  it("picks up moves and read changes and ignores removals", async () => {
+  it("picks up moves and read changes, and leaves a deleted message out", async () => {
     const h = createGraphHarness();
     h.deliver(makeIncomingMessage(1), makeIncomingMessage(2), makeIncomingMessage(3));
     const first = await drain(h, null);
@@ -163,15 +163,11 @@ describe("Graph adapter", () => {
       makeIncomingMessage(3, { from: "sam@outlook.com" }),
     );
     h.server.setSenderName("msg-1", "Pat Example");
-    h.server.setBody("msg-1", "Hello, invented body");
     expect(unwrap(await h.provider.fetchDisplayFields([1, 2, 3, 9].map(id), live()))).toEqual([
       { id: id(1), sender: "Pat Example", domain: "example.org", accountMail: false },
       { id: id(2), sender: "mail.shop.example", domain: "shop.example", accountMail: false },
       { id: id(3), sender: "sam@outlook.com", domain: "outlook.com", accountMail: false },
     ]);
-    expect(unwrap(await h.provider.fetchBody(id(1), live()))).toBe("Hello, invented body");
-    const gone = await h.provider.fetchBody(id(9), live());
-    expect(!gone.ok && gone.error).toBeInstanceOf(ProviderFailed);
   });
 
   // Guards: the account flag read from the display name instead of the address.
@@ -192,7 +188,7 @@ describe("Graph adapter", () => {
     const oauth = await startFakeOAuthServer();
     try {
       const config = {
-        ...oauthProviderConfig("microsoft"),
+        ...SAMPLE_OAUTH.microsoft,
         authorizeUrl: oauth.authorizeUrl,
         tokenUrl: oauth.tokenUrl,
       };
@@ -205,9 +201,7 @@ describe("Graph adapter", () => {
           void fetch(consent.headers.get("location") ?? "").catch(() => undefined);
         },
       });
-      const grant = unwrap(
-        await signIn.execute({ provider: "microsoft", tier: "modify", config }, live()),
-      );
+      const grant = unwrap(await signIn.execute({ tier: "modify", config }, live()));
       expect(grant.accountProvider).toBe("graph");
       const secrets = createInMemorySecretStore();
       unwrap(await secrets.set("account", grant.refreshToken));
@@ -250,7 +244,7 @@ describe("Graph adapter", () => {
     const subjects: string[] = [];
     let page: string | null = null;
     do {
-      const found: SubjectMatches = unwrap(
+      const found: MailMatches = unwrap(
         await h.provider.searchSubjects(["order", "password"], page, live()),
       );
       subjects.push(...found.messages.map((m) => m.subject));
@@ -264,7 +258,7 @@ describe("Graph adapter", () => {
     const subjects = new Set<string>();
     let page: string | null = null;
     do {
-      const found: SubjectMatches = unwrap(await h.provider.searchSubjects(terms, page, live()));
+      const found: MailMatches = unwrap(await h.provider.searchSubjects(terms, page, live()));
       for (const m of found.messages) subjects.add(m.subject);
       page = found.next;
     } while (page !== null);
@@ -297,5 +291,26 @@ describe("Graph adapter", () => {
     const subjects = await searchAll(h, ["order", "password"]);
     expect(subjects.size).toBe(1001);
     expect(subjects).toContain("Password reset");
+  });
+});
+
+describe("Graph sizes", () => {
+  // Guards: mail stored before sizes were read staying without one.
+  it("reads every message again from a position saved before sizes", async () => {
+    const h = createGraphHarness();
+    h.deliver(makeIncomingMessage(1));
+    const { cursor } = await drain(h, null);
+    const { version: _, ...old } = JSON.parse((cursor as SyncCursor).token);
+    const again = await drain(h, { scope: "inbox", token: JSON.stringify(old) });
+    expect(again.ids).toEqual([id(1)]);
+    expect(again.restarts).toContain(true);
+  });
+
+  // Guards: one mailbox that will not expand the property never syncing at all.
+  it("syncs without sizes where the mailbox refuses them", async () => {
+    const h = createGraphHarness({ refuseSizes: true });
+    h.deliver(makeIncomingMessage(1));
+    const { messages } = unwrap(await h.provider.sync(null, live()));
+    expect(messages.map((m) => [m.id, m.size])).toEqual([[id(1), undefined]]);
   });
 });

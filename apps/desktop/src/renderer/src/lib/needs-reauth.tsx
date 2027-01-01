@@ -44,7 +44,7 @@ type ReconnectFailure = Extract<OutputOf<"accounts.reconnect">, { status: "faile
 
 const reconnectProblem = (reason: ReconnectFailure) => {
   if (reason === "wrong-account") return "reconnect.wrongAccount";
-  if (reason === "admin-approval") return "connect.outlook.adminApproval";
+  if (reason === "admin-approval") return "connect.adminApproval";
   return "reconnect.failed";
 };
 

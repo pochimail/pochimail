@@ -4,7 +4,7 @@ import { ProviderFailed } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
 import { senderDisplay } from "@pochimail/mailbox/policies/sender-display";
 import type { DisplayFields } from "@pochimail/mailbox/ports/display-fields-reader";
-import { bodySchema, GRAPH_BASE, meSchema, senderSchema, webLinkSchema } from "./api.ts";
+import { GRAPH_BASE, meSchema, senderSchema, webLinkSchema } from "./api.ts";
 import type { GraphClient } from "./client.ts";
 
 export class GraphDisplay {
@@ -20,20 +20,6 @@ export class GraphDisplay {
     return me.success
       ? ok(me.data.mail ?? me.data.userPrincipalName)
       : err(new ProviderFailed("Unexpected Graph user"));
-  }
-
-  async body(id: string, signal: CancelSignal): AsyncResult<string, MailProviderError> {
-    const reply = await this.client.get({
-      url: `${GRAPH_BASE}/messages/${encodeURIComponent(id)}?$select=body`,
-      prefer: 'outlook.body-content-type="text"',
-      signal,
-    });
-    if (!reply.ok) return reply;
-    if (reply.value.status === 404) return err(new ProviderFailed("Message no longer exists"));
-    const message = bodySchema.safeParse(reply.value.json);
-    return message.success
-      ? ok(message.data.body.content)
-      : err(new ProviderFailed("Message has no text"));
   }
 
   /** The page that shows a message in Outlook on the web, as Microsoft gives it. */

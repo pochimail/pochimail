@@ -1,5 +1,13 @@
 import { z } from "zod";
 
+/** What each call costs against the account's request quota. */
+export const GMAIL_QUOTA_UNITS = {
+  messagesGet: 20,
+  messagesList: 5,
+  historyList: 2,
+  messagesBatchModify: 50,
+} as const;
+
 export const GMAIL_BASE = "https://gmail.googleapis.com/gmail/v1/users/me";
 
 export const EXTRA_QUOTA_UNITS = { profile: 1, trash: 5, labels: 1, attachment: 5 } as const;
@@ -55,20 +63,6 @@ export const labelsSchema = z.object({
   labels: z.array(z.object({ id: z.string(), name: z.string() })).default([]),
 });
 export const createdLabelSchema = z.object({ id: z.string(), name: z.string() });
-
-const partSchema: z.ZodType<GmailPart> = z.lazy(() =>
-  z.object({
-    mimeType: z.string().default(""),
-    body: z.object({ data: z.string().optional() }).default({}),
-    parts: z.array(partSchema).default([]),
-  }),
-);
-export interface GmailPart {
-  mimeType: string;
-  body: { data?: string | undefined };
-  parts: GmailPart[];
-}
-export const fullMessageSchema = z.object({ payload: partSchema });
 
 export const displaySchema = z.object({
   id: z.string(),

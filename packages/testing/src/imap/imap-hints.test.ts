@@ -1,14 +1,14 @@
 // Guards: every move or read rereading whole folders, or a stale UID moving another message.
 import type { Command } from "@pochimail/actions/model/action";
-import { imapId } from "@pochimail/imap/mapping";
+import { idIn } from "@pochimail/imap/mapping";
 import type { ImapProvider } from "@pochimail/imap/provider";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import { describe, expect, it } from "vitest";
-import { makeIncomingMessage } from "../fixtures.ts";
+import { ACCOUNT_1, makeIncomingMessage } from "../fixtures.ts";
 import { connectImap, createImapHarness, live } from "./imap-harness.ts";
 
-const id = (n: number) => imapId(`<msg-${n}>`) as MessageId;
+const id = (n: number) => idIn(ACCOUNT_1, `<msg-${n}>`) as MessageId;
 const command = (kind: Command["kind"], label?: string): Command => ({
   kind,
   messageIds: [id(2)],
@@ -33,7 +33,7 @@ describe("IMAP UID hints", () => {
   it("reads, tags, moves and undoes synced mail without reading through a folder", async () => {
     const { server, provider } = await filled();
     await sync(provider);
-    unwrap(await provider.fetchBody(id(2), live()));
+    unwrap(await provider.fetchDisplayFields([id(2)], live()));
     await apply(provider, command("apply-label", "Later"));
     const applied = await apply(provider, command("archive"));
     await apply(provider, ...applied.flatMap((a) => (a.inverse ? [a.inverse] : [])));
@@ -44,8 +44,8 @@ describe("IMAP UID hints", () => {
 
   it("reads through a folder once when nothing is known yet", async () => {
     const { server, provider } = await filled();
-    unwrap(await provider.fetchBody(id(2), live()));
-    unwrap(await provider.fetchBody(id(2), live()));
+    unwrap(await provider.fetchDisplayFields([id(2)], live()));
+    unwrap(await provider.fetchDisplayFields([id(2)], live()));
     expect(scans(server.commands)).toHaveLength(1);
   });
 

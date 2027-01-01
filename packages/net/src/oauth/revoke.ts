@@ -1,32 +1,24 @@
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { Cancelled, Offline, ProviderFailed } from "@pochimail/kernel/errors";
-import type { ProviderKind } from "@pochimail/kernel/provider-kind";
 import { err, ok } from "@pochimail/kernel/result";
 import { type FetchLike, postForm } from "./http.ts";
 import type { CredentialRevoker } from "./ports.ts";
-import { OAUTH_PROVIDER_CONFIGS, type OAuthProviderConfig } from "./providers.ts";
-
-const OAUTH_PROVIDER_OF: Readonly<Record<ProviderKind, "google" | "microsoft" | null>> = {
-  gmail: "google",
-  graph: "microsoft",
-  imap: null,
-};
+import type { OAuthProviderConfig } from "./providers.ts";
 
 interface OAuthRevokerOptions {
   readonly fetch: FetchLike;
-  readonly configs?: Partial<Readonly<Record<"google" | "microsoft", OAuthProviderConfig>>>;
+  /** An account provider's sign-in, if it has one. */
+  readonly configOf: (provider: string) => OAuthProviderConfig | undefined;
 }
 
 export const createOAuthRevoker = (options: OAuthRevokerOptions): CredentialRevoker => ({
   revoke: async (
-    provider: ProviderKind,
+    provider: string,
     token: string,
     signal: CancelSignal,
   ): AsyncResult<void, Offline | ProviderFailed | Cancelled> => {
-    const id = OAUTH_PROVIDER_OF[provider];
-    if (id === null) return ok(undefined);
-    const config = options.configs?.[id] ?? OAUTH_PROVIDER_CONFIGS[id];
-    if (config.revokeUrl === null) return ok(undefined);
+    const config = options.configOf(provider);
+    if (config === undefined || config.revokeUrl === null) return ok(undefined);
     let response: Awaited<ReturnType<FetchLike>>;
     try {
       response = await postForm(options.fetch, config.revokeUrl, { token }, signal);

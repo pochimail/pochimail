@@ -84,7 +84,6 @@ export function describeOfflineActions(name: string, create: () => ActionHarness
         ...h,
         providerFor: async () =>
           ok({
-            capabilities: h.provider.capabilities,
             applyCommands: async (commands, sending) => {
               during = await cancel(h);
               return h.provider.applyCommands(commands, sending);

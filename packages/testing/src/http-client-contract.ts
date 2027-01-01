@@ -1,6 +1,6 @@
 import { type Check, check, registerContract } from "@pochimail/kernel/testing/contract";
 import { createLogger, type Logger } from "@pochimail/logger/logger";
-import { egressPolicy, type HostAllowlist } from "@pochimail/net/egress/allowlist";
+import { createHostAllowlist, type HostAllowlist } from "@pochimail/net/egress/allowlist";
 import {
   BlockedHostError,
   type Fetch,
@@ -11,6 +11,7 @@ import {
   RequestTimeoutError,
 } from "@pochimail/net/egress/http-client";
 import { expect } from "vitest";
+import { SAMPLE_HOSTS } from "./net/provider-samples.ts";
 
 export interface HttpClientHarness {
   readonly client: HttpClient;
@@ -172,7 +173,7 @@ export const registerHttpClientContract = (makeClient: HttpClientHarnessFactory)
   registerContract("HttpClient contract", httpClientChecks, () => {
     const attempts: string[] = [];
     const logged: string[] = [];
-    const allowlist = egressPolicy.create();
+    const allowlist = createHostAllowlist(SAMPLE_HOSTS);
     const logger = createLogger({
       sink: { write: (record) => logged.push(`${record.level}:${record.message}`) },
     });

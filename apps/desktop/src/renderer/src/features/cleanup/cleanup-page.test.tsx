@@ -39,10 +39,10 @@ const SURE = {
 } as const;
 
 const ACCOUNTS = [
-  { id: "a1", provider: "google" as const, displayName: "Account" },
+  { id: "a1", provider: "gmail" as const, displayName: "Account" },
   {
     id: "a2",
-    provider: "google" as const,
+    provider: "gmail" as const,
     displayName: "work-account@a-very-long-example-domain.example",
   },
 ];
@@ -80,7 +80,7 @@ function setup(
       "app.state": () => ({
         status: "ready" as const,
         hasConnectedAccount: true,
-        needsReauth: lost.map((accountId) => ({ accountId, provider: "google" })),
+        needsReauth: lost.map((accountId) => ({ accountId, provider: "gmail" })),
       }),
       "digest.get": async ({ accountId }: InputOf<"digest.get">) => {
         if (digest === "pending") await new Promise(() => undefined);

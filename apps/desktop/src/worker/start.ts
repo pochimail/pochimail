@@ -1,7 +1,7 @@
 import type { SecretStore } from "@pochimail/accounts/ports/secret-store";
 import { z } from "zod";
 import { createFolderPicker } from "#shared/ipc/folder-picker.ts";
-import { createBrowserOpener } from "#shared/ipc/open-browser.ts";
+import { createBrowserOpener, createEmailApps, type EmailApps } from "#shared/ipc/open-browser.ts";
 import { createSecretsClient, type ProtectionState } from "#shared/ipc/secrets.ts";
 import type { Transport } from "#shared/ipc/transport.ts";
 
@@ -17,6 +17,7 @@ export type WorkerStart = {
   secrets: SecretStore & { protection: () => Promise<ProtectionState> };
   openBrowser: (url: string) => Promise<void>;
   chooseFolder: () => Promise<string | null>;
+  emailApps: EmailApps;
 };
 
 type SecretsPort = {
@@ -63,6 +64,7 @@ export const acceptStart = (
       secrets: createWorkerSecretStore(transport),
       openBrowser: createBrowserOpener(transport),
       chooseFolder: createFolderPicker(transport),
+      emailApps: createEmailApps(transport),
     });
   });
 };

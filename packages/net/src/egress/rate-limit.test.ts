@@ -13,11 +13,11 @@ it("clamps negative clock skew when refilling tokens", async () => {
     clock: { now: () => new Date(nowMs) },
     random: () => 0,
     sleep: async () => true,
-    buckets: { gmail: { capacity: 2, refillPerMinute: 60 } },
+    quota: { capacity: 2, refillPerMinute: 60 },
     maxBucketWaitMs: 0,
   });
 
-  const account = { id: unwrap(AccountId("acc_1")), provider: "gmail" as const };
+  const account = { id: unwrap(AccountId("acc_1")) };
   expect(
     (await client.request({ url: "https://gmail.googleapis.com/", account, cost: 1 })).ok,
   ).toBe(true);

@@ -2,6 +2,7 @@ const { app, BrowserWindow } = require("electron");
 
 const windows = [];
 app.disableHardwareAcceleration();
+if (process.platform === "darwin") app.setActivationPolicy("accessory");
 app.commandLine.appendSwitch("force-device-scale-factor", "1");
 app.whenReady().then(() => {
   const window = new BrowserWindow({

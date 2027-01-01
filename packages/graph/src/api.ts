@@ -18,7 +18,9 @@ export const folderListSchema = z.object({
   "@odata.nextLink": z.string().optional(),
 });
 
-export const searchSchema = z.object({
+export const parentSchema = z.object({ parentFolderId: z.string() });
+
+export const idPageSchema = z.object({
   value: z.array(z.object({ id: z.string() })),
   "@odata.nextLink": z.string().optional(),
 });
@@ -44,6 +46,7 @@ export const messageSchema = z.object({
   id: z.string(),
   conversationId: z.string(),
   receivedDateTime: z.string(),
+  parentFolderId: z.string().optional(),
   isRead: z.boolean(),
   flag: flagSchema,
   hasAttachments: z.boolean().optional(),
@@ -51,6 +54,8 @@ export const messageSchema = z.object({
   from: recipientSchema.nullish(),
   toRecipients: z.array(recipientSchema).default([]),
   internetMessageHeaders: z.array(z.object({ name: z.string(), value: z.string() })).default([]),
+  /** Only the size is asked for, so it is the only one there is. */
+  singleValueExtendedProperties: z.array(z.object({ value: z.string() })).optional(),
 });
 export type GraphMessage = z.infer<typeof messageSchema>;
 
@@ -72,8 +77,6 @@ export const attachmentListSchema = z.object({
 });
 
 export const attachmentContentSchema = z.object({ contentBytes: z.string() });
-
-export const bodySchema = z.object({ body: z.object({ content: z.string() }) });
 
 export const errorSchema = z.object({ error: z.object({ code: z.string() }) });
 

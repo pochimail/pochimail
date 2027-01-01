@@ -8,14 +8,15 @@ import { createFakeClassifier } from "@pochimail/classification/testing/fake-ai"
 import { openStorage } from "@pochimail/db/open-storage";
 import { createLogger } from "@pochimail/logger/logger";
 import type { Fetch } from "@pochimail/net/egress/http-client";
-import { oauthProviderConfig } from "@pochimail/net/oauth/providers";
 import { createFakeGmailServer, type FakeGmailServer } from "@pochimail/testing/fake-gmail-server";
 import type { createFakeGraphServer } from "@pochimail/testing/fake-graph-server";
 import { type FakeOAuthServer, startFakeOAuthServer } from "@pochimail/testing/fake-oauth-server";
 import { loopbackFetch } from "@pochimail/testing/loopback-fetch";
 import { vi } from "vitest";
+import { gmail, graph } from "#providers/registry.ts";
 import { createRpcClient, type RpcClient } from "#shared/ipc/client.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
+import type { EmailTarget } from "#shared/ipc/open-browser.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 import type { OsScopeMessage } from "#shared/os-scope.ts";
@@ -33,8 +34,12 @@ export interface RuntimeHarness {
   readonly oauth: FakeOAuthServer;
   /** Web pages the app asked the system browser to show, sign-in aside. */
   readonly opened: readonly string[];
+  /** Emails the app asked to open. */
+  readonly emails: readonly EmailTarget[];
   readonly secrets: ReturnType<typeof createInMemorySecretStore>;
   mailbox(address: string): FakeGmailServer;
+  /** Gives one Outlook address its own mailbox; the others share `options.outlook`. */
+  outlookMailbox(address: string, server: ReturnType<typeof createFakeGraphServer>): void;
   fill(address: string, count: number): void;
   connect(address: string): Promise<string>;
   refuseGmail(address: string, refuse: ((url: string) => boolean) | undefined): void;
@@ -82,8 +87,10 @@ export const startRuntimeHarness = async (
     readonly classifier?: Classifier;
     /** A fake Outlook mailbox; also configures the Microsoft client id. */
     readonly outlook?: ReturnType<typeof createFakeGraphServer>;
+    /** Whether this computer has an app that opens an email by its Message-ID. */
+    readonly mailApp?: boolean;
     /** The certificate of a fake IMAP server on 127.0.0.1. */
-    readonly imapCa?: string;
+    readonly mailCa?: string;
     /** Statements run on the database before the runtime opens it, as an earlier launch would have. */
     readonly seed?: readonly string[];
   } = {},
@@ -94,6 +101,7 @@ export const startRuntimeHarness = async (
   const oauth = await startFakeOAuthServer();
   servers.push(oauth);
   const opened: string[] = [];
+  const emails: EmailTarget[] = [];
   const secrets = createInMemorySecretStore();
 
   const mailboxes = new Map<string, FakeGmailServer>();
@@ -105,6 +113,7 @@ export const startRuntimeHarness = async (
     }
     return server;
   };
+  const outlookMailboxes = new Map<string, ReturnType<typeof createFakeGraphServer>>();
   const addressOfRefresh = new Map<string, string>();
   const addressOfAccess = new Map<string, string>();
   const refusals = new Map<string, (url: string) => boolean>();
@@ -150,13 +159,18 @@ export const startRuntimeHarness = async (
       learn(response.body, new URLSearchParams(init.body ?? "").get("refresh_token"));
     return response;
   };
+  const addressBehind = (init: Parameters<Fetch>[1]) =>
+    addressOfAccess.get(
+      (init.headers?.authorization ?? init.headers?.Authorization ?? "").replace("Bearer ", ""),
+    );
+  const outlookFetch: Fetch = async (url, init) => {
+    const own = outlookMailboxes.get(addressBehind(init) ?? "") ?? options.outlook;
+    if (own === undefined) return unauthorized();
+    return own.fetch(url, init);
+  };
   const gmailFetch: Fetch = async (url, init) => {
     if (gmailOffline) throw new Error("offline");
-    const bearer = (init.headers?.authorization ?? init.headers?.Authorization ?? "").replace(
-      "Bearer ",
-      "",
-    );
-    const address = addressOfAccess.get(bearer);
+    const address = addressBehind(init);
     if (address === undefined) return unauthorized();
     if (refusals.get(address)?.(url) === true) return unauthorized();
     const hold = holds.get(address);
@@ -172,6 +186,13 @@ export const startRuntimeHarness = async (
         protection: async () => ({ level: "os-keychain" as const, backend: "test" }),
       }),
       chooseFolder: async () => pickedFolder,
+      emailApps: {
+        hasMailApp: async () => options.mailApp ?? false,
+        open: async (target) => {
+          emails.push(target);
+          return true;
+        },
+      },
       openBrowser: async (url) => {
         // Only the fake sign-in server is visited; any other page is just noted.
         if (!url.startsWith(oauth.authorizeUrl)) {
@@ -205,27 +226,29 @@ export const startRuntimeHarness = async (
       classifier: options.classifier ?? createFakeClassifier(),
       postOsScope: (message) => void scopes.push(message),
       network: {
-        oauthConfig: {
-          ...oauthProviderConfig("google"),
-          authorizeUrl: oauth.authorizeUrl,
-          tokenUrl: oauth.tokenUrl,
-          revokeUrl: oauth.revokeUrl,
-        },
-        oauthFetch,
-        gmailFetch,
-        ...(options.imapCa === undefined ? {} : { imapCa: options.imapCa }),
-        ...(options.outlook === undefined
-          ? {}
-          : {
-              graph: {
-                oauthConfig: {
-                  ...oauthProviderConfig("microsoft"),
+        oauthConfigs: {
+          [gmail.id]: {
+            ...gmail.oauth,
+            authorizeUrl: oauth.authorizeUrl,
+            tokenUrl: oauth.tokenUrl,
+            revokeUrl: oauth.revokeUrl,
+          },
+          ...(options.outlook === undefined
+            ? {}
+            : {
+                [graph.id]: {
+                  ...graph.oauth,
                   authorizeUrl: oauth.authorizeUrl,
                   tokenUrl: oauth.tokenUrl,
                 },
-                fetch: options.outlook.fetch,
-              },
-            }),
+              }),
+        },
+        oauthFetch,
+        fetch: (url, init) =>
+          options.outlook !== undefined && graph.hosts.some((host) => host === new URL(url).host)
+            ? outlookFetch(url, init)
+            : gmailFetch(url, init),
+        ...(options.mailCa === undefined ? {} : { mailCa: options.mailCa }),
       },
     },
   );
@@ -245,8 +268,10 @@ export const startRuntimeHarness = async (
     events,
     oauth,
     opened,
+    emails,
     secrets,
     mailbox,
+    outlookMailbox: (address, server) => void outlookMailboxes.set(address, server),
     fill: (address, count) => {
       for (let n = 1; n <= count; n += 1) {
         mailbox(address).add({
@@ -264,7 +289,7 @@ export const startRuntimeHarness = async (
     },
     connect: async (address) => {
       oauth.signInAs(address);
-      const outcome = await client.call("accounts.connect", { provider: "google" });
+      const outcome = await client.call("accounts.connect", { provider: "gmail" });
       if (outcome.status !== "connected" && outcome.status !== "already-connected")
         throw new Error(`connect answered ${outcome.status}`);
       return outcome.accountId;

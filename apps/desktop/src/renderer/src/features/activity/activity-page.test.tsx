@@ -54,7 +54,7 @@ const setup = (
   const undone: InputOf<"cleanup.undo">[] = [];
   serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
-      "accounts.list": () => [{ id: "a1", provider: "google" as const, displayName: "Account" }],
+      "accounts.list": () => [{ id: "a1", provider: "gmail" as const, displayName: "Account" }],
       "mailbox.types": () => ({
         personal: 0,
         transactional: 0,

@@ -97,7 +97,7 @@ export class GmailClient {
       ...(call.body === undefined ? {} : { body: JSON.stringify(call.body) }),
       signal: call.signal as AbortSignal,
       cost: call.cost,
-      account: { id: this.deps.account.id, provider: "gmail" },
+      account: this.deps.account,
     });
     if (!response.ok) return err(transportError(response.error));
     return answer(response.value);

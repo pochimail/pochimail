@@ -4,6 +4,7 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { registrationOf } from "#providers/registry.ts";
 import { ConfirmDialog } from "#renderer/lib/confirm-dialog.tsx";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import { accountsQuery, dropAccountQueries } from "#renderer/lib/query/account-queries.ts";
@@ -12,16 +13,13 @@ import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
 export function RemoveAccountDialog({
   account,
-  provider,
   onClose,
 }: {
   account: {
     readonly id: string;
     readonly provider: string;
     readonly displayName: string;
-    readonly service?: string | undefined;
   };
-  provider: string;
   onClose: () => void;
 }) {
   const client = useWorkerClient();
@@ -31,10 +29,11 @@ export function RemoveAccountDialog({
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  // Microsoft offers no way to revoke a sign-in, so nothing here may promise it.
-  const outlook = account.provider === "microsoft";
+  const { name, accountName, vendor = name, oauth } = registrationOf(account.provider);
   // An app password is only ever deleted by hand, in the email account.
-  const imap = account.provider === "imap";
+  const password = oauth === undefined;
+  // Without a revoke address nothing here may promise that access ends.
+  const revocable = oauth !== undefined && oauth.revokeUrl !== null;
 
   const remove = async () => {
     setBusy(true);
@@ -52,26 +51,25 @@ export function RemoveAccountDialog({
     }
     dropAccountQueries(queryClient, account.id);
     const address = account.displayName;
-    if (imap) toast(t("accounts.removed.imap", { address }));
+    if (password) toast(t("accounts.removed.appPassword", { address }));
     else
       toast(
-        outcome.remoteRevoked && !outlook
+        outcome.remoteRevoked && revocable
           ? t("accounts.removed", { address })
-          : t("accounts.removed.notRevoked", {
-              address,
-              provider: outlook ? "Microsoft" : provider,
-            }),
+          : t("accounts.removed.notRevoked", { address, provider: revocable ? name : vendor }),
       );
     onClose();
     const remaining = await queryClient.fetchQuery({ ...accountsQuery(client), staleTime: 0 });
     if (remaining.length === 0) await navigate({ to: "/connect" });
   };
 
-  const body = outlook ? "accounts.remove.body.outlook" : "accounts.remove.body";
-  const { service } = account;
-  const imapBody = service
-    ? t("accounts.remove.body.service", { device, service })
-    : t("accounts.remove.body.imap", { device });
+  const body = () => {
+    if (revocable) return t("accounts.remove.body", { device });
+    if (!password) return t("accounts.remove.body.byAccount", { device, account: vendor });
+    return accountName === undefined
+      ? t("accounts.remove.body.appPassword", { device })
+      : t("accounts.remove.body.service", { device, service: accountName });
+  };
   return (
     <ConfirmDialog
       title={t("accounts.remove.title", { address: account.displayName })}
@@ -82,7 +80,7 @@ export function RemoveAccountDialog({
       onConfirm={() => void remove()}
     >
       <DialogDescription>
-        {imap ? imapBody : t(body, { device })}
+        {body()}
         <span className="block">{t("action.final")}</span>
       </DialogDescription>
       {failed ? <p role="alert">{t("accounts.remove.failed")}</p> : null}

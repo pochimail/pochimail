@@ -36,7 +36,7 @@ const certificate = createTestCertificate();
 export async function startFakeImapServer(options: FakeImapOptions = {}) {
   const condstore = options.condstore ?? true;
   const capabilities = [
-    "IMAP4rev1 IDLE AUTH=PLAIN AUTH=XOAUTH2 SPECIAL-USE",
+    "IMAP4rev1 AUTH=PLAIN AUTH=XOAUTH2 SPECIAL-USE",
     ...(condstore ? ["CONDSTORE ENABLE"] : []),
     ...((options.move ?? true) ? ["MOVE"] : []),
     ...((options.uidplus ?? true) ? ["UIDPLUS"] : []),
@@ -50,7 +50,6 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
   let faults: { readonly command: string; readonly fault: Fault; skip: number }[] = [];
   const commands: string[] = [];
   const sockets = new Set<TLSSocket>();
-  const idling = new Map<TLSSocket, string>();
 
   const permanent = `\\Seen \\Deleted${options.keywords === false ? "" : " \\*"}`;
   const select = (tag: string, folder: FakeImapFolder) => [
@@ -65,8 +64,11 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
   const search = (folder: FakeImapFolder, criteria: string): number[] => {
     const [key, value = ""] = criteria.split(" ");
     const subjects = [...criteria.matchAll(/SUBJECT "?([^\s")]+)/g)].map((m) => m[1] ?? "");
+    const sender = /FROM "?([^\s")]+)/.exec(criteria)?.[1];
     return folder.messages
       .filter((m) => {
+        if (sender !== undefined) return m.source.from.toLowerCase().includes(sender);
+        if (criteria === "UNSEEN") return !m.flags.has("\\Seen");
         if (subjects.length > 0)
           return subjects.some((word) => m.source.subject.toLowerCase().includes(word));
         if (criteria.includes("FLAGGED"))
@@ -90,11 +92,6 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
     let open = inbox;
     const send = (...lines: string[]) => socket.write(`${lines.join("\r\n")}\r\n`);
     const handle = (line: string) => {
-      const idle = idling.get(socket);
-      if (idle && line === "DONE") {
-        idling.delete(socket);
-        return send(`${idle} OK done`);
-      }
       if (login) {
         const { tag, mechanism } = login;
         login = undefined;
@@ -114,9 +111,6 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
         return send(`${tag} BAD Request is throttled. Suggested Backoff Time: 20 milliseconds`);
       }
       switch (command) {
-        case "IDLE":
-          idling.set(socket, tag);
-          return send("+ idling");
         case "CAPABILITY":
           return send(`* CAPABILITY ${capabilities}`, `${tag} OK done`);
         case "AUTHENTICATE":
@@ -129,6 +123,18 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
             ([path, { use }]) => `* LIST (${use ?? ""}) "/" "${path}"`,
           );
           return send(...listed, `${tag} OK done`);
+        }
+        case "STATUS": {
+          const [path = ""] = words(rest);
+          const folder = folders.get(path);
+          if (!folder) return send(`${tag} NO no such folder`);
+          const unseen = folder.messages.filter((m) => !m.flags.has("\\Seen")).length;
+          const counts = [
+            `MESSAGES ${folder.messages.length} UIDNEXT ${folder.uidNext}`,
+            `UIDVALIDITY ${uidValidity} UNSEEN ${unseen}`,
+            ...(condstore ? [`HIGHESTMODSEQ ${modseq}`] : []),
+          ].join(" ");
+          return send(`* STATUS "${path}" (${counts})`, `${tag} OK done`);
         }
         case "CREATE": {
           const [path = ""] = words(rest);
@@ -180,7 +186,6 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
     sockets.add(socket);
     socket.on("close", () => {
       sockets.delete(socket);
-      idling.delete(socket);
     });
     socket.on("error", () => socket.destroy());
     socket.on("data", (chunk) => {
@@ -204,8 +209,6 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
       ca: certificate.cert,
     },
     commands,
-    /** How many connections are in IDLE now. */
-    idling: () => idling.size,
     /** Cuts every connection; the server stays up. */
     disconnect() {
       for (const socket of sockets) socket.destroy();
@@ -220,7 +223,6 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
       const folder = folders.get(path);
       if (!folder) throw new Error(`No folder ${path}`);
       append(folder, { uid: 0, modseq, flags, source, ...body });
-      for (const socket of idling.keys()) socket.write(`* ${inbox.messages.length} EXISTS\r\n`);
     },
     /** Attaches a file to an INBOX message, by the id it was added with. */
     attach(id: string, file: FakeImapFile) {
@@ -249,12 +251,20 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
           m.modseq = modseq;
         }
     },
-    /** Another client files an INBOX message elsewhere. */
+    /** Another client files a message elsewhere. */
     file(id: string, path: string) {
       modseq += 1;
-      const uids = inbox.messages.filter((m) => m.source.id === id).map((m) => m.uid);
-      if (!transfer(inbox, uids.join(","), folders.get(path), true, uidValidity))
-        throw new Error(`No folder ${path}`);
+      for (const [name, folder] of folders) {
+        const uids = folder.messages.filter((m) => m.source.id === id).map((m) => m.uid);
+        if (name === path || uids.length === 0) continue;
+        if (!transfer(folder, uids.join(","), folders.get(path), true, uidValidity))
+          throw new Error(`No folder ${path}`);
+      }
+    },
+    /** Another client deletes a message for good. */
+    remove(id: string) {
+      for (const folder of folders.values())
+        folder.messages = folder.messages.filter((m) => m.source.id !== id);
     },
     /** What a server does when it rebuilds a mailbox: same mail, new validity and UIDs. */
     renumber(from = 100) {

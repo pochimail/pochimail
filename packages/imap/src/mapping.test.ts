@@ -1,7 +1,7 @@
 import { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import { describe, expect, it } from "vitest";
-import { imapId, toIncoming } from "./mapping.ts";
+import { idIn, toIncoming } from "./mapping.ts";
 
 const identity = {
   workspaceId: unwrap(WorkspaceId("wsp_1")),
@@ -24,8 +24,8 @@ describe("IMAP message mapping", () => {
     // Guards: an address or domain from a Message-ID reaching the database.
     const message = toIncoming(raw, identity);
     expect(message).toMatchObject({
-      id: imapId("<second@mail.example.com>"),
-      threadId: imapId("<first@mail.example.com>"),
+      id: idIn(identity.accountId, "<second@mail.example.com>"),
+      threadId: idIn(identity.accountId, "<first@mail.example.com>"),
       from: "sender@example.com",
     });
     expect(JSON.stringify(message)).not.toContain("mail.example.com");

@@ -1,11 +1,8 @@
-import { createInMemoryCleanup } from "@pochimail/cleanup/testing/in-memory-cleanup";
-import { GetOverview } from "@pochimail/cleanup/use-cases/get-overview";
 import { unwrap } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import { describe, expect, it } from "vitest";
-import { createFakeClock } from "../fake-clock.ts";
-import { ACCOUNT_1, makeIncomingMessage, WS_A } from "../fixtures.ts";
+import { makeIncomingMessage } from "../fixtures.ts";
 import { createGraphHarness } from "./graph-harness.ts";
 
 const live = () => new AbortController().signal;
@@ -63,30 +60,5 @@ describe("Graph attachments", () => {
     expect(lists.map((r) => [r.url.pathname, r.url.searchParams.get("$select")])).toEqual([
       ["/v1.0/me/messages/msg-2/attachments", "name,contentType,size,isInline"],
     ]);
-  });
-
-  // Guards: a GB figure shown for a Microsoft account, whose message sizes are unknown.
-  it("gives the overview no size for its mail", async () => {
-    const h = createGraphHarness();
-    h.deliver(makeIncomingMessage(1, { size: 5_000_000 }));
-    h.server.attach("msg-1", pdf);
-    const [message] = await synced(h);
-    const cleanup = createInMemoryCleanup();
-    await cleanup.seed({
-      1: {
-        message: {
-          ...(message?.size === undefined ? {} : { size: message.size }),
-          ...(message?.savedCount === undefined ? {} : { savedCount: message.savedCount }),
-        },
-      },
-    });
-    const overview = unwrap(
-      await new GetOverview({ uow: cleanup.uow, clock: createFakeClock() }).execute(
-        WS_A,
-        ACCOUNT_1,
-      ),
-    );
-    expect(overview.scanned).toBe(1);
-    expect(overview.figures).toMatchObject({ savedCount: 1, totalSize: 0, mailboxSize: 0 });
   });
 });

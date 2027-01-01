@@ -1,9 +1,9 @@
 import { type OsScopeMessage, osScopeSchema } from "#shared/os-scope.ts";
 
-export type OsScope = Pick<OsScopeMessage, "folders" | "gmailAccounts">;
+export type OsScope = Pick<OsScopeMessage, "folders">;
 
 export const createOsScope = () => {
-  let scope: OsScope = { folders: [], gmailAccounts: [] };
+  let scope: OsScope = { folders: [] };
   return {
     current: (): OsScope => scope,
     receive: (message: unknown): void => {

@@ -24,7 +24,6 @@ runSyncContract(() => {
     classifier,
     makeClassifierUnavailable: () => classifier.faults.failWith(new AiUnavailable(), { times: 1 }),
     deliver: provider.deliver,
-    setBody: provider.setBody,
     failNextSync: (error: ProviderError) => provider.faults.failWith(error, { times: 1 }),
     snapshot: store.snapshot,
     committedOutbox: store.committedOutbox,

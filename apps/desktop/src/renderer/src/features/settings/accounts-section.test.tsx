@@ -14,8 +14,8 @@ import { silentLogger } from "#test-support/silent-logger.ts";
 afterEach(cleanup);
 
 type Account = OutputOf<"accounts.list">[number];
-const ANN: Account = { id: "a1", provider: "google", displayName: "ann@example.test" };
-const BOB: Account = { id: "a2", provider: "microsoft", displayName: "bob@example.test" };
+const ANN: Account = { id: "a1", provider: "gmail", displayName: "ann@example.test" };
+const BOB: Account = { id: "a2", provider: "graph", displayName: "bob@example.test" };
 const noCounts = {
   personal: 0,
   transactional: 0,
@@ -30,6 +30,7 @@ const setup = (
   listFails = { times: 0 },
   unread = new Set<string>(),
   entry = "/settings",
+  labelFolders: Record<string, boolean> = {},
 ) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -53,7 +54,7 @@ const setup = (
         return [...accounts];
       },
       "accounts.remove": remove,
-      "accounts.imapServer": () => ({
+      "accounts.passwordServer": () => ({
         provider: null,
         server: { host: "mail.example.test", port: 1993 },
       }),
@@ -70,7 +71,11 @@ const setup = (
       "sync.now": syncNow,
       "settings.get": () => ({
         notifications: true,
+        labelFolders: { ...labelFolders },
       }),
+      "settings.update": (patch) => {
+        Object.assign(labelFolders, patch.labelFolders);
+      },
     },
     subscriptions: {
       "app.events": (_input, send) => {
@@ -163,9 +168,9 @@ describe("Settings › Accounts", () => {
   });
 
   it("calls a Yahoo Mail account by its name, in the row and before removing it (guards a provider shown as plain email)", async () => {
-    setup([{ id: "a3", provider: "imap", displayName: "cy@yahoo.com", service: "Yahoo Mail" }]);
+    setup([{ id: "a3", provider: "yahoo", displayName: "cy@yahoo.com" }]);
     const section = await accountsSection();
-    expect(await section.findByText("Yahoo Mail · can archive and delete")).toBeTruthy();
+    expect(await section.findByText("Yahoo Mail · can change")).toBeTruthy();
     const dialog = await confirmRemoval("cy@yahoo.com");
     expect(dialog.getByText(/in your Yahoo Mail account/)).toBeTruthy();
   });
@@ -182,10 +187,24 @@ describe("Settings › Accounts", () => {
     expect(section.getByText("ann@example.test")).toBeTruthy();
   });
 
+  it("lets folders be turned on later, only on an account that was asked (guards a refusal that is final)", async () => {
+    const answers = { a2: false };
+    setup([ANN, BOB], undefined, undefined, undefined, undefined, answers);
+    const section = await accountsSection();
+    const toggle = await section.findByRole("switch", { name: "Label with folders" });
+    expect(section.getAllByRole("switch")).toHaveLength(1);
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+
+    await userEvent.click(toggle);
+
+    await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
+    expect(answers).toEqual({ a2: true });
+  });
+
   it("reconnects with the account's own server, whatever its address (guards a server typed again)", async () => {
     const cy: Account = { id: "a3", provider: "imap", displayName: "cy@yahoo.com" };
     setup([cy], undefined, undefined, undefined, "/settings?reconnect=a3");
-    const dialog = within(await screen.findByRole("dialog", { name: "Connect another provider" }));
+    const dialog = within(await screen.findByRole("dialog", { name: "Connect IMAP" }));
     expect(dialog.getByLabelText<HTMLInputElement>("IMAP server").value).toBe("mail.example.test");
     expect(dialog.getByLabelText<HTMLInputElement>("Port").value).toBe("1993");
   });

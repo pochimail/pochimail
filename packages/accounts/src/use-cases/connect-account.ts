@@ -4,7 +4,6 @@ import { Cancelled, InvalidStateError, type StorageError } from "@pochimail/kern
 import type { IdGenerator } from "@pochimail/kernel/id-generator";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
 import { AccountId } from "@pochimail/kernel/ids";
-import type { ProviderKind } from "@pochimail/kernel/provider-kind";
 import { err, ok } from "@pochimail/kernel/result";
 import { type AccountConnected, accountStateEvent } from "../events.ts";
 import { type Account, accountSchema } from "../model/account.ts";
@@ -20,7 +19,7 @@ interface ConnectAccountDeps {
 
 interface ConnectAccountRequest {
   readonly workspaceId: WorkspaceId;
-  readonly provider: ProviderKind;
+  readonly provider: string;
   readonly address: string;
   readonly credentials: string;
   readonly grantedScopes?: readonly string[];

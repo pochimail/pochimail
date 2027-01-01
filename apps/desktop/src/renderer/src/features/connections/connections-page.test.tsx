@@ -95,8 +95,8 @@ const open = (
     procedures: {
       "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
       "accounts.list": () => [
-        { id: "g", provider: "google" as const, displayName: "a@example.test" },
-        { id: "m", provider: "microsoft" as const, displayName: "b@example.test" },
+        { id: "g", provider: "gmail" as const, displayName: "a@example.test" },
+        { id: "m", provider: "graph" as const, displayName: "b@example.test" },
       ],
       // Answers after the accounts do, as a busy worker can.
       "scan.status": async () => {
@@ -113,6 +113,19 @@ const open = (
         unsubscribed: 0,
         ...(reading ? {} : { generatedAt: "2026-12-04T12:00:00Z" }),
       }),
+      "accounts.openableEmail": () => ["g", "m"],
+      "mail.fromSender": (input) => {
+        sent.push(input as never);
+        const email = (n: number, subject: string, month = "09") => ({
+          accountId: "g",
+          messageId: `mail${n}`,
+          subject,
+          receivedAt: `2026-${month}-04T09:00:00.000Z`,
+        });
+        return input.cursor === undefined
+          ? { emails: [email(1, "Your statement")], nextCursor: "next" }
+          : { emails: [email(2, "", "10")], nextCursor: null };
+      },
       "accounts.openEmail": (input) => {
         sent.push(input as never);
         return { opened: true };
@@ -233,54 +246,36 @@ describe("connections page", () => {
     expect(router.state.location.search).toMatchObject({ find: "nothing" });
   });
 
-  it("opens the email in the web mail of its account", async () => {
+  it("opens the email behind a proof, for any account", async () => {
     const sent: Sent = [];
     open([connection("shop.example", "m")], sent);
     const dialog = await openDetail("shop.example");
-    fireEvent.click(await within(dialog).findByRole("button", { name: /Open in Outlook$/u }));
-    expect(within(dialog).queryByRole("button", { name: /Open in Gmail$/u })).toBeNull();
+    fireEvent.click(await within(dialog).findByRole("button", { name: /Open email$/u }));
     await waitFor(() => expect(sent).toMatchObject([{ accountId: "m" }]));
-    cleanup();
-    open([connection("bank.example", "g")]);
-    const gmail = await openDetail("bank.example");
-    expect(await within(gmail).findByRole("button", { name: /Open in Gmail$/u })).toBeTruthy();
   });
 
-  // Guards: a document or a company search opened in the wrong account, or offered where Gmail has none of its mail.
-  it("opens a company's documents and all its mail in Gmail", async () => {
-    const openGmailSearch = vi.fn(async () => undefined);
-    const openGmailMessage = vi.fn(async () => undefined);
-    const invoice = (domain: string): Files[number] => ({
-      id: "abc123/1",
-      accountId: "g",
-      domain,
-      kind: "invoice",
-      receivedAt: "2026-09-04T09:00:00.000Z",
-      saved: false,
-      path: null,
-    });
-    open([connection("bank.example", "g")], [], false, [invoice("bank.example")]);
+  // Guards: a company's list cut short or out of date order, a row that opens nothing or the wrong email, or no way back.
+  it("lists all of a company's emails and opens one", async () => {
+    const sent: Sent = [];
+    open([connection("bank.example", "g")], sent);
     const dialog = await openDetail("bank.example");
-    // Stubbed once the app is up: it reads other parts of the bridge as it starts.
-    vi.stubGlobal("pochimail", { openGmailSearch, openGmailMessage });
-    fireEvent.click(
-      await within(dialog).findByRole("button", { name: /^Invoice\s*September 2026/u }),
+    fireEvent.click(await within(dialog).findByRole("button", { name: "All emails" }));
+    fireEvent.click(await within(dialog).findByRole("button", { name: "Show more" }));
+    const newer = await within(dialog).findByRole("button", { name: /^\(no subject\)/u });
+    const rows = within(dialog).getAllByRole("button", { name: /Open email$/u });
+    expect(rows[0]).toBe(newer);
+    expect(document.activeElement).toBe(newer);
+    fireEvent.click(newer);
+    await waitFor(() =>
+      expect(sent).toMatchObject([
+        { domain: "bank.example" },
+        { cursor: "next" },
+        { accountId: "g", messageId: "mail2" },
+      ]),
     );
-    expect(openGmailMessage).toHaveBeenCalledWith({
-      account: "a@example.test",
-      messageId: "abc123",
-    });
-    fireEvent.click(within(dialog).getByRole("button", { name: "See all in Gmail" }));
-    expect(openGmailSearch).toHaveBeenCalledWith({
-      account: "a@example.test",
-      domain: "bank.example",
-    });
-    cleanup();
-    vi.unstubAllGlobals();
-    open([connection("shop.example", "m")]);
-    const other = await openDetail("shop.example");
-    await within(other).findByText("Password reset");
-    expect(within(other).queryByRole("button", { name: "See all in Gmail" })).toBeNull();
+    expect(within(dialog).getByRole("button", { name: /^Your statement/u })).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "bank.example" }));
+    expect(await within(dialog).findByText("Password reset")).toBeTruthy();
   });
 
   // Guards: documents past the first few out of reach, a failed page with no way to ask again, or focus thrown out of the panel by "Show more".

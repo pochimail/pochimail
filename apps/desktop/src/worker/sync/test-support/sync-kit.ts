@@ -7,7 +7,6 @@ import { createFakeClassifier } from "@pochimail/classification/testing/fake-ai"
 import { openStorage } from "@pochimail/db/open-storage";
 import { createLogger } from "@pochimail/logger/logger";
 import type { FetchInit } from "@pochimail/net/egress/http-client";
-import { oauthProviderConfig } from "@pochimail/net/oauth/providers";
 import { createFakeClock } from "@pochimail/testing/fake-clock";
 import {
   createFakeGmailServer,
@@ -20,6 +19,7 @@ import { createFakeTimer } from "@pochimail/testing/fake-timer";
 import { createFakeWindowActivity } from "@pochimail/testing/fake-window-activity";
 import { loopbackFetch } from "@pochimail/testing/loopback-fetch";
 import { expect, vi } from "vitest";
+import { gmail } from "#providers/registry.ts";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
@@ -95,6 +95,7 @@ export async function createSyncKit(accounts = 1) {
         databaseKey: Buffer.from(key),
         chooseFolder: async () => null,
         secrets,
+        emailApps: { hasMailApp: async () => false, open: async () => false },
         openBrowser: async (url) => {
           const consent = await fetch(url, { redirect: "manual" });
           const location = consent.headers.get("location");
@@ -110,14 +111,16 @@ export async function createSyncKit(accounts = 1) {
         logger: createLogger({ sink: { write: () => undefined } }),
         classifier,
         network: {
-          oauthConfig: {
-            ...oauthProviderConfig("google"),
-            authorizeUrl: oauth.authorizeUrl,
-            tokenUrl: oauth.tokenUrl,
-            revokeUrl: oauth.revokeUrl,
+          oauthConfigs: {
+            [gmail.id]: {
+              ...gmail.oauth,
+              authorizeUrl: oauth.authorizeUrl,
+              tokenUrl: oauth.tokenUrl,
+              revokeUrl: oauth.revokeUrl,
+            },
           },
           oauthFetch,
-          gmailFetch,
+          fetch: gmailFetch,
         },
       },
     );
@@ -150,7 +153,7 @@ export async function createSyncKit(accounts = 1) {
     async connect(next: string, options: { waitForScan?: boolean } = {}): Promise<string> {
       address = next;
       connecting = Math.min(bound.size, gmails.length - 1);
-      const outcome = (await call("accounts.connect", { provider: "google" })) as {
+      const outcome = (await call("accounts.connect", { provider: "gmail" })) as {
         status: string;
         accountId: string;
       };

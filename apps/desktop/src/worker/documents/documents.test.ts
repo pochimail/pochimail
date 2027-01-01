@@ -124,8 +124,9 @@ describe("documents over the real worker", () => {
     const { receivedAt, from } = message("m1", 2, FAKE_IMAP_USER);
     server.add(makeIncomingMessage(1, { receivedAt, from }), { text: "Hi" });
     server.attach("msg-1", filed);
-    const h = await startRuntimeHarness({ imapCa: server.endpoint.ca });
-    const outcome = await h.client.call("accounts.connectImap", {
+    const h = await startRuntimeHarness({ mailCa: server.endpoint.ca });
+    const outcome = await h.client.call("accounts.connect", {
+      provider: "imap",
       address: FAKE_IMAP_USER,
       password: FAKE_IMAP_PASSWORD,
       server: { host: "127.0.0.1", port: server.endpoint.port },
@@ -141,7 +142,7 @@ describe("documents over the real worker", () => {
     outlook.attach("m1", filed);
     const h = await startRuntimeHarness({ outlook });
     h.oauth.signInAs(ADDRESS);
-    const outcome = await h.client.call("accounts.connect", { provider: "microsoft" });
+    const outcome = await h.client.call("accounts.connect", { provider: "graph" });
     if (outcome.status !== "connected") throw new Error(`connect answered ${outcome.status}`);
     await savesFrom(h, outcome.accountId);
   });
@@ -193,7 +194,6 @@ describe("documents over the real worker", () => {
     expect(h.scopes.at(-1)).toEqual({
       type: "os-scope",
       folders: [target],
-      gmailAccounts: [ADDRESS],
     });
 
     gmail.add(message("m2", 3, ADDRESS));
@@ -255,13 +255,6 @@ describe("documents over the real worker", () => {
     expect(await h.client.call("documents.save", { accountIds: [accountId] })).toEqual({
       status: "no-folder",
     });
-  });
-
-  // Guards: main still allowing the Gmail link of an account that was removed.
-  it("tells main when an account is gone", async () => {
-    const { h, accountId } = await scannedMailbox();
-    await h.client.call("accounts.remove", { accountId });
-    expect(h.scopes.at(-1)).toMatchObject({ gmailAccounts: [] });
   });
 
   // Guards: the window naming any path as a save destination without the folder dialog.

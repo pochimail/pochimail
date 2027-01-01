@@ -3,6 +3,7 @@ import { Icon } from "@pochimail/ui/components/icon";
 import { Masthead, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type * as React from "react";
+import { registrationOf } from "#providers/registry.ts";
 import {
   AccountActions,
   AccountGlyph,
@@ -16,28 +17,28 @@ import { SettingsSection } from "#renderer/lib/settings-section.tsx";
 import { FolderRow } from "./documents-section.tsx";
 import { SettingsColumns, SettingsNav, SettingsNavItem } from "./settings-nav.tsx";
 
-type Account = { id: string; provider: "google" | "microsoft"; address: string; signedOut?: true };
+type Account = { id: string; provider: "gmail" | "graph"; address: string; signedOut?: true };
 
 const TWO: Account[] = [
-  { id: "a1", provider: "google", address: "me@example.com" },
-  { id: "a2", provider: "microsoft", address: "me@work.example" },
+  { id: "a1", provider: "gmail", address: "me@example.com" },
+  { id: "a2", provider: "graph", address: "me@work.example" },
 ];
 const SIGNED_OUT: Account[] = [TWO[0] as Account, { ...(TWO[1] as Account), signedOut: true }];
 const SIX: Account[] = [
   {
     id: "l1",
-    provider: "google",
+    provider: "gmail",
     address: "family.receipts.and.subscriptions.for.the.whole.household@example.com",
   },
   {
     id: "l2",
-    provider: "microsoft",
+    provider: "graph",
     address: "accounts-payable-department@long-company-name-international.example",
     signedOut: true,
   },
   ...TWO,
-  { id: "l5", provider: "google", address: "old-address-from-school@example.net" },
-  { id: "l6", provider: "google", address: "shop@example.org" },
+  { id: "l5", provider: "gmail", address: "old-address-from-school@example.net" },
+  { id: "l6", provider: "gmail", address: "shop@example.org" },
 ];
 const LONG_PATH =
   "/Volumes/Shared drives/Household administration and paperwork/Finance/Invoices and receipts from utility companies/2026";
@@ -81,7 +82,7 @@ function Page({
             }
           >
             {accounts.map((account) => {
-              const provider = t(`accounts.provider.${account.provider}`);
+              const provider = registrationOf(account.provider).name;
               const Row = account.signedOut ? SignedOutRow : AccountRow;
               return (
                 <Row key={account.id}>

@@ -3,7 +3,7 @@ import { createGmailProvider, type GmailProvider } from "@pochimail/gmail/provid
 import type { GmailSyncOptions } from "@pochimail/gmail/sync";
 import { ok } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
-import { egressPolicy } from "@pochimail/net/egress/allowlist";
+import { createHostAllowlist } from "@pochimail/net/egress/allowlist";
 import { createHttpClient } from "@pochimail/net/egress/http-client";
 import type { OneClickHeaders } from "@pochimail/net/egress/one-click-unsubscribe";
 import { createRateLimitedClient } from "@pochimail/net/egress/rate-limit";
@@ -11,6 +11,7 @@ import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { createFakeClock } from "../fake-clock.ts";
 import { createFakeGmailServer, type FakeGmailServer } from "../fake-gmail-server.ts";
 import { ACCOUNT_1, WS_A } from "../fixtures.ts";
+import { SAMPLE_HOSTS } from "../net/provider-samples.ts";
 
 export interface GmailHarness {
   readonly server: FakeGmailServer;
@@ -28,11 +29,15 @@ const tokens = (): OAuthTokenSource => {
   };
 };
 
-export function createGmailHarness(options: GmailSyncOptions = {}): GmailHarness {
+export function createGmailHarness(
+  options: GmailSyncOptions = {},
+  accountId = ACCOUNT_1,
+): GmailHarness {
   const server = createFakeGmailServer();
   const clock = createFakeClock();
   const http = createRateLimitedClient({
-    inner: createHttpClient({ allowlist: egressPolicy.create(), fetch: server.fetch }),
+    quota: { capacity: 6_000, refillPerMinute: 6_000 },
+    inner: createHttpClient({ allowlist: createHostAllowlist(SAMPLE_HOSTS), fetch: server.fetch }),
     clock,
     random: () => 0,
     sleep: async () => true,
@@ -44,7 +49,8 @@ export function createGmailHarness(options: GmailSyncOptions = {}): GmailHarness
       return ok(undefined);
     },
     workspaceId: WS_A,
-    accountId: ACCOUNT_1,
+    accountId,
+    address: "owner@example.test",
     http,
     tokens: tokens(),
     sync: options,

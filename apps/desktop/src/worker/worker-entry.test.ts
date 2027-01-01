@@ -99,7 +99,7 @@ describe("worker entry", () => {
     const key = randomBytes(32);
     const { client, close } = await boot(databasePath, key);
 
-    expect(await client.call("accounts.connect", { provider: "google" })).toEqual({
+    expect(await client.call("accounts.connect", { provider: "gmail" })).toEqual({
       status: "failed",
       reason: "not-configured",
     });
@@ -122,7 +122,7 @@ describe("worker entry", () => {
   // Guards: main killing the worker while the database handle is still open (or never learning it was released).
   it("tells main when a shutdown has released the database", async () => {
     const { client, sent, close } = await boot(join(tempDir(), "pochimail.db"), randomBytes(32));
-    await client.call("accounts.connect", { provider: "google" });
+    await client.call("accounts.connect", { provider: "gmail" });
     const closing = () =>
       sent.filter((message) => (message as { type: string }).type !== "os-scope");
     expect(closing()).toEqual([]);
@@ -133,7 +133,7 @@ describe("worker entry", () => {
   // Guards: main waiting out the whole grace period on a worker that has no database open.
   it("tells main at once when a shutdown finds no database open", async () => {
     const { client, sent, close } = await boot(tempDir(), randomBytes(32));
-    await client.call("accounts.connect", { provider: "google" });
+    await client.call("accounts.connect", { provider: "gmail" });
     close();
     await vi.waitFor(() => expect(sent).toEqual([{ type: "database-closed" }]));
   });
@@ -155,7 +155,7 @@ describe("worker entry", () => {
     const databasePath = tempDir();
     const { client, close } = await boot(databasePath, randomBytes(32));
 
-    expect(await client.call("accounts.connect", { provider: "google" })).toEqual({
+    expect(await client.call("accounts.connect", { provider: "gmail" })).toEqual({
       status: "failed",
       reason: "storage-unavailable",
     });
@@ -166,7 +166,7 @@ describe("worker entry", () => {
   // Guards: a worker with no key serving made-up data, or throwing on a read instead of answering empty.
   it("without a database key answers every read empty and says storage is unavailable", async () => {
     const { client, close } = await boot(join(tempDir(), "pochimail.db"), undefined);
-    expect(await client.call("accounts.connect", { provider: "google" })).toEqual({
+    expect(await client.call("accounts.connect", { provider: "gmail" })).toEqual({
       status: "failed",
       reason: "storage-unavailable",
     });
@@ -213,34 +213,10 @@ describe("worker entry", () => {
     expect(await client.call("storage.state")).toEqual({ damaged: false });
     // Guards: the demo reading mail at launch before anyone connected, so the first check is over before a screen can show it.
     expect(await client.call("sync.now", {})).toEqual({ results: [] });
-    const connected = await client.call("accounts.connect", { provider: "google" });
+    const connected = await client.call("accounts.connect", { provider: "gmail" });
     expect(connected.status).toBe("connected");
     expect((await client.call("accounts.list")).length).toBeGreaterThan(0);
     expect((await client.call("sync.now", {})).results.length).toBeGreaterThan(0);
-    delete process.env.POCHIMAIL_DEMO_FIRST_RUN;
-    close();
-  });
-
-  // Guards: Open in Gmail doing nothing in the demo because main was never told which accounts are connected, or keeping one that was removed.
-  it("tells main which demo accounts are connected", async () => {
-    process.env.POCHIMAIL_DEMO = "small";
-    process.env.POCHIMAIL_DEMO_FIRST_RUN = "1";
-    const { client, sent, close } = await boot(join(tempDir(), "pochimail.db"), randomBytes(32));
-    const connectedInMain = () => sent.at(-1);
-    const listed = async () => ({
-      type: "os-scope",
-      folders: [expect.stringContaining("pochimail-demo-")],
-      gmailAccounts: (await client.call("accounts.list"))
-        .filter((account) => account.provider === "google")
-        .map((account) => account.displayName),
-    });
-    expect(await client.call("accounts.list")).toEqual([]);
-    expect(connectedInMain()).toEqual(await listed());
-    await client.call("accounts.connect", { provider: "google" });
-    expect(connectedInMain()).toEqual(await listed());
-    const [first] = await client.call("accounts.list");
-    await client.call("accounts.remove", { accountId: first?.id ?? "" });
-    expect(connectedInMain()).toEqual(await listed());
     delete process.env.POCHIMAIL_DEMO_FIRST_RUN;
     close();
   });
@@ -275,7 +251,7 @@ describe("worker entry", () => {
       hasConnectedAccount: false,
       needsReauth: [],
     });
-    expect(await client.call("accounts.connect", { provider: "google" })).toEqual({
+    expect(await client.call("accounts.connect", { provider: "gmail" })).toEqual({
       status: "failed",
       reason: "storage-unavailable",
     });

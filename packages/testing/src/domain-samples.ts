@@ -3,7 +3,6 @@ import { EMAIL_TYPES } from "@pochimail/classification/model/email-type";
 import { SIGNAL_KINDS } from "@pochimail/classification/model/signal";
 import { SUSPICIOUS_REASONS } from "@pochimail/classification/policies/suspicious-rules";
 import { RECOMMENDATION_KINDS } from "@pochimail/cleanup/model/suggestion";
-import { PROVIDER_KINDS } from "@pochimail/kernel/provider-kind";
 import { fakeSenderHash } from "@pochimail/kernel/testing/fake-sender-hash";
 
 export function rng(seed: number) {
@@ -42,7 +41,7 @@ export const sampleBuilders = {
   account: (r: Rng) => ({
     ...base(r),
     id: id(r, "a"),
-    provider: r.pick(PROVIDER_KINDS),
+    provider: r.pick(["gmail", "graph", "imap"]),
     address: addr(r),
     connectedAt: ts(r),
     grantedScopes: r.bool() ? ["gmail.readonly"] : [],

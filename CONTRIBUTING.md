@@ -10,6 +10,7 @@ pnpm check                                # what CI runs
 pnpm --filter @pochimail/desktop dev      # the app
 POCHIMAIL_DEMO=small pnpm --filter @pochimail/desktop dev   # fixture mailbox, no account
 ```
+`pnpm --filter @pochimail/desktop e2e` runs in the background; prefix `POCHIMAIL_BACKGROUND=0` to watch it. Scripts and agents launching the app set `POCHIMAIL_BACKGROUND=1`.
 
 ## Real accounts
 Use your own OAuth clients in a git-ignored env file (names in [ADR 0007](docs/adr/0007-oauth-credentials-scopes.md)); never commit them.

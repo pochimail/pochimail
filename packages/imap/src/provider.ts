@@ -1,7 +1,6 @@
 import {
   type AppliedCommand,
   type MailCommands,
-  type MailProviderCapabilities,
   type MailProviderError,
   PartiallyApplied,
 } from "@pochimail/actions/ports/mail-commands";
@@ -11,30 +10,29 @@ import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import type { DisplayFieldsReader } from "@pochimail/mailbox/ports/display-fields-reader";
-import type { MailPush, MailReader } from "@pochimail/mailbox/ports/mail-reader";
+import type { MailReader } from "@pochimail/mailbox/ports/mail-reader";
 import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
 import { downloadAttachment, listAttachments } from "./attachments.ts";
-import { readBody } from "./body.ts";
 import { applyCommands } from "./commands.ts";
-import { readDisplayFields } from "./display.ts";
+import { readDisplayFields, readMessageId } from "./display.ts";
 import { flaggedPage } from "./flagged.ts";
 import { UidHints } from "./hints.ts";
-import { idleInbox } from "./idle.ts";
+import { Listings } from "./listings.ts";
 import type { Identity } from "./mapping.ts";
+import { bySender, bySubject, searchPage } from "./search.ts";
 import { type ImapAccount, withConnection } from "./session.ts";
-import { type ImapSyncOptions, searchPage, syncPage } from "./sync.ts";
+import { type ImapSyncOptions, syncPage } from "./sync.ts";
 
 export interface ImapProviderDeps extends Identity, ImapAccount {
   readonly sync?: ImapSyncOptions;
-  /** The user agreed to `Pochimail/` folders, for a server that takes no keywords. */
-  readonly allowFolders?: boolean;
+  /** Whether the user agreed to `Pochimail/` folders, for a server that takes no keywords. */
+  readonly allowFolders?: () => Promise<boolean>;
   readonly unsubscribe?: OneClickSender;
 }
 
 export interface ImapProvider
-  extends MailReader<MailProviderError>,
-    MailPush<MailProviderError>,
-    MailCommands,
+  extends Required<MailReader<MailProviderError>>,
+    Required<MailCommands>,
     DisplayFieldsReader<MailProviderError> {
   listAttachments(
     messageIds: readonly string[],
@@ -52,51 +50,55 @@ export async function createImapProvider(
   deps: ImapProviderDeps,
   signal: CancelSignal,
 ): AsyncResult<ImapProvider, MailProviderError> {
-  const probed = await withConnection(deps, signal, async (connection) => {
-    const inbox = await connection.mailboxOpen("INBOX");
-    const capabilities: MailProviderCapabilities = {
-      // `\*` lets a client create keywords, which work like labels.
-      organization: inbox.permanentFlags?.has("\\*") ? "labels" : "folders",
-      archive: "move-to-archive-folder",
-      batchModify: null,
-      deltaSync: true,
-      pushWakeups: connection.capabilities.has("IDLE"),
-      unsubscribeSend: deps.unsubscribe !== undefined,
-    };
-    return ok(capabilities);
-  });
+  // `\*` lets a client create keywords, which work like labels.
+  const probed = await withConnection(deps, signal, async (connection) =>
+    ok((await connection.mailboxOpen("INBOX")).permanentFlags?.has("\\*") === true),
+  );
   if (!probed.ok) return probed;
   const trashed = new Map<MessageId, string>();
-  const hints = new UidHints();
+  const hints = new UidHints(deps.accountId);
+  const listings = new Listings(deps.accountId);
+  const labelled = new Map<MessageId, string>();
   return ok({
-    capabilities: probed.value,
     sync: (cursor, signal) =>
       withConnection(deps, signal, (connection) =>
         syncPage(connection, cursor, deps, deps.sync ?? {}, hints),
       ),
     searchSubjects: (terms, page, signal) =>
       withConnection(deps, signal, (connection) =>
-        searchPage(connection, terms, page, deps, deps.sync ?? {}),
+        searchPage(connection, bySubject(terms), page, deps, deps.sync ?? {}),
       ),
+    searchSender: (domain, page, signal) =>
+      withConnection(deps, signal, (connection) =>
+        searchPage(connection, bySender(domain), page, deps, deps.sync ?? {}),
+      ),
+    messageLink: (id, signal) =>
+      withConnection(deps, signal, async (connection) => {
+        const read = await readMessageId(connection, id, hints);
+        return read.ok ? ok({ messageId: read.value }) : read;
+      }),
     flaggedIds: (page, signal) =>
       withConnection(deps, signal, (connection) =>
         flaggedPage(connection, page, deps, deps.sync ?? {}),
       ),
-    fetchBody: (id, signal) =>
-      withConnection(deps, signal, (connection) => readBody(connection, id, hints)),
+    mailboxState: (page, signal) =>
+      withConnection(deps, signal, (connection) => listings.page(connection, page)),
+    missingIds: (ids, signal) =>
+      withConnection(deps, signal, (connection) => listings.missing(connection, ids)),
     fetchDisplayFields: (ids, signal) =>
       withConnection(deps, signal, (connection) => readDisplayFields(connection, ids, hints)),
-    watch: (onChange, signal) => idleInbox(deps, onChange, signal),
     listAttachments: (ids, signal) =>
       withConnection(deps, signal, (connection) => listAttachments(connection, ids, hints)),
     downloadAttachment: (messageId, partId, signal) =>
       withConnection(deps, signal, (connection) =>
         downloadAttachment(connection, messageId, partId, hints),
       ),
+    needsLabelFolders: async () => ok(!probed.value),
     applyCommands: async (commands, signal) => {
       const settings = {
-        keywords: probed.value.organization === "labels",
-        allowFolders: deps.allowFolders ?? false,
+        keywords: probed.value,
+        allowFolders: (await deps.allowFolders?.()) ?? false,
+        labelled,
         unsubscribe: deps.unsubscribe,
         trashed,
         hints,

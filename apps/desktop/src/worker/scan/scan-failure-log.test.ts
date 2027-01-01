@@ -1,4 +1,5 @@
 // Guards: a scan that fails after sign-in leaving no trace in the logs.
+
 import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -6,10 +7,10 @@ import { join } from "node:path";
 import { createInMemorySecretStore } from "@pochimail/accounts/testing/in-memory-secret-store";
 import { createFakeClassifier } from "@pochimail/classification/testing/fake-ai";
 import { createLogger } from "@pochimail/logger/logger";
-import { oauthProviderConfig } from "@pochimail/net/oauth/providers";
 import { startFakeOAuthServer } from "@pochimail/testing/fake-oauth-server";
 import { loopbackFetch } from "@pochimail/testing/loopback-fetch";
 import { afterEach, expect, it, vi } from "vitest";
+import { gmail } from "#providers/registry.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
 import { ALWAYS_VISIBLE } from "#worker/environment/static-environment.ts";
 import { createAccountsRuntime } from "#worker/runtime/accounts-runtime.ts";
@@ -34,6 +35,7 @@ it("a scan that fails after sign-in logs its error code and cause, and says so t
         protection: async () => ({ level: "os-keychain" as const, backend: "test" }),
       }),
       chooseFolder: async () => null,
+      emailApps: { hasMailApp: async () => false, open: async () => false },
       openBrowser: async (url) => {
         const consent = await fetch(url, { redirect: "manual" });
         const location = consent.headers.get("location");
@@ -56,14 +58,16 @@ it("a scan that fails after sign-in logs its error code and cause, and says so t
       }),
       classifier: createFakeClassifier(),
       network: {
-        oauthConfig: {
-          ...oauthProviderConfig("google"),
-          authorizeUrl: oauth.authorizeUrl,
-          tokenUrl: oauth.tokenUrl,
-          revokeUrl: oauth.revokeUrl,
+        oauthConfigs: {
+          [gmail.id]: {
+            ...gmail.oauth,
+            authorizeUrl: oauth.authorizeUrl,
+            tokenUrl: oauth.tokenUrl,
+            revokeUrl: oauth.revokeUrl,
+          },
         },
         oauthFetch: loopbackFetch,
-        gmailFetch: async () => new Response("{}", { status: 403 }),
+        fetch: async () => new Response("{}", { status: 403 }),
       },
     },
   );
@@ -72,7 +76,7 @@ it("a scan that fails after sign-in logs its error code and cause, and says so t
   const events: EventOf<"app.events">[] = [];
   runtime.handlers.subscriptions["app.events"]?.(undefined, (event) => events.push(event));
 
-  const outcome = await runtime.handlers.procedures["accounts.connect"]?.({ provider: "google" });
+  const outcome = await runtime.handlers.procedures["accounts.connect"]?.({ provider: "gmail" });
   expect(outcome?.status).toBe("connected");
   await runtime.idle();
   await vi.waitFor(() => expect(events.some((e) => e.type === "ScanFailed")).toBe(true));

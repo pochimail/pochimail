@@ -9,7 +9,16 @@ import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { ACCOUNT_1, makeIncomingMessage } from "../fixtures.ts";
 import { createInMemoryUnitOfWork } from "../in-memory-store.ts";
-import { mailProviderContract } from "../mail-provider-contract.ts";
+import {
+  mailAccountsContract,
+  mailChangesContract,
+  mailLabelContract,
+  mailProviderContract,
+  mailScopeContract,
+  mailSenderContract,
+  mailSizeContract,
+  mailUndoContract,
+} from "../mail-provider-contract.ts";
 import { runSyncContract } from "../sync-contract.ts";
 import { createGraphHarness } from "./graph-harness.ts";
 
@@ -17,6 +26,60 @@ import { createGraphHarness } from "./graph-harness.ts";
 mailProviderContract(() => {
   const { provider, deliver } = createGraphHarness({ pageSize: 2 });
   return { provider, deliver };
+});
+
+// Guards: Graph's undo dropping mail into the Inbox.
+mailUndoContract(() => {
+  const { provider, server, deliver } = createGraphHarness();
+  return { provider, deliver, placeOf: (id) => server.folderOf(id) };
+});
+
+// Guards: an account whose mail has no size, so it shows no space figure.
+// Guards: a company's mail listed short, or a row that opens nothing.
+mailSenderContract(() => {
+  const { provider, deliver } = createGraphHarness({ pageSize: 2 });
+  return { provider, deliver };
+});
+
+mailSizeContract(() => {
+  const { provider, deliver } = createGraphHarness();
+  return { provider, deliver };
+});
+
+// Guards: Outlook mail changed elsewhere staying as it was.
+mailChangesContract(() => {
+  const { provider, server, deliver } = createGraphHarness();
+  const elsewhere = {
+    archive: (id: string) => server.move(id, "archive"),
+    trash: (id: string) => server.move(id, "deleteditems"),
+    delete: (id: string) => server.delete(id),
+    read: (id: string) => server.markRead(id),
+  };
+  return { provider, deliver, elsewhere };
+});
+
+// Guards: the Graph adapter leaving a folder unread, or reading a binned one.
+mailScopeContract(() => {
+  const { provider, server, deliver } = createGraphHarness();
+  server.addFolder("projects");
+  const folders = { archive: "archive", own: "projects", trash: "deleteditems", junk: "junkemail" };
+  return { provider, deliver, file: (id, place) => server.move(id, folders[place]) };
+});
+
+// Guards: Outlook's category undo moving mail.
+mailLabelContract(() => {
+  const { provider, server, deliver } = createGraphHarness();
+  const stateOf = (id: string) => [server.folderOf(id), server.categoriesOf(id)];
+  return { provider, deliver, stateOf };
+});
+
+// Guards: the Graph adapter giving two accounts the same stored message.
+mailAccountsContract(async (accountId, mail) => {
+  const { provider, deliver } = createGraphHarness({ accountId });
+  // The server gives each mailbox ids of its own.
+  deliver({ ...mail, id: `${accountId}-${mail.id}`, threadId: `${accountId}-${mail.threadId}` });
+  const batch = await provider.sync(null, new AbortController().signal);
+  return batch.ok ? batch.value.messages : [];
 });
 
 // Guards: a Graph attachment that cannot be listed or saved the way the documents use cases expect.
@@ -71,7 +134,6 @@ runSyncContract(() => {
         owners.set(m.id, { workspaceId: m.workspaceId, accountId: m.accountId });
       deliver(...messages);
     },
-    setBody: (id, body) => server.setBody(id, body),
     failNextSync: (error: ProviderError) => {
       if (error instanceof RateLimited) {
         server.failNext(429, { retryAfter: String((error.retryAfterMs ?? 1000) / 1000) });

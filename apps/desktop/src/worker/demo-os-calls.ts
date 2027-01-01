@@ -25,17 +25,7 @@ export const withDemoOsCalls = async (
   home: string,
   post: (message: OsScopeMessage) => void,
 ): Promise<Handlers> => {
-  const publish = async (): Promise<void> => {
-    const accounts = (await demo.procedures["accounts.list"]?.(undefined)) ?? [];
-    const message: OsScopeMessage = {
-      type: "os-scope",
-      folders: [home],
-      gmailAccounts: accounts
-        .filter((account) => account.provider === "google")
-        .map((account) => account.displayName),
-    };
-    post(message);
-  };
+  const publish = async (): Promise<void> => post({ type: "os-scope", folders: [home] });
   await publish();
   const files = demo.procedures["documents.files"];
   const onDisk: Handlers["procedures"] = {

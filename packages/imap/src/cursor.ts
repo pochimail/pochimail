@@ -3,7 +3,12 @@ import { z } from "zod";
 
 const SCOPE = "inbox";
 
-const markSchema = z.object({ uidNext: z.number(), modseq: z.string() });
+/** `unseen` is the unread UIDs as ranges, kept only where the server has no CONDSTORE to say what changed. */
+const markSchema = z.object({
+  uidNext: z.number(),
+  modseq: z.string(),
+  unseen: z.string().optional(),
+});
 
 const folderSchema = z.object({
   uidValidity: z.string(),
@@ -13,9 +18,20 @@ const folderSchema = z.object({
   walk: z.object({ head: markSchema, below: z.number() }).optional(),
 });
 
-/** INBOX's position, and the Sent folder's once it has been read. */
-const positionSchema = folderSchema.extend({ sent: folderSchema.optional() });
+/** UIDVALIDITY, message count and next UID of a folder. */
+const countSchema = z.tuple([z.string(), z.number(), z.number()]);
 
+/** INBOX's position, then what is kept of the other folders, each by the hash of its name. */
+const positionSchema = folderSchema.extend({
+  /** Sent's position, as written by releases that read no other folder. */
+  sent: folderSchema.optional(),
+  read: z.record(z.string(), folderSchema).optional(),
+  /** The folders this round has still to read, the current one first. */
+  queue: z.array(z.string()).optional(),
+  folders: z.record(z.string(), countSchema).optional(),
+});
+
+export type ImapFolderCounts = Record<string, z.infer<typeof countSchema>>;
 export type ImapMark = z.infer<typeof markSchema>;
 export type ImapFolderPosition = z.infer<typeof folderSchema>;
 export type ImapPosition = z.infer<typeof positionSchema>;
@@ -31,4 +47,23 @@ export function decodeCursor(cursor: SyncCursor | null): ImapPosition | null {
   } catch {
     return null;
   }
+}
+
+export function toRanges(uids: readonly number[]): string {
+  const ranges: [number, number][] = [];
+  for (const uid of [...uids].sort((a, b) => a - b)) {
+    const last = ranges.at(-1);
+    if (last && uid === last[1] + 1) last[1] = uid;
+    else ranges.push([uid, uid]);
+  }
+  return ranges.map(([from, to]) => (from === to ? `${from}` : `${from}:${to}`)).join(",");
+}
+
+export function fromRanges(ranges: string): Set<number> {
+  const uids = new Set<number>();
+  for (const range of ranges === "" ? [] : ranges.split(",")) {
+    const [from = 0, to = from] = range.split(":").map(Number);
+    for (let uid = from; uid <= to; uid++) uids.add(uid);
+  }
+  return uids;
 }

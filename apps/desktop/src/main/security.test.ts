@@ -2,10 +2,11 @@ import { EventEmitter } from "node:events";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { FuseV1Options } from "@electron/fuses";
-import { egressPolicy } from "@pochimail/net/egress/allowlist";
+import { createHostAllowlist } from "@pochimail/net/egress/allowlist";
 import { BlockedHostError, createHttpClient } from "@pochimail/net/egress/http-client";
 import type { WebContents } from "electron";
 import { describe, expect, it } from "vitest";
+import { MAIL_HOSTS } from "#providers/registry.ts";
 import { buildCsp } from "#shared/csp.ts";
 import { fuses } from "./fuses.ts";
 import {
@@ -111,7 +112,7 @@ describe("session request filter", () => {
   // Guards: main and worker drifting onto different policies or normalisations.
   it("makes the session filter and the worker client reject the same host", async () => {
     const worker = createHttpClient({
-      allowlist: egressPolicy.create(),
+      allowlist: createHostAllowlist(MAIL_HOSTS),
       fetch: async () => {
         throw new Error("the transport must never be called");
       },

@@ -6,7 +6,6 @@ import type {
   ProviderError,
   StorageError,
 } from "@pochimail/kernel/errors";
-import type { ProviderKind } from "@pochimail/kernel/provider-kind";
 
 export interface RefreshTokenStore {
   get(key: string): AsyncResult<string | null, StorageError>;
@@ -28,7 +27,7 @@ export interface AccessTokenSource {
 
 export interface CredentialRevoker {
   revoke(
-    provider: ProviderKind,
+    provider: string,
     token: string,
     signal: CancelSignal,
   ): AsyncResult<void, ProviderError | StorageError | Cancelled>;

@@ -3,12 +3,21 @@ import { ProviderFailed } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
-import type { SubjectMatches, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
+import type { SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { ImapConnection } from "@pochimail/net/egress/imap-connection";
-import { decodeCursor, encodeCursor, type ImapFolderPosition, type ImapMark } from "./cursor.ts";
-import { readFolders } from "./folders.ts";
+import { changed, countsOf, folderStatuses, mailLeft } from "./counts.ts";
+import {
+  decodeCursor,
+  encodeCursor,
+  fromRanges,
+  type ImapFolderPosition,
+  type ImapMark,
+  type ImapPosition,
+  toRanges,
+} from "./cursor.ts";
+import { type Folders, readFolders } from "./folders.ts";
 import type { UidHints } from "./hints.ts";
-import { type Identity, SYNC_HEADERS, toIncoming } from "./mapping.ts";
+import { type Identity, imapId, SYNC_HEADERS, toIncoming } from "./mapping.ts";
 
 export interface ImapSyncOptions {
   readonly pageSize?: number;
@@ -16,9 +25,6 @@ export interface ImapSyncOptions {
 }
 
 const DEFAULT_PAGE_SIZE = 500;
-const SEARCH_PAGE_SIZE = 200;
-// Some servers limit the length of a command or how deep an OR nests.
-const TERMS_PER_SEARCH = 10;
 
 /** The UIDs that appeared or changed since `since`, or every UID on a first walk. */
 async function changedUids(
@@ -31,12 +37,38 @@ async function changedUids(
   if (since === undefined) return search({ all: true });
   if (since.modseq !== "0" && head.modseq !== "0")
     return search({ modseq: BigInt(since.modseq) + 1n });
+  // A position written before read marks were kept: everything is read once more.
+  if (since.unseen === undefined && head.unseen !== undefined) return search({ all: true });
   const found = await search({ uid: `${since.uidNext}:*` });
+  if (found === false) return false;
   // `n:*` always matches the last message, even below n.
-  return found === false ? false : found.filter((uid) => uid >= since.uidNext);
+  const added = found.filter((uid) => uid >= since.uidNext);
+  return [...added, ...readChanged(since, head).filter((uid) => uid < since.uidNext)];
 }
 
-async function read(
+/** The UIDs read or marked unread between two positions. */
+function readChanged(since: ImapMark, head: ImapMark): number[] {
+  const before = fromRanges(since.unseen ?? "");
+  const now = fromRanges(head.unseen ?? "");
+  return [
+    ...[...before].filter((uid) => !now.has(uid)),
+    ...[...now].filter((uid) => !before.has(uid)),
+  ];
+}
+
+/** Where a walk starting now will have got to. */
+async function markOf(
+  connection: ImapConnection,
+  folder: Awaited<ReturnType<ImapConnection["mailboxOpen"]>>,
+): Promise<ImapMark | false> {
+  const modseq = String(folder.noModseq ? 0 : (folder.highestModseq ?? 0));
+  const mark = { uidNext: folder.uidNext, modseq };
+  if (modseq !== "0") return mark;
+  const unseen = folder.exists === 0 ? [] : await connection.search({ seen: false }, { uid: true });
+  return unseen ? { ...mark, unseen: toRanges(unseen) } : false;
+}
+
+export async function read(
   connection: ImapConnection,
   uids: number[],
   identity: Identity,
@@ -68,54 +100,6 @@ async function read(
   return messages;
 }
 
-async function matchingUids(
-  connection: ImapConnection,
-  terms: readonly string[],
-): Promise<number[] | false> {
-  const found = new Set<number>();
-  for (let start = 0; start < terms.length; start += TERMS_PER_SEARCH) {
-    const chunk = terms.slice(start, start + TERMS_PER_SEARCH);
-    const uids = await connection.search(
-      { or: chunk.map((subject) => ({ subject })) },
-      { uid: true },
-    );
-    if (!uids) return false;
-    for (const uid of uids) found.add(uid);
-  }
-  return [...found];
-}
-
-/** One page of the INBOX mail whose subject holds a word, newest first; `below` is the last UID read. */
-export async function searchPage(
-  connection: ImapConnection,
-  terms: readonly string[],
-  below: string | null,
-  identity: Identity,
-  options: ImapSyncOptions,
-): Promise<Result<SubjectMatches, MailProviderError>> {
-  const inbox = await connection.mailboxOpen("INBOX", { readOnly: true });
-  if (inbox.exists === 0) return ok({ messages: [], next: null });
-  return readBelow(connection, await matchingUids(connection, terms), below, identity, options);
-}
-
-/** The newest of the UIDs a search found that are still below `below`. */
-export async function readBelow(
-  connection: ImapConnection,
-  found: number[] | false | undefined,
-  below: string | null,
-  identity: Identity,
-  options: ImapSyncOptions,
-): Promise<Result<SubjectMatches, MailProviderError>> {
-  if (!found) return err(new ProviderFailed("The mail server refused the search"));
-  const limit = below === null ? Number.POSITIVE_INFINITY : Number(below);
-  const left = found.filter((uid) => uid < limit).sort((a, b) => a - b);
-  const page = left.slice(-SEARCH_PAGE_SIZE);
-  return ok({
-    messages: await read(connection, page, identity, options),
-    next: page.length < left.length ? String(page[0]) : null,
-  });
-}
-
 interface FolderPage {
   readonly messages: IncomingMessage[];
   readonly position: ImapFolderPosition;
@@ -137,10 +121,8 @@ async function folderPage(
   const restarted = stored !== undefined && stored.uidValidity !== uidValidity;
   const position = restarted ? undefined : stored;
   const since = position?.since;
-  const head = position?.walk?.head ?? {
-    uidNext: folder.uidNext,
-    modseq: String(folder.noModseq ? 0 : (folder.highestModseq ?? 0)),
-  };
+  const head = position?.walk?.head ?? (await markOf(connection, folder));
+  if (!head) return err(new ProviderFailed("The mail server refused the search"));
 
   const found = folder.exists === 0 ? [] : await changedUids(connection, since, head);
   if (!found) return err(new ProviderFailed("The mail server refused the search"));
@@ -161,7 +143,50 @@ async function folderPage(
   });
 }
 
-/** One page of INBOX; once it is read through, one page of the Sent folder comes with it. */
+/** Where the folders stand once one page of the folder with this key has been read. */
+function after(
+  stored: ImapPosition | undefined,
+  key: string,
+  page: FolderPage | undefined,
+  sentKey: string | undefined,
+): Pick<ImapPosition, "uidValidity" | "since" | "walk" | "read"> | undefined {
+  const inbox = imapId("INBOX");
+  const read = { ...stored?.read };
+  if (stored?.sent && sentKey !== undefined) read[sentKey] ??= stored.sent;
+  if (page && key !== inbox) read[key] = page.position;
+  const top = page && key === inbox ? page.position : stored;
+  if (!top) return undefined;
+  const { uidValidity, since, walk } = top;
+  return { uidValidity, since, walk, read };
+}
+
+/** A round still going on, or a new one: INBOX, then each folder that changed. */
+async function round(
+  connection: ImapConnection,
+  folders: Folders,
+  stored: ImapPosition | undefined,
+  positionOf: (path: string) => ImapFolderPosition | undefined,
+) {
+  if (stored?.queue?.length) return { queue: stored.queue, counts: stored.folders, left: false };
+  // Counted before the walk, so mail that leaves during it is noticed next time.
+  const statuses = await folderStatuses(connection, folders);
+  const counts = countsOf(statuses);
+  const due = folders.kept.filter((path) => {
+    const status = statuses.get(imapId(path));
+    return path !== "INBOX" && status !== undefined && changed(positionOf(path), status);
+  });
+  return {
+    queue: ["INBOX", ...due].map(imapId),
+    counts,
+    left:
+      stored !== undefined && (stored.folders === undefined || mailLeft(stored.folders, counts)),
+  };
+}
+
+/**
+ * One page of one folder. A round reads the folders that changed, INBOX first. Mail that left any
+ * folder since the last round makes the batch `restarted`: where mail is gets read again.
+ */
 export async function syncPage(
   connection: ImapConnection,
   cursor: SyncCursor | null,
@@ -170,22 +195,35 @@ export async function syncPage(
   hints: UidHints,
 ): Promise<Result<SyncBatch, MailProviderError>> {
   const stored = decodeCursor(cursor) ?? undefined;
-  const inbox = await folderPage(connection, "INBOX", stored, identity, options, hints);
-  if (!inbox.ok) return inbox;
-  const path = inbox.value.hasMore ? undefined : (await readFolders(connection)).sent;
-  const sent =
+  const folders = await readFolders(connection);
+  const sentKey = folders.sent === undefined ? undefined : imapId(folders.sent);
+  const positionOf = (path: string) => {
+    if (path === "INBOX") return stored;
+    return stored?.read?.[imapId(path)] ?? (path === folders.sent ? stored?.sent : undefined);
+  };
+
+  const { queue, counts, left } = await round(connection, folders, stored, positionOf);
+  const [key = "", ...rest] = queue;
+  const path = folders.kept.find((each) => imapId(each) === key);
+  const page =
     path === undefined
       ? undefined
-      : await folderPage(connection, path, stored?.sent, identity, options, hints);
-  if (sent && !sent.ok) return sent;
+      : await folderPage(connection, path, positionOf(path), identity, options, hints);
+  if (page && !page.ok) return page;
+  const done = page?.value;
+  const position = after(stored, key, done, sentKey);
+  if (!position) return err(new ProviderFailed("The mail server has no Inbox"));
+  const next = done?.hasMore ? queue : rest;
 
   return ok({
-    messages: [...inbox.value.messages, ...(sent?.value.messages ?? [])],
-    nextCursor: encodeCursor({
-      ...inbox.value.position,
-      sent: sent?.value.position ?? stored?.sent,
-    }),
-    hasMore: inbox.value.hasMore || (sent?.value.hasMore ?? false),
-    restarted: inbox.value.restarted || (sent?.value.restarted ?? false),
+    messages: (done?.messages ?? []).map((message) => ({
+      ...message,
+      // A copy elsewhere of mail that is in the Inbox, as of mail sent to oneself, leaves it there.
+      outOfInbox: path !== "INBOX" && hints.at("INBOX", [message.id]).size === 0,
+      trashed: false,
+    })),
+    nextCursor: encodeCursor({ ...position, queue: next, folders: counts }),
+    hasMore: next.length > 0,
+    restarted: left || (done?.restarted ?? false),
   });
 }

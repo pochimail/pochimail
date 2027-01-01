@@ -1,11 +1,12 @@
 import { ProviderFailed } from "@pochimail/kernel/errors";
 import { MissingClientConfig, SignInCancelled } from "@pochimail/net/oauth/errors";
 import type { FetchLike } from "@pochimail/net/oauth/http";
-import { type OAuthProviderConfig, oauthProviderConfig } from "@pochimail/net/oauth/providers";
+import type { OAuthProviderConfig } from "@pochimail/net/oauth/providers";
 import { OAuthSignIn } from "@pochimail/net/oauth/sign-in";
 import { type FakeOAuthServer, startFakeOAuthServer } from "@pochimail/testing/fake-oauth-server";
 import { loopbackFetch } from "@pochimail/testing/loopback-fetch";
 import { expect, it, vi } from "vitest";
+import { SAMPLE_OAUTH } from "./provider-samples.ts";
 
 const live = () => new AbortController().signal;
 const CLIENT_ID = "test-client-id.apps.example";
@@ -14,7 +15,7 @@ const localConfig = (
   server: FakeOAuthServer,
   provider: "google" | "microsoft" = "google",
 ): OAuthProviderConfig => ({
-  ...oauthProviderConfig(provider),
+  ...SAMPLE_OAUTH[provider],
   authorizeUrl: server.authorizeUrl,
   tokenUrl: server.tokenUrl,
   revokeUrl: server.revokeUrl,
@@ -53,10 +54,7 @@ it("signs in for suggest with PKCE, the modify scope and the configured client i
       openBrowser: followRedirect(opened),
       fetch: loopbackFetch,
     });
-    const result = await signIn.execute(
-      { provider: "google", tier: "modify", config: localConfig(server) },
-      live(),
-    );
+    const result = await signIn.execute({ tier: "modify", config: localConfig(server) }, live());
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
@@ -89,7 +87,7 @@ it("signs in to just look with the read-only scope only (guards asking for write
       fetch: loopbackFetch,
     });
     const result = await signIn.execute(
-      { provider: "microsoft", tier: "read", config: localConfig(server, "microsoft") },
+      { tier: "read", config: localConfig(server, "microsoft") },
       live(),
     );
     expect(result.ok).toBe(true);
@@ -106,7 +104,7 @@ it("signs in to just look with the read-only scope only (guards asking for write
 it("a build without a client id fails typed before opening a browser (guards a hard-coded or missing client id)", async () => {
   const opened = vi.fn();
   const signIn = new OAuthSignIn({ env: {}, openBrowser: opened, fetch: loopbackFetch });
-  const result = await signIn.execute({ provider: "google", tier: "read" }, live());
+  const result = await signIn.execute({ tier: "read", config: SAMPLE_OAUTH.google }, live());
   expect(result.ok).toBe(false);
   if (!result.ok) {
     expect(result.error).toBeInstanceOf(MissingClientConfig);
@@ -124,10 +122,7 @@ it("a consent the user cancels returns SignInCancelled, not a failure (guards a 
       openBrowser: followRedirect([]),
       fetch: loopbackFetch,
     });
-    const result = await signIn.execute(
-      { provider: "google", tier: "read", config: localConfig(server) },
-      live(),
-    );
+    const result = await signIn.execute({ tier: "read", config: localConfig(server) }, live());
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error).toBeInstanceOf(SignInCancelled);
   } finally {
@@ -147,10 +142,7 @@ it("a token exchange the provider refuses is a typed provider failure, never a g
       openBrowser: followRedirect([]),
       fetch: refusing,
     });
-    const result = await signIn.execute(
-      { provider: "google", tier: "read", config: localConfig(server) },
-      live(),
-    );
+    const result = await signIn.execute({ tier: "read", config: localConfig(server) }, live());
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error).toBeInstanceOf(ProviderFailed);
   } finally {
@@ -171,7 +163,7 @@ it("cancelling after the browser opened frees the loopback port (guards a port l
     });
     const controller = new AbortController();
     const running = signIn.execute(
-      { provider: "google", tier: "read", config: localConfig(server) },
+      { tier: "read", config: localConfig(server) },
       controller.signal,
     );
     await vi.waitFor(() => expect(opened).toBeDefined());
@@ -199,10 +191,7 @@ it("a sign-in nobody answers times out and frees the port (guards a listener han
       fetch: loopbackFetch,
       timeoutMs: 25,
     });
-    const result = await signIn.execute(
-      { provider: "google", tier: "read", config: localConfig(server) },
-      live(),
-    );
+    const result = await signIn.execute({ tier: "read", config: localConfig(server) }, live());
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error).toBeInstanceOf(SignInCancelled);
     expect(redirectUri).not.toBeNull();
@@ -221,10 +210,7 @@ it("sends the client secret only in the code exchange and reads the signed-in ad
       openBrowser: followRedirect(opened),
       fetch: loopbackFetch,
     });
-    const result = await signIn.execute(
-      { provider: "google", tier: "modify", config: localConfig(server) },
-      live(),
-    );
+    const result = await signIn.execute({ tier: "modify", config: localConfig(server) }, live());
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.value.address).toBe("person@example.test");
@@ -245,10 +231,7 @@ it("omits the client secret when the build has none (guards an empty client_secr
       openBrowser: followRedirect([]),
       fetch: loopbackFetch,
     });
-    const result = await signIn.execute(
-      { provider: "google", tier: "modify", config: localConfig(server) },
-      live(),
-    );
+    const result = await signIn.execute({ tier: "modify", config: localConfig(server) }, live());
     expect(result.ok && result.value.address).toBe(undefined);
     const exchange = server.requests().find((r) => r.params.grant_type === "authorization_code");
     expect(exchange?.params).not.toHaveProperty("client_secret");

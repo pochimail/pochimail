@@ -88,8 +88,8 @@ export const policyEn: Policy = [
         ul: [
           "**Server:** the app connects from your computer straight to your provider’s IMAP server, over an encrypted (TLS) connection, and sends the password to that server only. For providers it knows, the server name comes from a list built into the app; otherwise you type the server and port. No lookup service is asked.",
           "**App password page:** for Yahoo Mail and iCloud Mail, a button can open the provider’s page in your browser. Nothing about your account is sent with it.",
-          "**Reading:** your inbox and your Sent folder. When it shows senders, carries out an action or undoes one, it also looks in your other mail folders, such as Archive and Trash.",
-          "**Changing:** only what you approve: moving email to the Archive or Trash folder, creating an Archive folder if there is none, and adding labels if the server supports them (if it does not, no label is added and no folder is created for it). As with Gmail, after you approve unsubscribing from a sender it may archive that sender’s email on its own, and you can undo it. It never deletes email permanently, never moves it to the Trash on its own and never sends email from your mailbox.",
+          "**Reading:** your mail folders, except Trash, Junk and Drafts. To see what you deleted elsewhere, and when it shows senders, carries out an action or undoes one, it also looks in those.",
+          "**Changing:** only what you approve: moving email to the Archive or Trash folder, creating an Archive or Trash folder if there is none, and adding labels. On a server without labels, only once you agree, it creates folders under Pochimail and moves Inbox and Archive email into them; your other mail apps show them too, and you can turn this off in Settings. As with Gmail, after you approve unsubscribing from a sender it may archive that sender’s email on its own, and you can undo it. It never deletes email permanently, never moves it to the Trash on its own and never sends email from your mailbox.",
         ],
       },
       {
@@ -106,7 +106,7 @@ export const policyEn: Policy = [
       },
       {
         ul: [
-          "**Reading:** your mail folders, except Junk, Deleted Items, Drafts and Outbox.",
+          "**Reading:** your mail folders, except Junk, Deleted Items, Drafts and Outbox. To see what you moved or deleted elsewhere, and when it carries out an action or undoes one, it also looks in Junk and Deleted Items.",
           "**Changing:** only what you approve: moving email to the Archive or Deleted Items folder and adding categories. As with Gmail, after you approve unsubscribing from a sender it may archive that sender’s email on its own, and you can undo it. It never deletes email permanently and never moves it to Deleted Items on its own.",
         ],
       },
@@ -130,7 +130,7 @@ export const policyEn: Policy = [
         p: "Pochimail reads email subjects on your computer to recognise account emails: a new account, an address to verify, a password reset, a new sign-in, an order, a plan that started, a closed account. It keeps only that kind, never the subject. For mail that was there before, it asks your mail provider for the messages whose subject holds such words, a few at a time after each sync, until that older mail is covered.",
       },
       {
-        p: "When a screen needs to show an email's sender or subject, the app fetches it from your mail provider at that moment and keeps it in memory only. If you ask Pochimail to save an attachment, it is written to a folder you choose, on your computer.",
+        p: "When a screen needs to show an email's sender or subject, the app fetches it from your mail provider at that moment and keeps it in memory only. The same goes for the list of all emails from a company. When you open one email, the app hands a link to your browser or your mail app; that link names the email, and the app neither stores nor logs it. If you ask Pochimail to save an attachment, it is written to a folder you choose, on your computer.",
       },
       {
         p: "The local database is encrypted. Its key is protected by your operating system (see below for Linux without a password manager).",

@@ -44,8 +44,8 @@ const harness = (opts: Options = {}) => {
         return undefined;
       },
       "accounts.list": () => [
-        { id: "acc-1", provider: "google" as const, displayName: "a@example.test" },
-        { id: "acc-2", provider: "microsoft" as const, displayName: "b@example.test" },
+        { id: "acc-1", provider: "gmail" as const, displayName: "a@example.test" },
+        { id: "acc-2", provider: "graph" as const, displayName: "b@example.test" },
       ],
       "overview.get": () => ({
         scanned: 0,

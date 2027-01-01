@@ -67,7 +67,7 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
       tokenUrl: oauth.tokenUrl,
       revokeUrl: oauth.revokeUrl,
     },
-    gmailOrigin: http.origin,
+    apiOrigin: http.origin,
     models: { origin: models.origin, manifest: MODELS_MANIFEST },
   };
   const reconnectMarker = join(userData, "reconnect-needed");
@@ -88,7 +88,9 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
       const { page } = first;
       await first.open("/connect");
       await expect(page.getByText(copy("welcome.reconnect"))).toBeVisible();
-      await page.getByRole("button", { name: copy("connect.gmail") }).click();
+      await page
+        .getByRole("button", { name: copy("connect.provider", { provider: "Gmail" }) })
+        .click();
       await expect(page.getByRole("button", { name: copy("setup.start") })).toBeVisible();
       const brain = page.getByRole("status").filter({ hasText: copy("models.title") });
       await expect(brain).toBeVisible();
@@ -156,7 +158,9 @@ test("real mode: Welcome, sign-in against the fake provider, first scan, and the
 
     const third = await launchApp({ real: { seam, userData }, storage: "kept" });
     try {
-      await expect(third.page.getByRole("button", { name: copy("connect.gmail") })).toBeVisible();
+      await expect(
+        third.page.getByRole("button", { name: copy("connect.provider", { provider: "Gmail" }) }),
+      ).toBeVisible();
       for (const gone of ["secrets.json", "models", "erase.pending"])
         expect(existsSync(join(userData, gone)), gone).toBe(false);
       expect(readFileSync(join(userData, "statement.pdf"), "utf8")).toBe("saved");
@@ -187,7 +191,7 @@ test("real mode with no password manager: no question, sign-in for this launch o
         tokenUrl: oauth.tokenUrl,
         revokeUrl: oauth.revokeUrl,
       },
-      gmailOrigin: http.origin,
+      apiOrigin: http.origin,
       models: { origin: models.origin, manifest: MODELS_MANIFEST },
     },
   };
@@ -198,7 +202,9 @@ test("real mode with no password manager: no question, sign-in for this launch o
       await expect(first.page.getByText(copy("signIn.eachLaunch"))).toBeVisible();
       await expect(first.page.getByRole("dialog")).toBeHidden();
       await expectAccessible(first.page, "welcome, sign-in per launch", "main");
-      await first.page.getByRole("button", { name: copy("connect.gmail") }).click();
+      await first.page
+        .getByRole("button", { name: copy("connect.provider", { provider: "Gmail" }) })
+        .click();
       await expect(first.page.getByRole("button", { name: copy("setup.start") })).toBeVisible();
       expect(existsSync(join(userData, "db.key.plain"))).toBe(true);
       expect(existsSync(join(userData, "secrets.json"))).toBe(false);
@@ -243,8 +249,8 @@ test("real mode with an IMAP account: connect, read, archive and undo", async ()
       tokenUrl: oauth.tokenUrl,
       revokeUrl: oauth.revokeUrl,
     },
-    gmailOrigin: oauth.authorizeUrl,
-    imapCa: imap.endpoint.ca,
+    apiOrigin: oauth.authorizeUrl,
+    mailCa: imap.endpoint.ca,
     models: { origin: models.origin, manifest: MODELS_MANIFEST },
   };
   const running = await launchApp({ real: { seam, userData } });
@@ -252,15 +258,15 @@ test("real mode with an IMAP account: connect, read, archive and undo", async ()
     const { page } = running;
     await running.open("/connect");
     await page.getByRole("button", { name: copy("connect.choose") }).click();
-    await page.getByRole("menuitem", { name: copy("connect.other") }).click();
-    await page.getByLabel(copy("connect.imap.address")).fill("owner@example.com");
-    await page.getByLabel(copy("connect.imap.server")).fill("127.0.0.1");
-    await page.getByLabel(copy("connect.imap.port")).fill(String(imap.endpoint.port));
-    const password = page.getByLabel(copy("connect.imap.password"));
-    const submit = page.getByRole("button", { name: copy("connect.imap.submit") });
+    await page.getByRole("menuitem", { name: "IMAP" }).click();
+    await page.getByLabel(copy("connect.password.address")).fill("owner@example.com");
+    await page.getByLabel(copy("connect.password.server", { provider: "IMAP" })).fill("127.0.0.1");
+    await page.getByLabel(copy("connect.password.port")).fill(String(imap.endpoint.port));
+    const password = page.getByLabel(copy("connect.password.password"));
+    const submit = page.getByRole("button", { name: copy("connect.password.submit") });
     await password.fill("wrong");
     await submit.click();
-    await expect(page.getByRole("alert")).toHaveText(copy("connect.imap.wrongPassword"));
+    await expect(page.getByRole("alert")).toHaveText(copy("connect.password.wrongPassword"));
     await expect(password).toHaveValue("");
     await password.fill("app-password");
     await submit.click();

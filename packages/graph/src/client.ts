@@ -147,7 +147,7 @@ export class GraphClient {
       ...(call.body === undefined ? {} : { body: call.body }),
       ...(call.cost === undefined ? {} : { cost: call.cost }),
       signal: call.signal as AbortSignal,
-      account: { id: this.deps.accountId, provider: "graph" },
+      account: { id: this.deps.accountId },
     });
     if (!response.ok) return err(transportError(response.error));
     return answer(response.value);

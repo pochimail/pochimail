@@ -27,10 +27,8 @@ const read = (answers: Record<string, Answer>, url = FILE) => {
 };
 
 describe("update check egress", () => {
-  // Guards: the update hosts leaking into the always-on list that the session filter and mail clients use.
-  it("keeps the update hosts out of the static hosts, and exact", () => {
-    expect(egressPolicy.staticHosts).not.toContain("github.com");
-    expect(egressPolicy.create().allows(FILE)).toBe(false);
+  // Guards: the update check reaching a host it has no reason to.
+  it("keeps the update hosts exact", () => {
     const allowlist = egressPolicy.createForUpdateCheck();
     expect(allowlist.hosts()).toEqual(["github.com", "release-assets.githubusercontent.com"]);
     expect(allowlist.allows(FILE)).toBe(true);

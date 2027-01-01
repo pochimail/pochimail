@@ -2,7 +2,7 @@ import type { Fetch, FetchResponse } from "@pochimail/net/egress/http-client";
 import { reply } from "../fake-gmail-reply.ts";
 import { type FakeGraphAttachment, fakeAttachments, select } from "./fake-graph-attachments.ts";
 import { createFakeGraphBatch } from "./fake-graph-batch.ts";
-import { flagPage, listPage } from "./fake-graph-list-page.ts";
+import { flagPage, listPage, searchPage } from "./fake-graph-list-page.ts";
 
 export interface FakeGraphMessage {
   readonly id: string;
@@ -28,7 +28,6 @@ interface Stored {
   folder: string;
   opened: boolean;
   senderName: string;
-  body: string;
   seq: number;
   categories: readonly string[];
   files: FakeGraphAttachment[];
@@ -53,6 +52,10 @@ export function createFakeGraphServer(
     attachmentPageSize?: number;
     refuseDatedSearch?: boolean;
     refuseFlagFilter?: boolean;
+    /** A mailbox that will not expand the size property. */
+    refuseSizes?: boolean;
+    /** Whose mailbox it is. */
+    owner?: string;
   } = {},
 ) {
   const folders: Folder[] = WELL_KNOWN.map((name) => ({ id: `id-${name}`, parent: null }));
@@ -75,6 +78,7 @@ export function createFakeGraphServer(
   const render = (s: Stored) => ({
     id: s.message.id,
     conversationId: s.message.threadId,
+    parentFolderId: s.folder,
     receivedDateTime: s.message.receivedAt,
     webLink: `https://outlook.live.com/owa/?ItemID=${encodeURIComponent(s.message.id)}`,
     isRead: s.opened,
@@ -84,7 +88,6 @@ export function createFakeGraphServer(
     subject: s.message.subject,
     from: recipient(s.message.from, s.senderName),
     toRecipients: s.message.to.map((a) => recipient(a)),
-    body: { contentType: "text", content: s.body },
     categories: s.categories,
     internetMessageHeaders: s.message.hasListUnsubscribe
       ? [
@@ -143,29 +146,16 @@ export function createFakeGraphServer(
     });
   };
 
-  // Only the queries the adapter sends: one quoted `subject:word`, optionally up to a day.
-  const search = (url: URL): FetchResponse => {
-    const [, term = "", before] =
-      /^"subject:(.*?)(?: AND received<=(.*))?"$/.exec(url.searchParams.get("$search") ?? "") ?? [];
-    if (before !== undefined && options.refuseDatedSearch)
-      return reply(400, { error: { code: "BadRequest" } });
-    // Like Graph: newest first, and never more than 1,000.
-    const found = [...messages.values()]
-      .filter((s) => s.message.subject.toLowerCase().includes(term))
-      .filter((s) => before === undefined || s.message.receivedAt.slice(0, 10) <= before)
-      .sort((a, b) => Date.parse(b.message.receivedAt) - Date.parse(a.message.receivedAt))
-      .slice(0, 1000);
-    return listPage(
-      url,
-      found.map((s) => ({ id: s.message.id })),
-    );
-  };
+  const folderId = (name: string) => (name.startsWith("id-") ? name : `id-${name}`);
 
-  const move = (id: string, folder: string) => {
+  /** False where the folder does not exist. */
+  const move = (id: string, folder: string): boolean => {
     const s = stored(id);
+    if (!folders.some((f) => f.id === folderId(folder))) return false;
     removed.push({ folder: s.folder, id, seq: ++seq });
-    s.folder = `id-${folder}`;
+    s.folder = folderId(folder);
     s.seq = ++seq;
+    return true;
   };
 
   const batch = createFakeGraphBatch({
@@ -178,19 +168,24 @@ export function createFakeGraphServer(
     const path = url.pathname.slice(PREFIX.length);
     const notFound = () => reply(404, { error: { code: "ErrorItemNotFound" } });
     if (path === "")
-      return reply(200, { mail: "Owner@Example.com", userPrincipalName: "owner@example.com" });
+      return reply(200, { mail: options.owner ?? "Owner@Example.com", userPrincipalName: "" });
     if (path === "/mailFolders") return listFolders(null, url);
     if (path === "/messages")
       return url.searchParams.has("$search")
-        ? search(url)
+        ? searchPage(url, [...messages.values()], options.refuseDatedSearch)
         : flagPage(url, [...messages.values()].map(render), options.refuseFlagFilter);
-    const one = /^\/mailFolders\/([^/]+)(\/childFolders|\/messages\/delta)?$/.exec(path);
+    const one = /^\/mailFolders\/([^/]+)(\/childFolders|\/messages(?:\/delta)?)?$/.exec(path);
     if (one !== null) {
       const key = decodeURIComponent(one[1] ?? "");
       const folder = folders.find((f) => f.id === (WELL_KNOWN.includes(key) ? `id-${key}` : key));
       if (folder === undefined) return notFound();
       if (one[2] === "/childFolders") return listFolders(folder.id, url);
       if (one[2] === undefined) return reply(200, { id: folder.id });
+      if (one[2] === "/messages")
+        return listPage(
+          url,
+          [...messages.values()].filter((s) => s.folder === folder.id).map(render),
+        );
       return delta(folder.id, url, Number(/odata\.maxpagesize=(\d+)/.exec(prefer)?.[1] ?? 10));
     }
     const [, key = "", listing, part] =
@@ -199,7 +194,14 @@ export function createFakeGraphServer(
     if (message === undefined) return notFound();
     if (listing !== undefined)
       return fakeAttachments(message.files, part, url, options.attachmentPageSize);
-    return reply(200, select(render(message), url.searchParams.get("$select")));
+    const expand = url.searchParams.get("$expand");
+    if (expand !== null && options.refuseSizes === true)
+      return reply(400, { error: { code: "BadRequest" } });
+    const size = expand?.includes("0x0E08") ? [{ id: "Integer 0xe08", value: "2048" }] : undefined;
+    return reply(200, {
+      ...select(render(message), url.searchParams.get("$select")),
+      ...(size === undefined ? {} : { singleValueExtendedProperties: size }),
+    });
   };
 
   const fetch: Fetch = async (rawUrl, init) => {
@@ -227,10 +229,9 @@ export function createFakeGraphServer(
     add(message: FakeGraphMessage, folder = "inbox") {
       messages.set(message.id, {
         message,
-        folder: folder.startsWith("id-") ? folder : `id-${folder}`,
+        folder: folderId(folder),
         opened: message.opened,
         senderName: "",
-        body: "",
         seq: ++seq,
         categories: [],
         files: [],
@@ -274,9 +275,6 @@ export function createFakeGraphServer(
     },
     setSenderName(id: string, name: string) {
       stored(id).senderName = name;
-    },
-    setBody(id: string, body: string) {
-      stored(id).body = body;
     },
     expireSyncState(shape: ExpiredShape = "gone") {
       expired = { before: ++seq, shape };

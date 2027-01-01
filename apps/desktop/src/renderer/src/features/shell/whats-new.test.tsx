@@ -38,8 +38,8 @@ const setup = (path: string, arrivals: OutputOf<"mailbox.arrivals">) => {
     jobs: [] as OutputOf<"scan.status">,
     unclassified: 1,
     accounts: [
-      { id: "a1", provider: "google" as const, displayName: "one@example.test" },
-      { id: "a2", provider: "google" as const, displayName: "two@example.test" },
+      { id: "a1", provider: "gmail" as const, displayName: "one@example.test" },
+      { id: "a2", provider: "gmail" as const, displayName: "two@example.test" },
     ],
     appEvents: [] as ((event: EventOf<"app.events">) => void)[],
     asked: [] as InputOf<"mailbox.arrivals">["windows"][],

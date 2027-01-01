@@ -1,6 +1,5 @@
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { ProviderFailed } from "@pochimail/kernel/errors";
-import type { ProviderKind } from "@pochimail/kernel/provider-kind";
 import { err, ok } from "@pochimail/kernel/result";
 import { type InvalidCallback, type MissingClientConfig, SignInCancelled } from "./errors.ts";
 import { type FetchLike, postForm } from "./http.ts";
@@ -10,8 +9,6 @@ import {
   clientCredentialsFrom,
   clientIdFrom,
   type OAuthProviderConfig,
-  type OAuthProviderId,
-  oauthProviderConfig,
   type ScopeTier,
   scopesFor,
 } from "./providers.ts";
@@ -31,14 +28,13 @@ interface OAuthSignInOptions {
 }
 
 interface SignInRequest {
-  readonly provider: OAuthProviderId;
   readonly tier: ScopeTier;
-  readonly config?: OAuthProviderConfig;
+  readonly config: OAuthProviderConfig;
 }
 
 export interface SignInGrant {
-  readonly provider: OAuthProviderId;
-  readonly accountProvider: ProviderKind;
+  readonly provider: string;
+  readonly accountProvider: string;
   readonly refreshToken: string;
   readonly address: string | undefined;
   readonly accessToken: string;
@@ -56,7 +52,7 @@ export class OAuthSignIn {
     signal: CancelSignal,
   ): AsyncResult<SignInGrant, SignInError> {
     const { env, fetch: fetchLike, now = () => new Date() } = this.options;
-    const config = request.config ?? oauthProviderConfig(request.provider);
+    const { config } = request;
     const clientId = clientIdFrom(config, env);
     if (!clientId.ok) return clientId;
 

@@ -5,14 +5,14 @@ import {
   PartiallyApplied,
 } from "@pochimail/actions/ports/mail-commands";
 import { FolderOptInRequired } from "@pochimail/imap/errors";
-import { imapId } from "@pochimail/imap/mapping";
+import { idIn } from "@pochimail/imap/mapping";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { ok, unwrap } from "@pochimail/kernel/result";
 import { describe, expect, it } from "vitest";
-import { makeIncomingMessage } from "../fixtures.ts";
+import { ACCOUNT_1, makeIncomingMessage } from "../fixtures.ts";
 import { connectImap, createImapHarness, live } from "./imap-harness.ts";
 
-const id = (n: number) => imapId(`<msg-${n}>`) as MessageId;
+const id = (n: number) => idIn(ACCOUNT_1, `<msg-${n}>`) as MessageId;
 
 const command = (kind: Command["kind"], numbers: number[], label?: string): Command => ({
   kind,
@@ -130,12 +130,13 @@ describe("IMAP archive and trash", () => {
     expect(server.commands.join()).not.toMatch(/EXPUNGE|UIDSTORE|UIDCOPY|UIDMOVE/);
   });
 
-  it("refuses to trash on a server without a Trash folder", async () => {
-    // Guards: a delete that goes somewhere the provider does not treat as Trash.
+  it("creates a Trash folder on a server without one", async () => {
+    // Guards: an account that can never delete, or a delete that destroys mail.
     const { server, provider } = await filled({ folders: {} });
-    const result = await provider.applyCommands([command("trash", [1])], live());
-    expect(result.ok).toBe(false);
-    expect(ids(server.folder("INBOX"))).toEqual(all);
+    const applied = await apply(provider, command("trash", [1]));
+    expect(ids(server.folder("Trash"))).toEqual(["msg-1"]);
+    await undo(provider, applied);
+    expect(ids(server.folder("INBOX"))?.toSorted()).toEqual(all);
   });
 
   it("reports what was done when a later command fails", async () => {
@@ -210,12 +211,33 @@ describe("IMAP organizing", () => {
     expect(server.folder("INBOX")?.[0]?.flags).toEqual(["\\Seen"]);
   });
 
+  it("removes the keyword it added to archived mail when undone", async () => {
+    // Guards: an undo that takes the folder of the labelled mail for the label.
+    const { server, provider } = await filled();
+    await apply(provider, command("archive", [1]));
+    const applied = await apply(provider, command("apply-label", [1], "Bills"));
+    await undo(provider, applied);
+    expect(server.folder("Archive")?.[0]?.flags).toEqual(["\\Seen"]);
+  });
+
   it("refuses without keywords until folders are turned on", async () => {
     // Guards: folders appearing in a mailbox whose owner never agreed to them.
     const { server, provider } = await filled({ keywords: false });
     const result = await provider.applyCommands([command("apply-label", [1], "Bills")], live());
     expect(result.ok ? null : result.error).toBeInstanceOf(FolderOptInRequired);
     expect(server.folder("Pochimail/Bills")).toBeUndefined();
+  });
+
+  it("leaves mail the user filed where it is, through a folder label and its undo", async () => {
+    // Guards: mail pulled out of the user's own folder, or put in the Inbox by an undo.
+    const folders = { Projects: undefined, Trash: "\\Trash" };
+    const { server, provider } = await filled({ folders, keywords: false, allowFolders: true });
+    server.file("msg-2", "Projects");
+    const applied = await apply(provider, command("apply-label", [1, 2], "Bills"));
+    expect(ids(server.folder("Pochimail/Bills"))).toEqual(["msg-1"]);
+    await undo(provider, applied);
+    expect(ids(server.folder("Projects"))).toEqual(["msg-2"]);
+    expect(ids(server.folder("INBOX"))?.toSorted()).toEqual(["msg-1", "msg-3"]);
   });
 
   it("organizes into Pochimail folders once allowed, reversibly", async () => {

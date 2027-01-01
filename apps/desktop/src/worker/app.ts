@@ -21,11 +21,12 @@ import type { WindowActivity } from "@pochimail/pipeline/window-activity";
 import { parseDomainEvent } from "@pochimail/workflows/events";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork as UnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
+import { registrationIdOf } from "#providers/adapters.ts";
+import { registrationOf } from "#providers/registry.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import type { NotifyMessage } from "#shared/notifications.ts";
 import type { SettingsStore } from "#shared/settings.ts";
-import { serviceOf } from "./accounts/imap-account.ts";
 import { wireAccounts } from "./accounts/wire-accounts.ts";
 import { createActivityProcedures } from "./activity/activity-procedures.ts";
 import { createCleanupProcedures } from "./cleanup/cleanup-procedures.ts";
@@ -44,6 +45,7 @@ import { ALWAYS_PLUGGED } from "./environment/static-environment.ts";
 import { createHandlers, type WorkerHandlers } from "./handlers.ts";
 import { wireClassifier } from "./learning/wire-classifier.ts";
 import { createArrivalsProcedures } from "./mailbox/arrivals-procedures.ts";
+import { createSenderMailProcedures } from "./mailbox/sender-mail-procedures.ts";
 import type { ModelsControl } from "./models/model-host-client.ts";
 import { wireModels } from "./models/wire-models.ts";
 import { wireNotifications } from "./notifications/wire-notifications.ts";
@@ -140,7 +142,8 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
   });
   const listAccounts = new ListAccounts({ uow });
   const base = createHandlers({
-    serviceOf,
+    registrationIdOf,
+    accountNameOf: (id) => registrationOf(id).accountName,
     workspaceId,
     listAccounts,
     getOverview: new GetOverview({ uow, clock }),
@@ -163,6 +166,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     uow,
     onQueued: connectivity.offline,
     providerFor: adapters.providerFor,
+    settings,
   };
   const acceptedSenders = wireAcceptedSenders({
     ...applying,
@@ -204,6 +208,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
         catalog: adapters.documents?.catalog,
       }),
       ...createArrivalsProcedures({ workspaceId, uow }),
+      ...createSenderMailProcedures({ workspaceId, uow, providerFor: adapters.providerFor }),
       ...createReviewProcedures({
         workspaceId,
         uow,
