@@ -12,7 +12,6 @@ import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work
 import { ReclassifyUnsure } from "@pochimail/workflows/use-cases/reclassify-unsure";
 import { causeName } from "#shared/cause-name.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
-import type { ManageSettings } from "#worker/common/manage-settings.ts";
 import type { ModelsControl } from "./model-host-client.ts";
 import { modelsProcedures } from "./models-procedures.ts";
 import { createModelsWatch } from "./models-watch.ts";
@@ -27,7 +26,6 @@ function watchModels(options: {
   readonly providerFor: (account: Account) => MailProvider;
   readonly clock: Clock;
   readonly logger: Logger;
-  readonly settings: ManageSettings;
 }) {
   const { uow, workspaceId, classifier, clock } = options;
   const reclassify = async (): Promise<void> => {
@@ -58,10 +56,6 @@ function watchModels(options: {
     models: options.models,
     timer: options.timer,
     emit: (event) => emit(event),
-    choice: async () => {
-      const current = await options.settings.get(options.workspaceId);
-      return current.ok ? (current.value.aiModel ?? undefined) : undefined;
-    },
     onReady: () => void reclassify(),
   });
   options.bus.subscribe("AccountStateChanged", async (event) => {
@@ -74,7 +68,6 @@ function watchModels(options: {
     control: {
       status: () => options.models.status(),
       retry: () => watch.retry(),
-      select: (modelId: string | null) => watch.change(() => options.models.select(modelId)),
       verify: () => watch.change(() => options.models.verify()),
       remove: (modelId: string) => watch.change(() => options.models.remove(modelId)),
     },
@@ -94,16 +87,11 @@ export function wireModels(options: {
   readonly providerFor: (account: Account) => MailProvider;
   readonly clock: Clock;
   readonly logger: Logger;
-  readonly settings: ManageSettings;
 }) {
   const { models, ...rest } = options;
   const watch = models && watchModels({ models, ...rest });
   return {
-    procedures: modelsProcedures({
-      models: watch?.control,
-      settings: options.settings,
-      workspaceId: options.workspaceId,
-    }),
+    procedures: modelsProcedures(watch?.control),
     attach: (emit: (event: EventOf<"app.events">) => void) => watch?.attach(emit),
   };
 }

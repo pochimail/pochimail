@@ -21,11 +21,9 @@ const manifest = (hash: string) =>
     models: [
       {
         id: "tiny",
-        role: "embedding",
         tiers: ["T0", "T1", "T2"],
         name: "Test model",
         publisher: "Test",
-        minRamGiB: 1,
         license: "MIT",
         files: [
           {

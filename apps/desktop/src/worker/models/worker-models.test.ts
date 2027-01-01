@@ -59,10 +59,6 @@ async function launch() {
       if (current.state === "idle") current = status({ state: "downloading" });
     },
     retry: async () => void calls.push("retry"),
-    select: async (id) => {
-      calls.push(`select:${id}`);
-      return id === "small" || id === null;
-    },
     verify: async () => void calls.push("verify"),
     remove: async (id) => void calls.push(`delete:${id}`),
     onRestart: () => undefined,
@@ -139,24 +135,10 @@ describe("first-launch models over the real IPC layer", () => {
     h.close();
   });
 
-  // Guards: a choice the host refused being saved, a URL or path reaching the host, and a choice lost on restart.
-  it("saves only a model the host accepted, rejects anything that is not a manifest id, and passes verify and delete", async () => {
+  // Guards: a URL or path reaching the host, and verify or delete going nowhere.
+  it("rejects anything that is not a manifest id, and passes verify and delete", async () => {
     const h = await launch();
-    const saved = async () => {
-      const read = await h.adapters.settings.get(h.adapters.workspaceId);
-      return read.ok ? read.value.aiModel : "unreadable";
-    };
-    expect(await h.client.call("models.select", { modelId: "big" })).toBe(false);
-    expect(await saved()).toBeNull();
-    expect(await h.client.call("models.select", { modelId: "small" })).toBe(true);
-    expect(await saved()).toBe("small");
-    await expect(
-      h.client.call("models.select", { modelId: "https://example.com/model.gguf" }),
-    ).rejects.toThrow();
     await expect(h.client.call("models.delete", { modelId: "../../etc" })).rejects.toThrow();
-    expect(h.calls.filter((c) => c.startsWith("select:"))).toEqual(["select:big", "select:small"]);
-    expect(await h.client.call("models.select", { modelId: null })).toBe(true);
-    expect(await saved()).toBeNull();
     await h.client.call("models.verify");
     await h.client.call("models.delete", { modelId: "small" });
     expect(h.calls).toEqual(expect.arrayContaining(["verify", "delete:small"]));

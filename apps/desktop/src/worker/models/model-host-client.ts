@@ -46,9 +46,8 @@ const parse = (data: unknown) => hostResponseSchema.safeParse(data);
 
 export interface ModelsControl {
   status(): Promise<ModelsStatus>;
-  start(choice?: string): Promise<void>;
+  start(): Promise<void>;
   retry(): Promise<void>;
-  select(modelId: string | null): Promise<boolean>;
   verify(): Promise<void>;
   remove(modelId: string): Promise<void>;
   onRestart(listener: () => void): void;
@@ -78,9 +77,7 @@ export const createModelHostClient = (options: {
   let nextId = 0;
   let attachments = 0;
   let wanted = false;
-  let choice: string | undefined;
   const restartListeners: (() => void)[] = [];
-  const startBody = () => (choice === undefined ? {} : { choice });
   const armDeadline = (id: number, entry: Pending, ms: number): void => {
     entry.cancelDeadline?.();
     entry.cancelDeadline = options.timer.set(() => {
@@ -200,19 +197,13 @@ export const createModelHostClient = (options: {
         const answer = await asResult(call("models-status", {}, never), modelsStatusSchema);
         return answer.ok ? answer.value : UNAVAILABLE_STATUS;
       },
-      start: async (picked) => {
-        choice = picked;
+      start: async () => {
         wanted = true;
-        await call("models-start", startBody(), never);
+        await call("models-start", {}, never);
       },
       retry: async () => {
         wanted = true;
         await call("models-retry", {}, never);
-      },
-      select: async (modelId) => {
-        const answer = await asResult(call("models-select", { modelId }, never), z.boolean());
-        if (answer.ok && answer.value) choice = modelId ?? undefined;
-        return answer.ok && answer.value;
       },
       verify: async () => void (await call("models-verify", {}, never)),
       remove: async (modelId) => {
@@ -245,7 +236,7 @@ export const createModelHostClient = (options: {
       });
       for (const entry of pending.values()) send(entry);
       if (attachments++ === 0) return;
-      if (wanted) void call("models-start", startBody(), never);
+      if (wanted) void call("models-start", {}, never);
       for (const listener of restartListeners) listener();
     },
     classifier: {

@@ -21,11 +21,9 @@ const manifest: ModelManifest = manifestSchema.parse({
   models: [
     {
       id: "tiny-model",
-      role: "generative",
       tiers: ["T1"],
       name: "Test model",
       publisher: "Test",
-      minRamGiB: 1,
       license: "MIT",
       files: Object.entries(payloads).map(([name, bytes]) => ({
         name: `${name}.bin`,
