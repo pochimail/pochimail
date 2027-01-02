@@ -225,6 +225,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
         scans,
         syncs,
         startScan: base.procedures["scan.start"],
+        flush,
       }),
       ...createCleanupProcedures({
         ...applying,

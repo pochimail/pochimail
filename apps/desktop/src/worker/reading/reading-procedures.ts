@@ -1,7 +1,13 @@
 import type { ListAccounts } from "@pochimail/accounts/use-cases/list-accounts";
+import { MarkAccountNeedsReauth } from "@pochimail/accounts/use-cases/mark-account-needs-reauth";
 import type { Clock } from "@pochimail/kernel/clock";
 import { createCancelSource } from "@pochimail/kernel/common";
-import { type DomainError, InvalidStateError, NotFound } from "@pochimail/kernel/errors";
+import {
+  AuthExpired,
+  type DomainError,
+  InvalidStateError,
+  NotFound,
+} from "@pochimail/kernel/errors";
 import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
 import { sinceOfDepth } from "@pochimail/mailbox/policies/read-depth";
 import {
@@ -33,6 +39,7 @@ export function createReadingProcedures(deps: {
   readonly scans: ScanRunner;
   readonly syncs: SyncRunner;
   readonly startScan: Handlers["procedures"]["scan.start"];
+  readonly flush: () => Promise<void>;
 }): Pick<
   Handlers["procedures"],
   "reading.accounts" | "reading.count" | "reading.start" | "scan.start"
@@ -68,7 +75,18 @@ export function createReadingProcedures(deps: {
       { accountId, cursor, mail },
       createCancelSource().signal,
     );
-    return counted.ok ? answerOf(counted.value) : unanswered("unavailable");
+    if (counted.ok) return answerOf(counted.value);
+    if (counted.error instanceof AuthExpired) await askToSignIn(accountId);
+    return unanswered("unavailable");
+  };
+
+  /** An account that waits is never synced, so a lost sign-in shows here. */
+  const askToSignIn = async (accountId: AccountId): Promise<void> => {
+    await new MarkAccountNeedsReauth(deps).execute(
+      { workspaceId: deps.workspaceId, accountId },
+      createCancelSource().signal,
+    );
+    await deps.flush();
   };
 
   /** One question to the provider at a time, however often the screen asks. */
