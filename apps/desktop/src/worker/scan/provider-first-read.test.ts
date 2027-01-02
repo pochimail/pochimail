@@ -1,7 +1,7 @@
 // Guards: a first read that a quit, a passing server error or a second account leaves unfinished or
 // short, on any provider.
 
-import { createFakeGmailServer } from "@pochimail/testing/fake-gmail-server";
+import type { createFakeGmailServer } from "@pochimail/testing/fake-gmail-server";
 import { createFakeGraphServer } from "@pochimail/testing/fake-graph-server";
 import { FAKE_IMAP_PASSWORD, startFakeImapServer } from "@pochimail/testing/fake-imap-server";
 import { makeIncomingMessage } from "@pochimail/testing/fixtures";

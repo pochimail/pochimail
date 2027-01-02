@@ -4,9 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { mailbox, PROVIDERS, walk } from "./provider-box.ts";
 
-const SIZES = process.env.POCHIMAIL_SCALE
-  ? [Number(process.env.POCHIMAIL_SCALE)]
-  : [1_000, 20_000];
+const SIZES = process.env.POCHIMAIL_SCALE ? [Number(process.env.POCHIMAIL_SCALE)] : [1_000, 20_000];
 const TIMEOUT_MS = 1_800_000;
 
 describe.each(Object.entries(PROVIDERS))("%s", (name, make) => {

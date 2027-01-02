@@ -109,9 +109,7 @@ describe("what only one provider answers", () => {
   ])("waits, and skips nothing, when Gmail answers %s mid-page", async (reason, status) => {
     const h = createGmailHarness();
     h.deliver(...mailbox(3));
-    h.server.refuseWhen(({ path }) =>
-      path === "messages/msg-2" ? { status, reason } : undefined,
-    );
+    h.server.refuseWhen(({ path }) => (path === "messages/msg-2" ? { status, reason } : undefined));
     expect(await syncCode(h.provider)).toBe("provider.rate_limited");
   });
 

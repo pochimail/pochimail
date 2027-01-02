@@ -1,5 +1,5 @@
-import type { FakeImapMessage } from "./fake-imap-replies.ts";
 import { inSet } from "./fake-imap-mailbox.ts";
+import type { FakeImapMessage } from "./fake-imap-replies.ts";
 
 export type Fault = "drop" | "hang" | "throttle" | "unavailable" | "refuse" | "lose-reply";
 

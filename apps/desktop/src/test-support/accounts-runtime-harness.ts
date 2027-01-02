@@ -218,7 +218,9 @@ export const startRuntimeHarness = async (
       {
         env: {
           POCHIMAIL_GOOGLE_CLIENT_ID: "test-client",
-          ...(options.outlook === undefined ? {} : { POCHIMAIL_MICROSOFT_CLIENT_ID: "test-client" }),
+          ...(options.outlook === undefined
+            ? {}
+            : { POCHIMAIL_MICROSOFT_CLIENT_ID: "test-client" }),
         },
         activity: ALWAYS_VISIBLE,
         timer: {
@@ -227,7 +229,9 @@ export const startRuntimeHarness = async (
             return () => clearTimeout(handle);
           },
         },
-        logger: createLogger({ sink: { write: (record) => void logs.push(JSON.stringify(record)) } }),
+        logger: createLogger({
+          sink: { write: (record) => void logs.push(JSON.stringify(record)) },
+        }),
         classifier: options.classifier ?? createFakeClassifier(),
         postOsScope: (message) => void scopes.push(message),
         network: {
