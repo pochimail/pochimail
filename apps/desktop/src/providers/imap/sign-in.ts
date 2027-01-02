@@ -1,7 +1,8 @@
 import type { MailSignIn, SignInRefusal } from "@pochimail/accounts/ports/mail-sign-in";
+import { ConnectionFailed } from "@pochimail/imap/errors";
 import { presetFor, resolvePreset } from "@pochimail/imap/presets";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
-import { AuthExpired } from "@pochimail/kernel/errors";
+import { AuthExpired, Offline, ProviderFailed, RateLimited } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
 import { serviceNamed } from "@pochimail/providers/registry";
 import { z } from "zod";
@@ -31,8 +32,12 @@ export interface ImapLogin extends ImapSecret {
 /** Signs in to the server once, before anything is saved. */
 type LoginCheck = (login: ImapLogin, signal: CancelSignal) => AsyncResult<unknown, Error>;
 
-const refusalOf = (error: Error): SignInRefusal["reason"] =>
-  error instanceof AuthExpired ? "wrong-password" : "unreachable";
+const refusalOf = (error: Error): SignInRefusal["reason"] => {
+  if (error instanceof AuthExpired) return "wrong-password";
+  if (error instanceof Offline || error instanceof ConnectionFailed) return "unreachable";
+  if (error instanceof ProviderFailed || error instanceof RateLimited) return "provider-failed";
+  return "unknown";
+};
 
 export const createPasswordSignIn = (check: LoginCheck): MailSignIn => {
   const signInNames = async (login: ImapLogin, signal: CancelSignal) => {

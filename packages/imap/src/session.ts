@@ -17,6 +17,7 @@ import {
   type ImapEndpoint,
 } from "@pochimail/net/egress/imap-connection";
 import { z } from "zod";
+import { ConnectionFailed } from "./errors.ts";
 
 type ImapAuth =
   | { readonly kind: "password"; readonly secrets: SecretStore; readonly key: string }
@@ -45,6 +46,9 @@ const NETWORK_FAILURES = new Set([
   ...["ClosedAfterConnectText", "ClosedAfterConnectTLS"],
 ]);
 
+/** RFC 5530 codes a login can be refused with although the password is right. */
+const SERVER_AT_FAULT = new Set(["INUSE", "LIMIT", "SERVERBUG"]);
+
 function toProviderError(cause: unknown): MailProviderError {
   const failure = failureSchema.safeParse(cause).data ?? {};
   if (failure.code === "ETHROTTLE")
@@ -52,10 +56,11 @@ function toProviderError(cause: unknown): MailProviderError {
       failure.throttleReset === undefined ? {} : { retryAfterMs: failure.throttleReset },
     );
   if (failure.serverResponseCode === "UNAVAILABLE") return new Offline();
-  if (failure.authenticationFailed) return new AuthExpired();
+  if (failure.authenticationFailed && !SERVER_AT_FAULT.has(failure.serverResponseCode ?? ""))
+    return new AuthExpired();
   if (failure.responseStatus) return new ProviderFailed("The mail server refused the request");
   if (NETWORK_FAILURES.has(failure.code ?? "")) return new Offline();
-  return new ProviderFailed("The connection to the mail server failed");
+  return new ConnectionFailed();
 }
 
 type Run<T> = (connection: ImapConnection) => Promise<Result<T, MailProviderError>>;

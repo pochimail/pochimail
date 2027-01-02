@@ -108,6 +108,7 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
         if (fault === "drop") return socket.destroy();
         if (fault === "refuse") return send(`${tag} NO refused`);
         if (fault === "unavailable") return send(`${tag} NO [UNAVAILABLE] try later`);
+        if (fault === "server-bug") return send(`${tag} NO [SERVERBUG] failed`);
         return send(`${tag} BAD Request is throttled. Suggested Backoff Time: 20 milliseconds`);
       }
       switch (command) {
@@ -277,7 +278,7 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
     },
     /** `after` lets that many of the same command through first. */
     failNext(
-      command: "SEARCH" | "SELECT" | "EXAMINE" | "FETCH" | "MOVE" | "STORE",
+      command: "AUTHENTICATE" | "SEARCH" | "SELECT" | "EXAMINE" | "FETCH" | "MOVE" | "STORE",
       fault: Fault,
       after = 0,
     ) {

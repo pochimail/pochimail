@@ -3,8 +3,9 @@
 
 import type { SignInRequest } from "@pochimail/accounts/ports/mail-sign-in";
 import { createInMemorySecretStore } from "@pochimail/accounts/testing/in-memory-secret-store";
+import { Offline, ProviderFailed, RateLimited } from "@pochimail/kernel/errors";
 import { WorkspaceId } from "@pochimail/kernel/ids";
-import { ok, unwrap } from "@pochimail/kernel/result";
+import { err, ok, unwrap } from "@pochimail/kernel/result";
 import { gmail, graph, imap, PROVIDERS } from "@pochimail/providers/registry";
 import { createFakeGraphServer } from "@pochimail/testing/fake-graph-server";
 import {
@@ -16,6 +17,7 @@ import { startFakeOAuthServer } from "@pochimail/testing/fake-oauth-server";
 import { loopbackFetch } from "@pochimail/testing/loopback-fetch";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createMailAdapters } from "#providers/adapters.ts";
+import { createBrowserSignIn } from "#providers/browser-sign-in.ts";
 import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
 import { createProviderNetwork } from "#worker/runtime/provider-network.ts";
 
@@ -26,6 +28,11 @@ const start = async () => {
   const fakeUrls = {
     authorizeUrl: oauth.authorizeUrl,
     tokenUrl: oauth.tokenUrl,
+  };
+  const openBrowser = async (url: string) => {
+    const page = await fetch(url, { redirect: "manual" });
+    // The redirect is only answered once the sign-in waits for it.
+    void fetch(page.headers.get("location") ?? "").catch(() => undefined);
   };
   const env = { POCHIMAIL_GOOGLE_CLIENT_ID: "test", POCHIMAIL_MICROSOFT_CLIENT_ID: "test" };
   const network = createProviderNetwork(
@@ -41,11 +48,7 @@ const start = async () => {
   );
   const adapters = createMailAdapters({
     env,
-    openBrowser: async (url) => {
-      const page = await fetch(url, { redirect: "manual" });
-      // The redirect is only answered once the sign-in waits for it.
-      void fetch(page.headers.get("location") ?? "").catch(() => undefined);
-    },
+    openBrowser,
     secrets: createInMemorySecretStore(),
     fetch: network.oauthFetch,
     configOf: network.oauthConfigOf,
@@ -56,7 +59,8 @@ const start = async () => {
     workspaceId: unwrap(WorkspaceId(`wsp_${crypto.randomUUID()}`)),
     mailCa: mail.endpoint.ca,
   });
-  return { oauth, mail, adapters };
+  const browser = { env, openBrowser, fetch: network.oauthFetch, configOf: network.oauthConfigOf };
+  return { oauth, mail, adapters, browser };
 };
 
 let fakes: Awaited<ReturnType<typeof start>>;
@@ -102,3 +106,46 @@ describe.each(PROVIDERS.map(({ id }) => id))("signing in to %s", (id) => {
     expect(signedIn).toEqual({ ok: false, error: { reason: "cancelled" } });
   });
 });
+
+// Guards: a server that is throttled, broken or unreachable being told as a wrong password, or as
+// the same thing, on one kind of account and not the others.
+describe("a password sign-in that fails", () => {
+  it.each([
+    ["SELECT", "throttle", "provider-failed"],
+    ["SELECT", "refuse", "provider-failed"],
+    ["SELECT", "unavailable", "unreachable"],
+    ["SELECT", "drop", "unreachable"],
+    ["AUTHENTICATE", "server-bug", "provider-failed"],
+    ["AUTHENTICATE", "refuse", "wrong-password"],
+  ] as const)("answers a %s %s with %s", async (command, fault, reason) => {
+    fakes.mail.failNext(command, fault);
+    const request = requests[imap.id]?.() as SignInRequest;
+    const signedIn = await fakes.adapters
+      .signInOf(imap.id)
+      .signIn(request, new AbortController().signal);
+    expect(signedIn).toEqual({ ok: false, error: { reason } });
+  });
+
+  it("answers an untrusted certificate as unreachable", async () => {
+    const other = await startFakeImapServer({ user: FAKE_IMAP_USER });
+    const request = {
+      ...(requests[imap.id]?.() as Extract<SignInRequest, { kind: "password" }>),
+      server: { host: "localhost", port: other.endpoint.port },
+    };
+    const signedIn = await fakes.adapters
+      .signInOf(imap.id)
+      .signIn(request, new AbortController().signal);
+    other.close();
+    expect(signedIn).toEqual({ ok: false, error: { reason: "unreachable" } });
+  });
+});
+
+// Guards: a mailbox that could not be read after the sign-in page being told as an unknown failure.
+it.each([new Offline(), new RateLimited(), new ProviderFailed("refused")])(
+  "answers $code after a browser sign-in with provider-failed",
+  async (failure) => {
+    const signIn = createBrowserSignIn(fakes.browser, gmail.id, async () => err(failure));
+    const signedIn = await signIn.signIn({ kind: "browser" }, new AbortController().signal);
+    expect(signedIn).toEqual({ ok: false, error: { reason: "provider-failed" } });
+  },
+);

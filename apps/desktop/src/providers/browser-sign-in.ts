@@ -1,7 +1,7 @@
 import type { MailSignIn, SignInRefusal } from "@pochimail/accounts/ports/mail-sign-in";
 import type { MailProviderError } from "@pochimail/actions/ports/mail-commands";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
-import { ProviderFailed } from "@pochimail/kernel/errors";
+import { Offline, ProviderFailed, RateLimited } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
 import { InvalidCallback, MissingClientConfig, SignInCancelled } from "@pochimail/net/oauth/errors";
 import type { FetchLike } from "@pochimail/net/oauth/http";
@@ -30,7 +30,9 @@ const refusalOf = (error: SignInError | MailProviderError): SignInRefusal => {
       reason: error.reason === "admin-approval" ? "admin-approval" : "provider-failed",
       providerCode: error.providerCode,
     };
-  return { reason: error instanceof ProviderFailed ? "provider-failed" : "unknown" };
+  const failedThere =
+    error instanceof ProviderFailed || error instanceof RateLimited || error instanceof Offline;
+  return { reason: failedThere ? "provider-failed" : "unknown" };
 };
 
 export const createBrowserSignIn = (
