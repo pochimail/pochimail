@@ -62,7 +62,7 @@ export function DoneSentence({
         tabIndex={-1}
         className="rounded-bar outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {undo === undefined && done}
+        {undo === undefined && (done || t("section.done.nothing"))}
         {restored && t("section.undone", counts)}
         {undo !== undefined && !restored && t("section.undo.partly")}
       </span>{" "}
