@@ -9,7 +9,9 @@ export const gmail = {
   accessPage: "myaccount.google.com/linkedapps",
   addresses: /@(gmail|googlemail)\.com$/iu,
   hosts: ["gmail.googleapis.com", "oauth2.googleapis.com"],
-  quota: { capacity: 6_000, refillPerMinute: 6_000 },
+  // 6,000 units a minute per user: the burst and a minute of refill together.
+  // https://developers.google.com/workspace/gmail/api/reference/quota
+  quota: { capacity: 1_000, refillPerMinute: 5_000 },
   oauth: {
     id: "google",
     accountProvider: "gmail",

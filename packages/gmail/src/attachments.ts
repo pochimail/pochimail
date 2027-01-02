@@ -89,7 +89,7 @@ export class GmailAttachments {
     const reply = await this.client.call({
       path: `messages/${encodeURIComponent(messageId)}`,
       query: { format: "full", fields: FIELDS },
-      cost: GMAIL_QUOTA_UNITS.messagesGet,
+      cost: GMAIL_QUOTA_UNITS.messagesGetFull,
       signal,
     });
     if (!reply.ok) return reply;

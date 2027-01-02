@@ -6,7 +6,9 @@ import { createHostAllowlist } from "@pochimail/net/egress/allowlist";
 import { createHttpClient } from "@pochimail/net/egress/http-client";
 import { createRateLimitedClient } from "@pochimail/net/egress/rate-limit";
 import { createFakeClock } from "../fake-clock.ts";
+import { createFakeQuota, GRAPH_LIMITS } from "../fake-quota.ts";
 import { ACCOUNT_1, WS_A } from "../fixtures.ts";
+import { passOn, quotaOf } from "../harness-quota.ts";
 import { SAMPLE_HOSTS } from "../net/provider-samples.ts";
 import { createFakeGraphServer, type FakeGraphMessage } from "./fake-graph-server.ts";
 
@@ -50,23 +52,20 @@ export function createGraphHarness(
     ...(refuseSizes === undefined ? {} : { refuseSizes }),
   });
   const clock = createFakeClock();
+  const quota = createFakeQuota(server.fetch, GRAPH_LIMITS, clock);
   let unplugged = false;
   const http = createRateLimitedClient({
-    quota: { capacity: 1_000, refillPerMinute: 1_000 },
+    quota: quotaOf("graph"),
     inner: createHttpClient({
       allowlist: createHostAllowlist(SAMPLE_HOSTS),
       fetch: async (url, init) => {
         if (unplugged) throw new Error("no network");
-        return server.fetch(url, init);
+        return quota.fetch(url, init);
       },
     }),
     clock,
     random: () => 0,
-    // A wait for quota passes on the fake clock, or a large read would run out of it.
-    sleep: async (ms) => {
-      clock.advance(ms);
-      return true;
-    },
+    sleep: passOn(clock),
   });
   const unsubscribed: string[] = [];
   const waits: number[] = [];
@@ -92,6 +91,7 @@ export function createGraphHarness(
     server,
     provider,
     clock,
+    quota,
     unplug: () => {
       unplugged = true;
     },

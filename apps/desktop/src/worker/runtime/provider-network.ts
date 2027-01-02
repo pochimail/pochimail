@@ -8,6 +8,7 @@ import {
 } from "@pochimail/net/egress/rate-limit";
 import { type FetchLike, platformFetch } from "@pochimail/net/oauth/http";
 import type { OAuthProviderConfig } from "@pochimail/net/oauth/providers";
+import type { ProviderDeclaration } from "@pochimail/providers/declaration-types";
 import { MAIL_HOSTS, PROVIDERS } from "@pochimail/providers/registry";
 
 /** What tests put in place of the real network. */
@@ -16,6 +17,8 @@ export interface ProviderNetworkOverrides {
   readonly oauthConfigs: Readonly<Record<string, OAuthProviderConfig>>;
   readonly oauthFetch: FetchLike;
   readonly fetch: Fetch;
+  /** Allowances that replace a registration's, by provider id: a fake server has none to keep to. */
+  readonly quotas?: Readonly<Record<string, ProviderDeclaration["quota"]>>;
 }
 
 /** Each provider's sign-in settings and rate-limited client, on the registered hosts only. */
@@ -32,8 +35,9 @@ export const createProviderNetwork = (
     ...(network === undefined ? {} : { fetch: network.fetch }),
   });
   const clients = new Map<string, RateLimitedClient>(
-    PROVIDERS.flatMap(({ id, quota }) =>
-      quota
+    PROVIDERS.flatMap(({ id, quota: registered }) => {
+      const quota = network?.quotas?.[id] ?? registered;
+      return quota
         ? [
             [
               id,
@@ -46,8 +50,8 @@ export const createProviderNetwork = (
               }),
             ] as const,
           ]
-        : [],
-    ),
+        : [];
+    }),
   );
   return {
     oauthConfigOf: (provider: string): OAuthProviderConfig => {

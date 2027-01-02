@@ -2,6 +2,7 @@ import type { Clock } from "@pochimail/kernel/clock";
 import type { CancelSignal } from "@pochimail/kernel/common";
 import { RateLimited } from "@pochimail/kernel/errors";
 import type { AccountId } from "@pochimail/kernel/ids";
+import { createLimiter, type Limiter } from "@pochimail/kernel/limiter";
 import { err, type Result } from "@pochimail/kernel/result";
 import { DEFAULT_RETRY_POLICY, type RetryPolicy, retryDelayMs } from "@pochimail/pipeline/retry";
 import {
@@ -13,9 +14,12 @@ import {
   RequestFailedError,
 } from "./http-client.ts";
 
+/** No window of time passes more than `capacity` plus what it refills. */
 interface BucketConfig {
   readonly capacity: number;
   readonly refillPerMinute: number;
+  /** Requests of one account in flight at a time, where the provider caps them. */
+  readonly atOnce?: number;
 }
 
 export type Sleep = (ms: number, signal?: CancelSignal) => Promise<boolean>;
@@ -85,6 +89,7 @@ interface AccountState {
   updatedAt: number;
   cooldownUntil: number;
   announced: boolean;
+  readonly slots: Limiter | undefined;
 }
 
 export const createRateLimitedClient = (options: {
@@ -107,7 +112,13 @@ export const createRateLimitedClient = (options: {
   const stateOf = (id: AccountId): AccountState => {
     let state = states.get(id);
     if (state === undefined) {
-      state = { tokens: bucket.capacity, updatedAt: now(), cooldownUntil: 0, announced: false };
+      state = {
+        tokens: bucket.capacity,
+        updatedAt: now(),
+        cooldownUntil: 0,
+        announced: false,
+        slots: bucket.atOnce === undefined ? undefined : createLimiter(bucket.atOnce),
+      };
       states.set(id, state);
     }
     return state;
@@ -127,6 +138,13 @@ export const createRateLimitedClient = (options: {
       resumeAt: state.cooldownUntil,
     });
     return err(new RateLimited({ retryAfterMs }));
+  };
+
+  const send = async (state: AccountState, request: HttpRequest) => {
+    if (state.slots === undefined) return options.inner.request(request);
+    const signal = request.signal ?? new AbortController().signal;
+    const sent = await state.slots.run(signal, () => options.inner.request(request));
+    return sent.ok ? sent.value : err(new RequestCancelledError());
   };
 
   return {
@@ -164,7 +182,7 @@ export const createRateLimitedClient = (options: {
           }
         }
 
-        const result = await options.inner.request(httpRequest);
+        const result = await send(state, httpRequest);
         if (idempotent && attempt < TRANSIENT_ATTEMPTS && isTransient(result)) {
           const delay = retryDelayMs(attempt, policy, options.random);
           if (!(await options.sleep(delay, request.signal)))
@@ -182,7 +200,9 @@ export const createRateLimitedClient = (options: {
         }
 
         const advised = parseRetryAfterMs(response.retryAfter, now());
-        if (advised !== undefined || !idempotent || attempt >= policy.maxAttempts) {
+        // A 429 or a rate-limit 403 was refused before it ran; a 503 may have run.
+        const mayHaveRun = response.status === 503 && !idempotent;
+        if (advised !== undefined || mayHaveRun || attempt >= policy.maxAttempts) {
           return limited(state, account, advised ?? retryDelayMs(attempt, policy, options.random));
         }
         const delay = retryDelayMs(attempt, policy, options.random);

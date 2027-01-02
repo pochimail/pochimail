@@ -196,7 +196,8 @@ export class GmailSync {
     return this.client.call({
       path: `messages/${encodeURIComponent(id)}`,
       query,
-      cost: GMAIL_QUOTA_UNITS.messagesGet,
+      cost:
+        query.format === "full" ? GMAIL_QUOTA_UNITS.messagesGetFull : GMAIL_QUOTA_UNITS.messagesGet,
       signal,
     });
   }

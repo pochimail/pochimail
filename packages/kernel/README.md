@@ -10,6 +10,7 @@ The few types every domain needs to speak the same language, and nothing more.
 - `FREE_MAIL_HOSTS`: hosts where each address is a sender.
 - `Result`, `Clock`, `IdGenerator`, async and cancel types, `Page`.
 - Branded ids (workspace, account, message, thread, topic); zod schemas for them and addresses.
+- `createLimiter`: at most so many tasks at once.
 - The base domain error, storage, not-found, invalid-state and provider failures, and the `ERROR_CODES` registry (the one cross-domain list).
 - The event envelope, `defineEvent`, `EventSink`; contract helpers under `./testing/*`.
 
