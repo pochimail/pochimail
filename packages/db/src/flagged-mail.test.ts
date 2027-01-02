@@ -99,6 +99,7 @@ describe("flagged mail", () => {
       pastFor: () => ({ execute: async () => ok(undefined) }),
       flush: async () => undefined,
       onPastError: vi.fn(),
+      onCrash: vi.fn(),
     });
     const told = vi.fn();
     runner.onChange(told);

@@ -64,6 +64,7 @@ interface SyncRunnerDeps {
   readonly flush: () => Promise<void>;
   /** Told why old mail was not read: an error code only, since a message may quote mail. */
   readonly onPastError: (code: ErrorCode) => void;
+  readonly onCrash: (cause: unknown) => void;
 }
 
 export class SyncRunner {
@@ -84,7 +85,10 @@ export class SyncRunner {
     if (running) return running;
     const started = this.execute(accountId, signal, manual)
       .then((result) => this.finish(accountId, result))
-      .catch(() => this.finish(accountId, { status: "failed" }));
+      .catch((cause: unknown) => {
+        this.deps.onCrash(cause);
+        return this.finish(accountId, { status: "failed" });
+      });
     this.inFlight.set(accountId, started);
     this.notify({ accountId, running: true });
     return started;
@@ -182,13 +186,13 @@ export class SyncRunner {
     const outcome = await this.deps
       .syncFor(account.value)
       .execute({ workspaceId, accountId }, signal)
-      .catch(() => undefined);
+      .catch((cause: unknown) => void this.deps.onCrash(cause));
     const classified = signal.aborted
       ? undefined
       : await this.deps
           .classifyFor(account.value)
           .execute(signal)
-          .catch(() => undefined);
+          .catch((cause: unknown) => void this.deps.onCrash(cause));
     const stored = outcome?.ok ? outcome.value.stored : 0;
     if (stored > 0 || (classified?.ok && classified.value.classified > 0)) {
       await this.announce(accountId, stored, classified?.ok ? classified.value.classified : 0);
@@ -235,6 +239,7 @@ export class SyncRunner {
       if (done.ok) return undefined;
       code = done.error.code;
     } catch (cause) {
+      if (!(cause instanceof DomainError)) this.deps.onCrash(cause);
       code = cause instanceof DomainError ? cause.code : "provider.failed";
     }
     this.reportPast(code);

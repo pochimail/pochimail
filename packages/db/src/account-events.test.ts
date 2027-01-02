@@ -133,6 +133,7 @@ describe("account events", () => {
       }),
       flush: async () => undefined,
       onPastError: vi.fn(),
+      onCrash: vi.fn(),
     });
     for (const n of [1, 2]) {
       provider.deliver(mail(n, RESET));
@@ -172,6 +173,7 @@ describe("account events", () => {
       }),
       flush: async () => undefined,
       onPastError,
+      onCrash: vi.fn(),
     });
     await runner.run(ACCOUNT_1, never);
     await runner.idle();

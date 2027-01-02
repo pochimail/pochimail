@@ -12,7 +12,7 @@ type Execute = RunScan["execute"];
 const WS_A = "ws-a" as WorkspaceId;
 const ACCOUNT_1 = "acc-1" as AccountId;
 
-const setup = async (execute: Execute) => {
+const setup = async (execute: Execute, onCrash: (cause: unknown) => void = () => {}) => {
   const accounts = createInMemoryAccounts();
   await accounts.uow.run((tx) =>
     tx.repositories.accounts.save({
@@ -37,6 +37,7 @@ const setup = async (execute: Execute) => {
     clock,
     newJobId: () => `job-${++jobs}`,
     scanFor,
+    onCrash,
   });
   return { runner, scanFor };
 };
@@ -154,6 +155,17 @@ describe("ScanRunner", () => {
     await runner.idle();
     expect(first.ok && second.ok && first.value.jobId !== second.value.jobId).toBe(true);
     expect(calls).toBe(2);
+  });
+
+  it("reports a run that crashed (guards a scan failing with no trace)", async () => {
+    const crash = new TypeError("broken");
+    const onCrash = vi.fn();
+    const { runner } = await setup(async () => {
+      throw crash;
+    }, onCrash);
+    await runner.start(ACCOUNT_1);
+    await runner.idle();
+    expect(onCrash.mock.calls).toEqual([[crash]]);
   });
 
   it("an unknown account is NotFound and leaves no job behind (guards a phantom job for a missing account)", async () => {
