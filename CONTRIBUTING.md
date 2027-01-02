@@ -16,6 +16,7 @@ POCHIMAIL_DEMO=small pnpm --filter @pochimail/desktop dev   # fixture mailbox, n
 Use your own OAuth clients in a git-ignored env file (names in [ADR 0007](docs/adr/0007-oauth-credentials-scopes.md)); never commit them.
 - Google: Desktop OAuth client, Gmail API enabled, yourself as test user.
 - Microsoft (optional): public client app in Entra, redirect `http://127.0.0.1/callback`, id in `POCHIMAIL_MICROSOFT_CLIENT_ID`. Without it the app does not offer Outlook. IMAP needs no client.
+- `pnpm --filter @pochimail/desktop measure gmail|outlook|imap` times counting and reading on your account. It reads only and prints figures only.
 
 ## Workflow
 1. Pick an issue from the repository's Issues tab (`good first issue` to start) and comment before working. No issue yet? Open one.

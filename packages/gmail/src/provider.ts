@@ -11,12 +11,15 @@ import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { Cancelled } from "@pochimail/kernel/errors";
 import type { AccountId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
+import type { MailHistory } from "@pochimail/mailbox/ports/mail-history";
 import type { MailReader, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
 import type { RateLimitedClient } from "@pochimail/net/egress/rate-limit";
 import { GmailAttachments } from "./attachments.ts";
 import { GmailClient } from "./client.ts";
 import { GmailCommands } from "./commands.ts";
+import { countSince } from "./count.ts";
+import { readingFrom, sinceOf } from "./cursor.ts";
 import { type DisplayFields, GmailDisplay } from "./display-fields.ts";
 import { flaggedIds, mailboxState, missingIds } from "./listings.ts";
 import type { Identity } from "./mapping.ts";
@@ -36,7 +39,10 @@ interface GmailProviderDeps extends Identity {
   readonly unsubscribe?: OneClickSender;
 }
 
-export interface GmailProvider extends Required<MailReader<MailProviderError>>, MailCommands {
+export interface GmailProvider
+  extends Required<MailReader<MailProviderError>>,
+    MailHistory<MailProviderError>,
+    MailCommands {
   fetchDisplayFields(
     ids: readonly string[],
     signal: CancelSignal,
@@ -62,6 +68,10 @@ export function createGmailProvider(deps: GmailProviderDeps): GmailProvider {
   const live = <T>(signal: CancelSignal, run: () => AsyncResult<T, MailProviderError>) =>
     signal.aborted ? Promise.resolve(err(new Cancelled())) : run();
   return {
+    sinceOf,
+    readingFrom,
+    countSince: (since, page, signal) =>
+      live(signal, () => countSince(client, deps.http.perMinute, since, page, signal)),
     sync: (cursor: SyncCursor | null, signal) => live(signal, () => sync.execute(cursor, signal)),
     applyCommands: (
       list: readonly Command[],

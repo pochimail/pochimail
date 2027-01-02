@@ -8,7 +8,8 @@
     "./errors": "./src/errors.ts",
     "./mapping": "./src/mapping.ts",
     "./presets": "./src/presets.ts",
-    "./provider": "./src/provider.ts"
+    "./provider": "./src/provider.ts",
+    "./history": "./src/history.ts"
   },
   "scripts": {
     "typecheck": "tsc",

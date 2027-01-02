@@ -18,6 +18,20 @@ export function inSet(set: string, highest: number): (uid: number) => boolean {
   return (uid) => single.has(uid) || ranges.some(([from, to]) => uid >= from && uid <= to);
 }
 
+/** Splits the SINCE and BEFORE days off a search: the server compares days, not instants. */
+export function datedSearch(asked: string) {
+  const days = [...asked.matchAll(/(SINCE|BEFORE) "?(\d{1,2}-\w{3}-\d{4})"?/g)].map(
+    ([, side, day]) => ({ side, at: Date.parse(`${day?.replaceAll("-", " ")} UTC`) }),
+  );
+  return {
+    criteria: asked.replace(/ ?(SINCE|BEFORE) "?[\w-]+"?/g, "").trim(),
+    dated: (received: string) => {
+      const on = Date.parse(received.slice(0, 10));
+      return days.every(({ side, at }) => (side === "SINCE" ? on >= at : on < at));
+    },
+  };
+}
+
 /** Quoted or bare arguments, as far as the tests' folder names need. */
 export const words = (line: string): string[] =>
   [...line.matchAll(/"((?:[^"\\]|\\.)*)"|(\S+)/g)].map((match) => match[1] ?? match[2] ?? "");

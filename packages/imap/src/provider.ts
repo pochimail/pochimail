@@ -10,18 +10,22 @@ import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
 import type { DisplayFieldsReader } from "@pochimail/mailbox/ports/display-fields-reader";
+import type { MailHistory } from "@pochimail/mailbox/ports/mail-history";
 import type { MailReader } from "@pochimail/mailbox/ports/mail-reader";
 import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
 import { downloadAttachment, listAttachments } from "./attachments.ts";
 import { applyCommands } from "./commands.ts";
+import { countSince } from "./count.ts";
 import { readDisplayFields, readMessageId } from "./display.ts";
 import { flaggedPage } from "./flagged.ts";
 import { UidHints } from "./hints.ts";
+import { readingFrom, sinceOf } from "./history.ts";
 import { Listings } from "./listings.ts";
 import type { Identity } from "./mapping.ts";
+import { syncFrom } from "./read-back.ts";
 import { bySender, bySubject, searchPage } from "./search.ts";
 import { type ImapAccount, withConnection } from "./session.ts";
-import { type ImapSyncOptions, readByIds, syncPage } from "./sync.ts";
+import { type ImapSyncOptions, readByIds } from "./sync.ts";
 
 export interface ImapProviderDeps extends Identity, ImapAccount {
   readonly sync?: ImapSyncOptions;
@@ -32,6 +36,7 @@ export interface ImapProviderDeps extends Identity, ImapAccount {
 
 export interface ImapProvider
   extends Required<MailReader<MailProviderError>>,
+    MailHistory<MailProviderError>,
     Required<MailCommands>,
     DisplayFieldsReader<MailProviderError> {
   listAttachments(
@@ -60,9 +65,13 @@ export async function createImapProvider(
   const listings = new Listings(deps.accountId);
   const labelled = new Map<MessageId, string>();
   return ok({
+    sinceOf,
+    readingFrom,
+    countSince: (since, _page, signal) =>
+      withConnection(deps, signal, (connection) => countSince(connection, since, deps)),
     sync: (cursor, signal) =>
       withConnection(deps, signal, (connection) =>
-        syncPage(connection, cursor, deps, deps.sync ?? {}, hints),
+        syncFrom(connection, cursor, deps, deps.sync ?? {}, hints),
       ),
     searchSubjects: (terms, page, signal) =>
       withConnection(deps, signal, (connection) =>

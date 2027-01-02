@@ -21,14 +21,26 @@ const folderSchema = z.object({
 /** UIDVALIDITY, message count and next UID of a folder. */
 const countSchema = z.tuple([z.string(), z.number(), z.number()]);
 
-/** INBOX's position, then what is kept of the other folders, each by the hash of its name. */
-const positionSchema = folderSchema.extend({
+/**
+ * INBOX's position, then what is kept of the other folders, each by the hash of its name. A
+ * position that has read nothing yet has no UIDVALIDITY.
+ */
+const positionSchema = folderSchema.partial({ uidValidity: true }).extend({
   /** Sent's position, as written by releases that read no other folder. */
   sent: folderSchema.optional(),
   read: z.record(z.string(), folderSchema).optional(),
   /** The folders this round has still to read, the current one first. */
   queue: z.array(z.string()).optional(),
   folders: z.record(z.string(), countSchema).optional(),
+  /** The oldest mail read; absent or null for all of it. */
+  readSince: z.string().nullable().optional(),
+  /** Folders walked again for the mail older than what was read before, the current one first. */
+  back: z
+    .object({
+      before: z.string(),
+      left: z.array(z.object({ key: z.string(), below: z.number().optional() })),
+    })
+    .optional(),
 });
 
 export type ImapFolderCounts = Record<string, z.infer<typeof countSchema>>;

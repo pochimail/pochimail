@@ -4,6 +4,7 @@ import { createTestCertificate } from "./fake-imap-certificate.ts";
 import { createFakeImapFaults, type Fault } from "./fake-imap-faults.ts";
 import {
   append,
+  datedSearch,
   expunge,
   type FakeImapFolder,
   inSet,
@@ -65,11 +66,13 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
     `${tag} OK [READ-WRITE] done`,
   ];
 
-  const search = (folder: FakeImapFolder, criteria: string): number[] => {
+  const search = (folder: FakeImapFolder, asked: string): number[] => {
+    const { dated, criteria } = datedSearch(asked);
     const [key, value = ""] = criteria.split(" ");
     const subjects = [...criteria.matchAll(/SUBJECT "?([^\s")]+)/g)].map((m) => m[1] ?? "");
     const sender = /FROM "?([^\s")]+)/.exec(criteria)?.[1];
     return folder.messages
+      .filter((m) => dated(m.source.receivedAt))
       .filter((m) => {
         if (sender !== undefined) return m.source.from.toLowerCase().includes(sender);
         if (criteria === "UNSEEN") return !m.flags.has("\\Seen");

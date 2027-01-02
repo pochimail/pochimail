@@ -47,7 +47,10 @@ const world = async (oneClick = true) => {
   const gmail = createGmailProvider({
     workspaceId,
     accountId,
-    http: createHttpClient({ allowlist: createHostAllowlist(MAIL_HOSTS), fetch: server.fetch }),
+    http: {
+      ...createHttpClient({ allowlist: createHostAllowlist(MAIL_HOSTS), fetch: server.fetch }),
+      perMinute: 60,
+    },
     tokens: {
       token: async () => ok(TOKEN),
       refresh: async () => ok(TOKEN),

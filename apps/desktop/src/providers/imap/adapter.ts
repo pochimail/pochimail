@@ -1,6 +1,7 @@
 import type { Account } from "@pochimail/accounts/model/account";
 import type { SecretStore } from "@pochimail/accounts/ports/secret-store";
 import { accountSecretKey } from "@pochimail/accounts/use-cases/connect-account";
+import { readingFrom, sinceOf } from "@pochimail/imap/history";
 import { providerAt, resolvePreset } from "@pochimail/imap/presets";
 import { createImapProvider, type ImapProvider } from "@pochimail/imap/provider";
 import type { CancelSignal } from "@pochimail/kernel/common";
@@ -100,6 +101,12 @@ export function createImapAccounts(deps: ImapAccountsDeps) {
       return { provider, server: provider === null ? { host, port } : null };
     },
     of: (account: Account): ImapProvider => ({
+      sinceOf,
+      readingFrom,
+      countSince: async (since, page, signal) => {
+        const opened = await open(account, signal);
+        return opened.ok ? opened.value.countSince(since, page, signal) : opened;
+      },
       sync: async (cursor, signal) => {
         const opened = await open(account, signal);
         return opened.ok ? opened.value.sync(cursor, signal) : opened;

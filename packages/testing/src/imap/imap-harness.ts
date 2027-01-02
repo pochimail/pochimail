@@ -8,6 +8,7 @@ import {
 import type { AccountId, MessageId, ThreadId } from "@pochimail/kernel/ids";
 import { ok, unwrap } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
+import type { MailHistory } from "@pochimail/mailbox/ports/mail-history";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { ACCOUNT_1, WS_A } from "../fixtures.ts";
 import {
@@ -58,7 +59,8 @@ export function asDelivered(provider: ImapProvider) {
   const owners = new Map<string, Pick<IncomingMessage, "workspaceId" | "accountId">>();
   const onServer = (id: MessageId) => idIn(ACCOUNT_1, `<${id}>`) as MessageId;
   const delivered = (id: MessageId) => (byImapId.get(id) ?? id) as MessageId;
-  const translated: MailProvider = {
+  // The spread keeps the history methods: dates need no translating.
+  const translated: MailProvider & MailHistory = {
     ...provider,
     searchSender: async (domain, page, signal) => {
       const found = await provider.searchSender(domain, page, signal);

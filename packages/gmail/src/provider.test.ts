@@ -14,7 +14,7 @@ it("links a message in the account named by its address", async () => {
     workspaceId: unwrap(WorkspaceId("ws_1")),
     accountId: unwrap(AccountId("acc_1")),
     address: "jane.doe+tag@example.com",
-    http: { request: unused },
+    http: { request: unused, perMinute: 60 },
     tokens: { token: unused, refresh: unused },
   });
   expect(

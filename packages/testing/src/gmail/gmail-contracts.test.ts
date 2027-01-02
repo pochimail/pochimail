@@ -5,6 +5,7 @@ import { createGroundTruthClassifier } from "@pochimail/classification/testing/g
 import { AuthExpired, type ProviderError, RateLimited } from "@pochimail/kernel/errors";
 import type { MessageId, ThreadId } from "@pochimail/kernel/ids";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
+import { mailHistoryContract } from "@pochimail/mailbox/testing/mail-history-contract";
 import { createInMemoryUnitOfWork } from "../in-memory-store.ts";
 import {
   mailAccountsContract,
@@ -104,4 +105,10 @@ runSyncContract(() => {
     snapshot: store.snapshot,
     committedOutbox: store.committedOutbox,
   };
+});
+
+// Guards: Gmail reading older than the date chosen, or miscounting it.
+mailHistoryContract(() => {
+  const { provider, deliver } = createGmailHarness({ pageSize: 2 });
+  return { provider, deliver, legacyCursor: { scope: "inbox", token: "b|1000|" } };
 });

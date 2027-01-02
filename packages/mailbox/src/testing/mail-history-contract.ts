@@ -52,11 +52,12 @@ const historyChecks: readonly Check<MailHistoryHarness>[] = [
   check(
     "reads from the chosen date, that day included, and no older (guards reading what was not asked)",
     async ({ provider, deliver }) => {
-      await deliver(...[1, 2, 3, 4, 5].map(mail));
+      await deliver(...[2, 3, 4, 5].map(mail));
       const first = await read(provider, provider.readingFrom(null, day(3)));
       expect(first.ids).toEqual(ids(3, 4, 5));
       expect(provider.sinceOf(first.cursor)).toBe(day(3));
-      await deliver(mail(6));
+      // Old mail that shows up later, as an import does, is as old as it says.
+      await deliver(mail(1), mail(6));
       expect((await read(provider, first.cursor)).ids).toEqual(ids(6));
     },
   ),
@@ -72,6 +73,16 @@ const historyChecks: readonly Check<MailHistoryHarness>[] = [
       const rest = await read(provider, provider.readingFrom(further.cursor, null));
       expect(rest.ids).toEqual(ids(1));
       expect(provider.sinceOf(rest.cursor)).toBeNull();
+    },
+  ),
+  check(
+    "reading further back during the first read leaves nothing out (guards a gap where the walk was)",
+    async ({ provider, deliver }) => {
+      await deliver(...[1, 2, 3, 4, 5, 6, 7].map(mail));
+      const started = unwrap(await provider.sync(provider.readingFrom(null, day(4)), live()));
+      const rest = await read(provider, provider.readingFrom(started.nextCursor, day(2)));
+      const seen = new Set([...started.messages.map((m) => m.id), ...rest.ids]);
+      expect([...seen].sort()).toEqual(ids(2, 3, 4, 5, 6, 7));
     },
   ),
   check(

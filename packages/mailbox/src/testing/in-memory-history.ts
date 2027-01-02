@@ -2,7 +2,8 @@ import { ok } from "@pochimail/kernel/result";
 import { messageIdSchema } from "@pochimail/kernel/schemas";
 import { z } from "zod";
 import type { IncomingMessage } from "../model/message.ts";
-import type { MailHistory, ReadSince } from "../ports/mail-history.ts";
+import { furthestBack, isWithin } from "../policies/read-depth.ts";
+import type { MailHistory } from "../ports/mail-history.ts";
 import type { MailReader, SyncCursor } from "../ports/mail-reader.ts";
 
 const positionSchema = z.object({
@@ -19,14 +20,6 @@ const cursorOf = (position: z.infer<typeof positionSchema>): SyncCursor => ({
   token: JSON.stringify(position),
 });
 
-const within = (message: IncomingMessage, since: ReadSince) =>
-  since === null || message.receivedAt >= since;
-
-const earlier = (a: ReadSince, b: ReadSince): ReadSince => {
-  if (a === null || b === null) return null;
-  return a < b ? a : b;
-};
-
 /** A mailbox that reads and counts in pages, newest first. */
 export function createInMemoryHistory(pageSize = 2) {
   const mailbox: IncomingMessage[] = [];
@@ -36,13 +29,13 @@ export function createInMemoryHistory(pageSize = 2) {
     sinceOf: (cursor) => positionOf(cursor).since,
     readingFrom: (cursor, since) =>
       cursorOf({
-        since: cursor === null ? since : earlier(positionOf(cursor).since, since),
+        since: cursor === null ? since : furthestBack(positionOf(cursor).since, since),
         read: positionOf(cursor).read,
       }),
     async sync(cursor) {
       const { since, read } = positionOf(cursor);
       const left = mailbox
-        .filter((m) => within(m, since) && !read.includes(m.id))
+        .filter((m) => isWithin(m.receivedAt, since) && !read.includes(m.id))
         .sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
       const messages = left.slice(0, pageSize);
       return ok({
@@ -61,8 +54,8 @@ export function createInMemoryHistory(pageSize = 2) {
       return ok({
         // Newest first, so a date is settled once the walk has passed it.
         depths: since.map((date) => ({
-          found: counted.filter((m) => within(m, date)).length,
-          final: done || !counted.every((m) => within(m, date)),
+          found: counted.filter((m) => isWithin(m.receivedAt, date)).length,
+          final: done || !counted.every((m) => isWithin(m.receivedAt, date)),
         })),
         perMinute: 2,
         next: done ? null : String(upTo),

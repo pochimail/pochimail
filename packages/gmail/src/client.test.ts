@@ -17,6 +17,7 @@ const clientAnswering = (status: number, body: string) =>
         ok({ token: "tok", expiresAt: new Date(Date.now() + 60_000).toISOString(), scopes: [] }),
     },
     http: {
+      perMinute: 60,
       request: async () => ok({ status, ok: status < 300, headers: {}, body }),
     },
   });

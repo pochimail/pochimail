@@ -9,7 +9,7 @@ import { linkSchema } from "./cursor.ts";
 // Gmail's list leaves out spam and trash too; drafts and the outbox hold no received mail.
 const BINNED = ["junkemail", "deleteditems"] as const;
 const LEFT_OUT = [...BINNED, "drafts", "outbox"] as const;
-const LIST_QUERY = "$top=100&$select=id,childFolderCount";
+const LIST_QUERY = "$top=100&$select=id,childFolderCount,totalItemCount";
 
 export interface Folders {
   /** Every folder to sync, the Inbox first. */
@@ -17,6 +17,8 @@ export interface Folders {
   readonly inbox: string | null;
   /** Junk, Deleted Items and what is inside them: mail there counts as trashed. */
   readonly binned: ReadonlySet<string>;
+  /** The items the synced folders hold, which counts more than mail. */
+  readonly total: number;
 }
 
 export async function wellKnownId(
@@ -32,7 +34,11 @@ export async function wellKnownId(
 }
 
 interface FolderList {
-  readonly folders: readonly { readonly id: string; readonly childFolderCount: number }[];
+  readonly folders: readonly {
+    readonly id: string;
+    readonly childFolderCount: number;
+    readonly totalItemCount: number;
+  }[];
   readonly next: string | undefined;
 }
 
@@ -78,13 +84,17 @@ export async function mailFolders(
   if (!named.ok) return named;
   const { leftOut, binned, inbox } = named.value;
   const synced: string[] = [];
+  let total = 0;
   const pending = [{ url: `${GRAPH_BASE}/mailFolders?${LIST_QUERY}`, inBin: false }];
   /** Files one folder as binned, synced or skipped, and queues what is inside it. */
   const visit = (folder: FolderList["folders"][number], parentBinned: boolean) => {
     const inBin = parentBinned || binned.has(folder.id);
     if (inBin) binned.add(folder.id);
     else if (leftOut.has(folder.id)) return;
-    else synced.push(folder.id);
+    else {
+      synced.push(folder.id);
+      total += folder.totalItemCount;
+    }
     if (folder.childFolderCount > 0) pending.push({ url: childrenOf(folder.id), inBin });
   };
   for (let at = pending.pop(); at !== undefined; at = pending.pop()) {
@@ -94,5 +104,5 @@ export async function mailFolders(
     if (list.value.next !== undefined) pending.push({ url: list.value.next, inBin: at.inBin });
   }
   synced.sort((a, b) => Number(b === inbox) - Number(a === inbox));
-  return ok({ synced, inbox, binned });
+  return ok({ synced, inbox, binned, total });
 }

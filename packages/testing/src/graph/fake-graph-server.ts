@@ -3,35 +3,14 @@ import { reply } from "../fake-gmail-reply.ts";
 import { type FakeGraphAttachment, fakeAttachments, select } from "./fake-graph-attachments.ts";
 import { createFakeGraphBatch } from "./fake-graph-batch.ts";
 import { flagPage, listPage, searchPage } from "./fake-graph-list-page.ts";
+import { deltaItem, type FakeGraphMessage, render, type Stored } from "./fake-graph-message.ts";
 
-export interface FakeGraphMessage {
-  readonly id: string;
-  readonly threadId: string;
-  readonly receivedAt: string;
-  readonly from: string;
-  readonly to: readonly string[];
-  readonly subject: string;
-  readonly snippet: string;
-  readonly hasListUnsubscribe: boolean;
-  readonly opened: boolean;
-  readonly hasAttachments?: boolean;
-}
+export type { FakeGraphMessage };
 
 export interface GraphRequest {
   readonly url: URL;
   readonly method: string;
   readonly prefer: string;
-}
-
-interface Stored {
-  readonly message: FakeGraphMessage;
-  folder: string;
-  opened: boolean;
-  senderName: string;
-  seq: number;
-  categories: readonly string[];
-  files: FakeGraphAttachment[];
-  flagged?: boolean;
 }
 
 interface Folder {
@@ -74,30 +53,6 @@ export function createFakeGraphServer(
     return found;
   };
 
-  const recipient = (address: string, name = "") => ({ emailAddress: { name, address } });
-
-  const render = (s: Stored) => ({
-    id: s.message.id,
-    conversationId: s.message.threadId,
-    parentFolderId: s.folder,
-    receivedDateTime: s.message.receivedAt,
-    webLink: `https://outlook.live.com/owa/?ItemID=${encodeURIComponent(s.message.id)}`,
-    isRead: s.opened,
-    flag: { flagStatus: s.flagged === true ? "flagged" : "notFlagged" },
-    // Like Graph, inline attachments alone do not count.
-    hasAttachments: s.message.hasAttachments ?? s.files.some((file) => !file.isInline),
-    subject: s.message.subject,
-    from: recipient(s.message.from, s.senderName),
-    toRecipients: s.message.to.map((a) => recipient(a)),
-    categories: s.categories,
-    internetMessageHeaders: s.message.hasListUnsubscribe
-      ? [
-          { name: "List-Unsubscribe", value: "<https://unsub.example.com/u/1>" },
-          { name: "List-Unsubscribe-Post", value: "List-Unsubscribe=One-Click" },
-        ]
-      : [],
-  });
-
   const listFolders = (parent: string | null, url: URL): FetchResponse => {
     const all = folders.filter((f) => f.parent === parent);
     const start = Number(url.searchParams.get("$skip") ?? 0);
@@ -108,6 +63,7 @@ export function createFakeGraphServer(
       value: all.slice(start, end).map((f) => ({
         id: f.id,
         childFolderCount: folders.filter((c) => c.parent === f.id).length,
+        totalItemCount: [...messages.values()].filter((s) => s.folder === f.id).length,
       })),
       ...(end < all.length ? { "@odata.nextLink": next.toString() } : {}),
     });
@@ -128,14 +84,17 @@ export function createFakeGraphServer(
     const changed = [...messages.values()]
       .filter((s) => s.folder === folder && s.seq > from && s.seq <= to)
       .sort((a, b) => Date.parse(b.message.receivedAt) - Date.parse(a.message.receivedAt))
-      .map((s): object => ({ id: s.message.id }));
+      // Graph may send only what changed for an update, so the date is left out of those.
+      .map((s) => deltaItem(s.message, from));
     const gone =
       from === 0
         ? []
         : removed
             .filter((r) => r.folder === folder && r.seq > from && r.seq <= to)
             .map((r) => ({ id: r.id, "@removed": { reason: "deleted" } }));
-    const all = [...changed, ...gone];
+    // A filtered delta returns no more than 5,000 messages.
+    const cap = url.searchParams.has("$filter") ? 5000 : changed.length;
+    const all = [...changed.slice(0, cap), ...gone];
     const start = skip === null ? 0 : offset;
     const end = start + size;
     const base = `${ROOT}${url.pathname}`;

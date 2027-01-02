@@ -6,6 +6,7 @@ import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { Cancelled } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
 import type { DisplayFieldsReader } from "@pochimail/mailbox/ports/display-fields-reader";
+import type { MailHistory } from "@pochimail/mailbox/ports/mail-history";
 import type { MailReader, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
 import { type RateLimitedClient, type Sleep, systemSleep } from "@pochimail/net/egress/rate-limit";
@@ -13,10 +14,12 @@ import { GraphAttachments } from "./attachments.ts";
 import { GraphBatch } from "./batch.ts";
 import { GraphClient } from "./client.ts";
 import { GraphCommands } from "./commands.ts";
+import { countSince } from "./count.ts";
+import { readingFrom, sinceOf } from "./cursor.ts";
 import { GraphDisplay } from "./display.ts";
 import { mailboxState, missingIds } from "./listings.ts";
 import type { Identity } from "./mapping.ts";
-import { GraphSync, type GraphSyncOptions } from "./sync.ts";
+import { DEFAULT_PAGE_SIZE, GraphSync, type GraphSyncOptions } from "./sync.ts";
 
 interface GraphProviderDeps extends Identity {
   readonly http: RateLimitedClient;
@@ -29,6 +32,7 @@ interface GraphProviderDeps extends Identity {
 
 export interface GraphProvider
   extends Required<MailReader<MailProviderError>>,
+    MailHistory<MailProviderError>,
     MailCommands,
     DisplayFieldsReader<MailProviderError> {
   /** The signed-in mailbox's address: Microsoft's id token does not carry it for these scopes. */
@@ -57,7 +61,15 @@ export function createGraphProvider(deps: GraphProviderDeps): GraphProvider {
   const commands = new GraphCommands(client, batch, deps.unsubscribe);
   const live = <T>(signal: CancelSignal, run: () => AsyncResult<T, MailProviderError>) =>
     signal.aborted ? Promise.resolve(err(new Cancelled())) : run();
+  const counting = {
+    pageSize: deps.sync?.pageSize ?? DEFAULT_PAGE_SIZE,
+    perMinute: deps.http.perMinute,
+  };
   return {
+    sinceOf,
+    readingFrom,
+    countSince: (since, page, signal) =>
+      live(signal, () => countSince(client, counting, since, page, signal)),
     sync: (cursor: SyncCursor | null, signal) => live(signal, () => sync.execute(cursor, signal)),
     applyCommands: (list, signal) => live(signal, () => commands.execute(list, signal)),
     searchSubjects: (terms, page, signal) => live(signal, () => sync.search(terms, page, signal)),
