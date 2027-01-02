@@ -3,7 +3,7 @@ import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { LinkRow } from "./link-row.tsx";
+import { LinkRow, takeFocus } from "./link-row.tsx";
 import { LoadMore } from "./load-more.tsx";
 import { dayLabel } from "./month-label.ts";
 import { PanelHead } from "./panel-head.tsx";
@@ -73,7 +73,7 @@ export function SenderMailList({
                     : day
                 }
                 email={openEmail(email.accountId, email.messageId)}
-                focused={index === added}
+                ref={index === added ? takeFocus : undefined}
               />
             );
           })}

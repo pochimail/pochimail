@@ -41,8 +41,6 @@ const sheetContentClass =
 
 type SheetContentProps = React.ComponentProps<typeof SheetPrimitive.Content> & {
   container?: React.ComponentProps<typeof SheetPrimitive.Portal>["container"];
-  /** False when the children place a `SheetCloseButton` in their own header, to keep the Tab order. */
-  withClose?: boolean;
 };
 
 function SheetCloseButton(props: React.ComponentProps<typeof Button>) {
@@ -62,6 +60,11 @@ function SheetCloseButton(props: React.ComponentProps<typeof Button>) {
   );
 }
 
+/** The close button in the panel's corner. Place it last, so the panel's own controls come first. */
+function SheetCornerClose() {
+  return <SheetCloseButton className="absolute top-6.5 right-7" />;
+}
+
 function SheetContent({
   className,
   children,
@@ -69,7 +72,6 @@ function SheetContent({
   onOpenAutoFocus,
   onCloseAutoFocus,
   onInteractOutside,
-  withClose = true,
   ...props
 }: SheetContentProps) {
   const layer = usePageLayer();
@@ -92,7 +94,6 @@ function SheetContent({
         }}
       >
         {children}
-        {withClose && <SheetCloseButton className="absolute top-6.5 right-7" />}
       </SheetPrimitive.Content>
     </SheetPrimitive.Portal>
   );
@@ -137,6 +138,7 @@ export {
   SheetCloseButton,
   SheetContent,
   type SheetContentProps,
+  SheetCornerClose,
   SheetDescription,
   SheetHeader,
   SheetOverlay,

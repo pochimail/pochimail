@@ -49,7 +49,7 @@ export function SectionSheet() {
   };
   return (
     <Sheet open onOpenChange={(open) => !open && close()}>
-      <SheetContent aria-describedby={undefined} withClose={false}>
+      <SheetContent aria-describedby={undefined}>
         <MoveSheetContext value={{ close }}>
           {move === "all" ? <AllMoves /> : <Section type={move} />}
         </MoveSheetContext>

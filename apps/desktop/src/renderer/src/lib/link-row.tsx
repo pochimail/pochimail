@@ -11,13 +11,13 @@ export function LinkRow({
   title,
   line,
   email,
-  focused,
+  ref,
 }: {
   readonly title: string;
   readonly line: string;
   readonly email: OpenEmail | null;
-  /** The first of the rows that "Show more" just added. */
-  readonly focused: boolean;
+  /** Lands on what opens the email, or on the row when nothing does. */
+  readonly ref?: typeof takeFocus | undefined;
 }) {
   const t = useT();
   const text = (
@@ -28,15 +28,15 @@ export function LinkRow({
   );
   return (
     <li
-      ref={focused && email === null ? takeFocus : undefined}
-      tabIndex={focused && email === null ? -1 : undefined}
+      ref={email === null ? ref : undefined}
+      tabIndex={email === null && ref !== undefined ? -1 : undefined}
       className={cn("flex min-h-13 items-center py-1.5", email && "relative hover:bg-accent")}
     >
       {email === null ? (
         text
       ) : (
         <button
-          ref={focused ? takeFocus : undefined}
+          ref={ref}
           type="button"
           className={cn("flex w-full items-center justify-between gap-3 text-left", ROW_ACTION)}
           onClick={email}
