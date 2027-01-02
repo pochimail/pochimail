@@ -1,9 +1,11 @@
 import { darkDecorator } from "@pochimail/ui/components/story-utils";
+import { t } from "@pochimail/ui/i18n/format.ts";
 import type * as React from "react";
+import { type Causes, interruptionOf } from "#renderer/lib/page-state.ts";
 import { GlanceCaption, GlanceItem, GlanceLine, GlanceValue } from "./glance-line.tsx";
-import type { MastheadContext, MastheadView } from "./masthead-view.ts";
-import { mastheadView } from "./masthead-view.ts";
+import { type MastheadView, mastheadView } from "./masthead-view.ts";
 import { OverviewMasthead } from "./overview-masthead.tsx";
+import { type OverviewSays, overviewSays } from "./overview-says.ts";
 import type { PlanItem, Today } from "./plan-view.ts";
 
 const waiting: PlanItem = { kind: "attention", id: "waiting", count: 2, oldestDays: 2 };
@@ -19,27 +21,44 @@ const promotions: PlanItem = {
     sizeBytes: 600_000_000,
   },
 };
-const calm: MastheadContext = {
-  paused: undefined,
-  offline: false,
-  failed: undefined,
-  signedOut: undefined,
-  alongside: undefined,
-  check: undefined,
-};
+type Context = Causes & Parameters<typeof mastheadView>[1];
+const calm: Context = { alongside: undefined, check: undefined };
 const today = (line: Today["line"], lead?: PlanItem): Today => ({ line, lead, items: [] });
 const noop = () => {};
 
-function Page({ view }: { readonly view: MastheadView | undefined }) {
+function Page({ says }: { readonly says: OverviewSays }) {
   return (
     <div className="bg-card">
-      <OverviewMasthead view={view} question={undefined} followed={undefined} onAct={noop} />
+      <OverviewMasthead says={says} result={undefined} />
     </div>
   );
 }
 
-const of = (line: Today["line"], lead?: PlanItem, context: MastheadContext = calm) => ({
-  render: () => <Page view={mastheadView(today(line, lead), context)} />,
+const acts = { resume: noop, signIn: noop, retry: noop };
+
+const saysOf = (
+  view: MastheadView | undefined,
+  context: Context,
+  waiting?: "loading",
+): OverviewSays => {
+  const state = interruptionOf(context, t, acts);
+  return overviewSays(
+    {
+      failed: undefined,
+      waiting,
+      // One account in the way of another: the day's sentence stays, with a quiet line.
+      interruption: state && { state, blocks: context.paused !== undefined },
+      view,
+      question: undefined,
+      followed: undefined,
+      onOpen: noop,
+    },
+    t,
+  );
+};
+
+const of = (line: Today["line"], lead?: PlanItem, context: Context = calm) => ({
+  render: () => <Page says={saysOf(mastheadView(today(line, lead), context), context)} />,
 });
 
 export default {
@@ -53,7 +72,7 @@ export default {
   ],
 };
 
-export const Loading = { render: () => <Page view={undefined} /> };
+export const Loading = { render: () => <Page says={saysOf(undefined, calm, "loading")} /> };
 export const FirstRun = of({ kind: "first", emails: 190 }, promotions);
 export const Reading = of({ kind: "reading", read: 112, found: 2 });
 export const ReadingHuge = of({ kind: "reading", read: 41_200, found: 31 });
@@ -65,7 +84,7 @@ export const QuietDay = of({ kind: "quiet" });
 export const SignedOut = of({ kind: "lead", item: promotions }, promotions, {
   ...calm,
   signedOut: {
-    accountId: "a2",
+    provider: "gmail",
     name: "a-very-long-mailbox-name@regional-health-insurance-and-benefits-office.example",
   },
 });
@@ -95,7 +114,10 @@ export const AlongsideLongAddress = of({ kind: "lead", item: waiting }, waiting,
     address: "accounts-payable-department-and-receipts@long-company-name.example",
   },
 });
-export const Offline = of({ kind: "lead", item: waiting }, waiting, { ...calm, offline: true });
+export const Offline = of({ kind: "lead", item: waiting }, waiting, {
+  ...calm,
+  stopped: { view: { status: "offline", action: "retry" }, words: "" },
+});
 export const Narrow = {
   ...Ready,
   decorators: [

@@ -26,7 +26,7 @@ import { AppearanceControls } from "./features/settings/appearance-controls.tsx"
 import { SettingsPage } from "./features/settings/settings-page.tsx";
 import { SetupPage } from "./features/setup/setup-page.tsx";
 import { AppFrame } from "./features/shell/app-frame.tsx";
-import { ReconnectGate } from "./features/states/reconnect-gate.tsx";
+import { AccountGate } from "./features/states/account-gate.tsx";
 import { TopicPage } from "./features/topic/topic-page.tsx";
 import { UpdatesSection } from "./features/updates/updates-section.tsx";
 import { isCleanupType, MOVE_TARGETS, type MoveTarget } from "./lib/cleanup-types.ts";
@@ -117,9 +117,9 @@ const gateRoute = createRoute({
   getParentRoute: () => shellRoute,
   id: "gate",
   component: () => (
-    <ReconnectGate>
+    <AccountGate>
       <SectionSheet />
-    </ReconnectGate>
+    </AccountGate>
   ),
 });
 

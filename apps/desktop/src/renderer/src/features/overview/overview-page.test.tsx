@@ -780,11 +780,7 @@ describe("states without a plan", () => {
     const state = setup({ overviews: { all: sorted } });
     state.failOverview = true;
     expect(
-      await screen.findByRole(
-        "heading",
-        { name: "I could not load your overview." },
-        { timeout: 5000 },
-      ),
+      await screen.findByText("I couldn’t read your overview.", {}, { timeout: 5000 }),
     ).toBeTruthy();
     state.failOverview = false;
     await user.click(screen.getByRole("button", { name: "Try again" }));
@@ -793,7 +789,7 @@ describe("states without a plan", () => {
 
   it("asks to connect only when no account exists (guards the connect prompt on a connected account)", async () => {
     const state = setup({ overviews: { all: empty } }, "/overview", undefined, true);
-    expect(await screen.findByRole("heading", { name: "No emails yet" })).toBeTruthy();
+    expect(await screen.findByText("No account connected")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Connect an account" })).toBeTruthy();
     expect(state.noAccounts).toBe(true);
   });
@@ -819,11 +815,9 @@ describe("a check that failed", () => {
   it("replaces the first-read state with why it stopped, and Try again reads again", async () => {
     const state = setup({ overviews: { all: empty } });
     await failAll(state);
-    expect(
-      await screen.findByRole("heading", { name: "I couldn’t check your mail." }),
-    ).toBeTruthy();
+    expect(await voice().findByText("I couldn’t check your mail.")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Syncing your first emails" })).toBeNull();
-    await userEvent.setup().click(main().getByRole("button", { name: "Try again" }));
+    await userEvent.setup().click(voice().getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(state.started).toEqual(["a1", "a2"]));
   });
 
@@ -832,7 +826,9 @@ describe("a check that failed", () => {
     const state = setup({ overviews: { all: quiet } });
     await screen.findByRole("heading", { name: "Your mailbox" });
     await failAll(state);
-    expect(await voice().findByText("I couldn’t check your mail.")).toBeTruthy();
+    // Only one of two accounts failed: the day's sentence stays, with a quiet line.
+    expect(await voice().findByText(/^I couldn’t check your mail\./)).toBeTruthy();
+    expect(voice().getByText("Nothing needs you today.")).toBeTruthy();
     expect(voice().getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 });
@@ -1154,20 +1150,18 @@ describe("the v5 Overview", () => {
   });
 
   // Guards: a signed-out account the Overview never mentions, or Reconnect for another account.
-  it("says which account signed out and signs that one in again", async () => {
+  it("keeps the day's move while one account is signed out, and signs that one in again", async () => {
     const user = userEvent.setup();
-    const state = setup({ overviews: { all: { ...sorted, waiting: 0 } } });
+    const state = setup({ overviews: { all: sorted } });
     state.needsReauth = [{ accountId: "a2", provider: "graph", reason: "auth-expired" }];
     await screen.findByRole("heading", { name: "Waiting on you" });
     expect(
       await voice().findByText("ann@work.example.test signed out, so I can’t read it."),
     ).toBeTruthy();
-    expect(
-      document
-        .querySelector('[data-slot="masthead"] [data-slot="pochi-presence"]')
-        ?.getAttribute("data-state"),
-    ).toBe("signedOut");
-    await user.click(voice().getByRole("button", { name: "Reconnect" }));
+    // The other account's day is still said, and still acts.
+    expect(document.querySelectorAll('[data-slot="masthead-say"]')).toHaveLength(1);
+    expect(voice().getByRole("button", { name: "See who" })).toBeTruthy();
+    await user.click(voice().getByRole("button", { name: "Reconnect Outlook" }));
     await waitFor(() => expect(state.reconnected).toEqual(["a2"]));
   });
 

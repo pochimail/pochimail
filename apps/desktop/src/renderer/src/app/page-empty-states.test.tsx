@@ -12,6 +12,8 @@ import { App } from "./app.tsx";
 
 afterEach(cleanup);
 
+const ACCOUNT = { id: "a1", provider: "gmail" as const, displayName: "ann@example.test" };
+
 const setup = (path: string) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -19,7 +21,7 @@ const setup = (path: string) => {
   serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
       "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
-      "accounts.list": () => [],
+      "accounts.list": () => [ACCOUNT],
       "mailbox.types": () => ({
         personal: 0,
         transactional: 0,
@@ -68,44 +70,19 @@ const setup = (path: string) => {
   return router;
 };
 
-const cases = [
-  {
-    name: "activity",
-    path: "/activity",
-    title: "Nothing yet",
-    body: "Your changes show here.",
-    world: "activity",
-    action: "Go to Overview",
-  },
-  {
-    name: "category",
-    path: "/type/newsletter",
-    title: "Nothing to clean here",
-    body: "Nothing to clean here",
-    world: "cleanup",
-    action: "Back to overview",
-  },
-] as const;
-
 describe("page empty states", () => {
-  for (const entry of cases) {
-    // Guards: an ad-hoc paragraph, Pochi in an empty state, an object from another world, or a dead-end action.
-    it(`${entry.name}: shows the shared empty state with its world's object and one working way out`, async () => {
-      const router = setup(entry.path);
-      const state = await screen.findByRole("status", { name: entry.title });
-      expect(state.getAttribute("data-slot")).toBe("empty-state");
-      expect(within(state).getByRole("heading", { level: 2, name: entry.title })).toBeTruthy();
-      expect(within(state).getByText(entry.body)).toBeTruthy();
-      expect(state.querySelector('[data-slot="mascot"]')).toBeNull();
-      expect(state.querySelector('[data-slot="object-icon"]')?.getAttribute("data-u")).toBe(
-        entry.world,
-      );
-      const actions = within(state).getAllByRole("button");
-      expect(actions).toHaveLength(1);
-      expect(actions[0]?.textContent).toBe(entry.action);
-      await userEvent.click(actions[0] as HTMLElement);
-      await waitFor(() => expect(router.state.location.pathname).toBe("/overview"));
-      expect(await screen.findByRole("heading", { level: 1, name: "Overview" })).toBeTruthy();
-    });
-  }
+  // Guards: the same fact said twice, Pochi in an empty state, an object from another world, or a dead end.
+  it("says an empty activity once: the way out in the banner, what will appear in the body", async () => {
+    const router = setup("/activity");
+    const line = await screen.findByRole("heading", { level: 2, name: "Your changes show here." });
+    const body = line.closest('[data-slot="empty-state"]') as HTMLElement;
+    expect(body.querySelector('[data-slot="mascot"]')).toBeNull();
+    expect(body.querySelector('[data-slot="object-icon"]')?.getAttribute("data-u")).toBe(
+      "activity",
+    );
+    expect(within(body).queryByRole("button")).toBeNull();
+    expect(screen.getByText("Nothing yet")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Go to Overview" }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/overview"));
+  });
 });

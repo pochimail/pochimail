@@ -109,7 +109,10 @@ test("clean up while the first read is paused", async () => {
     await running.open("/cleanup");
     await expect(page.getByText(copy("cleanup.reading.title", { count: 40 }))).toBeVisible();
     await page.getByRole("button", { name: copy("scan.line.pause") }).click();
-    await expect(page.getByText(copy("cleanup.paused.title", { count: 40 }))).toBeVisible();
+    const resume = page
+      .getByRole("main")
+      .getByRole("button", { name: copy("overview.mast.paused.action") });
+    await expect(resume).toBeVisible();
     const moves = page.getByRole("region", { name: copy("cleanup.moves.shaping") });
     await expect(moves.getByRole("link")).toHaveCount(0);
     await expect(
@@ -122,7 +125,7 @@ test("clean up while the first read is paused", async () => {
       BrowserWindow.getAllWindows()[0]?.setContentSize(next.width, next.height);
     }, SIZES[1]);
     await page.waitForFunction((width) => innerWidth === width, SIZES[1].width);
-    await expect(page.getByRole("button", { name: copy("scan.line.resume") })).toBeVisible();
+    await expect(resume).toBeVisible();
     expect(running.problems).toEqual([]);
   } finally {
     await running.close();

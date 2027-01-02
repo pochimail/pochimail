@@ -9,6 +9,9 @@ import { MailBar } from "./mail-bar.tsx";
 
 export const isDone = (cleanup: Cleanup) => cleanup.moves.length === 0 && cleanup.unsaved === 0;
 
+/** Mail that stays, or waits on a call, once nothing is left to clear. */
+export const holdsMail = (cleanup: Cleanup) => cleanup.emails > 0 || cleanup.yourCalls.length > 0;
+
 export function CleanupDone({
   cleanup,
   moved,
@@ -18,39 +21,37 @@ export function CleanupDone({
 }) {
   const t = useT();
   const [call] = cleanup.yourCalls;
-  const stays = cleanup.emails > 0 || call !== undefined || moved;
-  return (
-    <div className="flex flex-col gap-6">
-      <EmptyState role="status" size="panel" object="pigeonholes">
+  if (!(holdsMail(cleanup) || moved))
+    return (
+      <EmptyState object="pigeonholes">
         <EmptyStateTitle>{t("cleanup.done.empty")}</EmptyStateTitle>
       </EmptyState>
-      {stays && (
-        <section aria-labelledby="stays-title" className="flex flex-col gap-4">
-          <SectionTitle id="stays-title">{t("cleanup.done.stays")}</SectionTitle>
-          {cleanup.emails > 0 && <MailBar cleanup={cleanup} toGo={0} />}
-          <div className="flex flex-wrap gap-2">
-            {call && (
-              <Link
-                to="."
-                search={withMove(call.type)}
-                hash={YOUR_CALL}
-                className={buttonVariants({ variant: "secondary" })}
-              >
-                {t("cleanup.done.call")}
-              </Link>
-            )}
-            {moved && (
-              <Link
-                to="/activity"
-                search={carryAccount}
-                className={buttonVariants({ variant: "ghost" })}
-              >
-                {t("cleanup.done.activity")}
-              </Link>
-            )}
-          </div>
-        </section>
-      )}
-    </div>
+    );
+  return (
+    <section aria-labelledby="stays-title" className="flex flex-col gap-4">
+      <SectionTitle id="stays-title">{t("cleanup.done.stays")}</SectionTitle>
+      {cleanup.emails > 0 && <MailBar cleanup={cleanup} toGo={0} />}
+      <div className="flex flex-wrap gap-2">
+        {call && (
+          <Link
+            to="."
+            search={withMove(call.type)}
+            hash={YOUR_CALL}
+            className={buttonVariants({ variant: "secondary" })}
+          >
+            {t("cleanup.done.call")}
+          </Link>
+        )}
+        {moved && (
+          <Link
+            to="/activity"
+            search={carryAccount}
+            className={buttonVariants({ variant: "ghost" })}
+          >
+            {t("cleanup.done.activity")}
+          </Link>
+        )}
+      </div>
+    </section>
   );
 }

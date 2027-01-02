@@ -45,12 +45,15 @@ export const clearScanFailure = (accountIds?: readonly string[]): void =>
 export const offlineAccountIds = (): string[] =>
   Object.entries(failures).flatMap(([id, failure]) => (failure.reason === "offline" ? [id] : []));
 
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+
 export function useScanFailure(): ScanFailure | undefined {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => newest,
-  );
+  return useSyncExternalStore(subscribe, () => newest);
+}
+
+export function useFailedAccountIds(): readonly string[] {
+  return Object.keys(useSyncExternalStore(subscribe, () => failures));
 }

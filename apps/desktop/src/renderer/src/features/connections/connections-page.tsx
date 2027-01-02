@@ -1,23 +1,24 @@
 import type { ConnectionKind } from "@pochimail/mailbox/policies/connections";
-import { Button } from "@pochimail/ui/components/button";
-import {
-  EmptyState,
-  EmptyStateActions,
-  EmptyStateTitle,
-} from "@pochimail/ui/components/empty-state";
 import { Masthead, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { TabsContent } from "@pochimail/ui/components/tabs";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
 import type { Reading } from "#renderer/lib/moves.ts";
 import { PageBody } from "#renderer/lib/page-body.tsx";
-import { PochiVoice } from "#renderer/lib/pochi-voice.tsx";
+import { PageSay } from "#renderer/lib/page-say.tsx";
+import {
+  failedRead,
+  heldBy,
+  type PageState,
+  useInterruption,
+  withInterruption,
+} from "#renderer/lib/page-state.ts";
 import { connectionCountsQuery, connectionsQuery } from "#renderer/lib/query/overview-queries.ts";
 import { type PochiWords, readingWords } from "#renderer/lib/reading-copy.ts";
 import { useScanStatus } from "#renderer/lib/scan-status.tsx";
+import { UnreadState } from "#renderer/lib/unread-state.tsx";
 import { useReading } from "#renderer/lib/use-cleanup-moves.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
@@ -32,13 +33,15 @@ type Counts = Readonly<Record<ConnectionKind, number>>;
 
 function wordsOf(
   kind: ConnectionKind,
-  counts: Counts | undefined,
+  first: { readonly counts: Counts; readonly closed: number } | undefined,
   reading: Reading | null,
   t: T,
 ): PochiWords | undefined {
   if (reading?.state === "reading") return { pose: "thinking", title: t("connections.reading") };
   if (reading !== null) return readingWords(reading, t);
-  if (counts === undefined) return { pose: "thinking", title: t("connections.loading") };
+  if (first === undefined) return { pose: "thinking", title: t("connections.loading") };
+  if (isEmpty(first)) return { pose: "sleepy", title: t("connections.empty.title") };
+  const { counts } = first;
   return counts[kind] === 0
     ? undefined
     : { pose: "idle", title: t(`connections.say.${kind}`, { count: counts[kind] }) };
@@ -80,16 +83,26 @@ function useCompanyCounts(
   return { companies, unopened, loading };
 }
 
-function ConnectionsMasthead({ words }: { readonly words: PochiWords | undefined }) {
+function useConnectionsSay(
+  accountIds: readonly string[],
+  own: PageState | undefined,
+  read: {
+    readonly reading: Reading | null;
+    readonly retry: (() => void) | undefined;
+  },
+) {
+  const t = useT();
+  const interrupted = useInterruption(accountIds);
+  if (read.retry !== undefined) return failedRead(t("connections.error"), read.retry, t);
+  return withInterruption(own, heldBy(interrupted, read.reading?.state));
+}
+
+function ConnectionsMasthead({ says }: { readonly says: PageState | undefined }) {
   const t = useT();
   return (
     <Masthead universe="linked">
       <MastheadTitle>{t("connections.title")}</MastheadTitle>
-      {words !== undefined && (
-        <PochiVoice role="status" pose={words.pose}>
-          {words.title}
-        </PochiVoice>
-      )}
+      {says !== undefined && <PageSay state={says} />}
     </Masthead>
   );
 }
@@ -129,24 +142,23 @@ export function ConnectionsPage({
   const listed = pages.data?.pages.flatMap((page) => page.connections);
   const nothing = first !== undefined && isEmpty(first);
   const listing = !noAccount && !pages.isError;
-  const words = !listing ? undefined : wordsOf(kind, first?.counts, reading, t);
+  const says = useConnectionsSay(
+    accountIds,
+    listing ? wordsOf(kind, first, reading, t) : undefined,
+    {
+      reading,
+      retry: pages.isError ? () => void pages.refetch() : undefined,
+    },
+  );
   const show = (search: ConnectionsSearch) =>
     void navigate({ to: ".", search: (prev) => ({ ...prev, ...search }), replace: true });
   const detail = useDetail(listed);
   const { shown } = detail;
   return (
     <main className="@container flex w-full flex-col">
-      <ConnectionsMasthead words={words} />
+      <ConnectionsMasthead says={says} />
       <PageBody page="connections">
-        {noAccount && <EmptyCategoryState />}
-        {pages.isError && (
-          <EmptyState role="alert" object="key">
-            <EmptyStateTitle>{t("connections.error")}</EmptyStateTitle>
-            <EmptyStateActions>
-              <Button onClick={() => void pages.refetch()}>{t("overview.retry")}</Button>
-            </EmptyStateActions>
-          </EmptyState>
-        )}
+        {pages.isError && <UnreadState object="key" />}
         {listing && nothing && <ConnectionsEmpty />}
         {listing && !nothing && (
           <ConnectionKinds

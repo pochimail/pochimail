@@ -218,7 +218,9 @@ test("real mode with no password manager: no question, sign-in for this launch o
       await second.open("/overview");
       await expect(second.page.getByText(copy("signIn.eachLaunch"))).toBeVisible();
       await expect(
-        second.page.getByRole("button", { name: copy("state.reconnect.action") }),
+        second.page.getByRole("button", {
+          name: copy("state.reconnect.action", { provider: "Gmail" }),
+        }),
       ).toBeVisible();
       expect(second.problems).toEqual([]);
     } finally {

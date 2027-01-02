@@ -32,7 +32,7 @@
   }
 
   const moveRow = (i, t, why, n, act, pick) => `<div class="move" data-m="${i}"><i class="edge ${pick ? "sw-trash" : "sw-leave"}"></i><span class="glyph">${ICON[pick ? "trash" : "archive"]}</span><div style="min-width:0"><div class="ui ell" style="font-size:15px">${t}</div><div class="cap ell">${why}</div></div><div class="figcol" style="text-align:right"><div class="fig">${n}</div><div class="cap">emails</div></div><span class="btn sm ${pick ? "pick" : ""}" data-b="${i}">${act}</span></div>`;
-  const fold = () => shell("cleanup", `${mast({ u: "cleanup", title: "Clean up", sub: "", say: "<span data-say>Three moves clear 6,965 emails.</span>", sayCls: "say-sm", size: 64 }).replace(/data-pochi="[^"]+"/, 'data-pochi="m"')}
+  const fold = () => shell("cleanup", `${mast({ u: "cleanup", title: "Clean up", sub: "", say: "<span data-say>Three moves clear 6,965 emails.</span>", size: 64 }).replace(/data-pochi="[^"]+"/, 'data-pochi="m"')}
     <div class="pad" style="padding-top:14px" data-list>${moveRow(0, "Move 1,960 promotions to the Trash", "120 senders · frees 0.6 GB", "1,960", "Review 120 senders", true)}${moveRow(1, "Archive 2,830 alert emails", "84 senders · older than 3 months", "2,830", "Review 84 senders")}${moveRow(2, "Archive 2,175 newsletter emails", "12 senders · never opened", "2,175", "Review 12 senders")}</div>`, { counts: { cleanup: "6,965" } });
   async function foldPlay(root, alive) {
     const list = root.querySelector("[data-list]"); const html = list.innerHTML; const main = root.querySelector(".main");
@@ -80,7 +80,7 @@
     }
   }
 
-  const setup = () => bare(`${mast({ u: "setup", title: "<span data-h>Connect your email</span>", say: "<span data-l>Your email stays on this computer. I change nothing until you say yes.</span>", sayCls: "say-sm", size: 120, acts: "<span data-stage>" + provRow("Connect Gmail") + "</span>" }).replace(/data-pochi="[^"]+"/, 'data-pochi="m"')}`);
+  const setup = () => bare(`${mast({ u: "setup", title: "<span data-h>Connect your email</span>", say: "<span data-l>Your email stays on this computer. I change nothing until you say yes.</span>", size: 120, acts: "<span data-stage>" + provRow("Connect Gmail") + "</span>" }).replace(/data-pochi="[^"]+"/, 'data-pochi="m"')}`);
   const provRow = (t) => `<span class="btn primary lg">${t}</span>`;
   async function setupPlay(root, alive) {
     while (alive()) {
@@ -95,7 +95,7 @@
     }
   }
 
-  const docs = () => shell("documents", `${mast({ u: "documents", title: "Documents", sub: "", say: "<span data-say>1,600 documents not saved</span>", sayCls: "say-sm", size: 90, acts: `<span class="btn primary">Save 1,600 documents</span>` }).replace(/data-pochi="[^"]+"/, 'data-pochi="m"')}<div class="pad" style="padding-top:16px">
+  const docs = () => shell("documents", `${mast({ u: "documents", title: "Documents", sub: "", say: "<span data-say>1,600 documents not saved</span>", size: 90, acts: `<span class="btn primary">Save 1,600 documents</span>` }).replace(/data-pochi="[^"]+"/, 'data-pochi="m"')}<div class="pad" style="padding-top:16px">
     <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:12px"><h2>December 2026</h2><span class="crumb">${ICON.folder}<span>Documents</span>${ICON.chev}<span>Pochimail</span></span></div>
     <div style="margin-top:12px">${["Harbor Energy", "Northwind Telecom", "Atlas Water", "Pixel Cloud"].map((n) => `<div class="docrow"><b class="ell">${n}</b><span class="cap">Dec 12</span><span data-row>Not saved</span><span></span>${ICON.folder}</div>`).join("")}</div>
     ${nextUp("What comes next", [{ obj: "folder", u: "documents", t: "Each kind to its folder", d: "Invoices, Payslips, IDs… inside Pochimail", state: "now" }, { obj: "envelope", u: "overview", t: "Named by month and issuer", d: "2026-11 harbor-energy invoice.pdf" }])}</div>`);

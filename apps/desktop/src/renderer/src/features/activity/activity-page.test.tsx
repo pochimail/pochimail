@@ -265,7 +265,7 @@ describe("activity screen", () => {
       listGate: new Promise(() => {}),
       started: false,
     });
-    expect(await screen.findByRole("status", { name: "Nothing yet" })).toBeTruthy();
+    expect(await screen.findByText("Nothing yet")).toBeTruthy();
     expect(screen.queryByRole("status", { name: "Loading your activity" })).toBeNull();
   });
 
@@ -285,7 +285,7 @@ describe("activity screen", () => {
   // Guards: an empty log that renders a blank page, or one that does not say what will appear there.
   it("shows the empty state with one way to Overview", async () => {
     setup([]);
-    expect(await screen.findByRole("status", { name: "Nothing yet" })).toBeTruthy();
+    expect(await screen.findByText("Nothing yet")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Go to Overview" })).toBeTruthy();
   });
 

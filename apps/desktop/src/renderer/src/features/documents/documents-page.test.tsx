@@ -72,6 +72,8 @@ interface Setup {
   readonly hidden?: number;
   readonly provider?: "gmail" | "graph";
   readonly namesPending?: boolean;
+  /** A second account, signed out. */
+  readonly oneSignedOut?: boolean;
   readonly files?: (calls: number, offset: number) => OutputOf<"documents.files">;
   readonly index?: (calls: number) => Promise<OutputOf<"documents.index">>;
 }
@@ -110,7 +112,17 @@ const setup = (options: Setup = {}) => {
                 provider: options.provider ?? "gmail",
                 displayName: "owner@example.test",
               },
+              ...(options.oneSignedOut
+                ? [{ id: "a2", provider: "graph", displayName: "ann@work.example.test" }]
+                : []),
             ],
+      "app.state": () => ({
+        status: "ready" as const,
+        hasConnectedAccount: true,
+        needsReauth: options.oneSignedOut
+          ? [{ accountId: "a2", provider: "graph", reason: "auth-expired" }]
+          : [],
+      }),
       "mailbox.types": () => ({
         personal: 0,
         transactional: 0,
@@ -233,6 +245,14 @@ const harborRow = async () =>
   (await screen.findAllByRole("button", { name: saveOne }))[0] as HTMLElement;
 
 describe("documents screen", () => {
+  // Guards: one signed-out account taking the save button away from the accounts that still read.
+  it("keeps the save button while one account is signed out, and offers to reconnect it", async () => {
+    setup({ oneSignedOut: true });
+    await screen.findByRole("button", { name: "Reconnect Outlook" });
+    expect(await screen.findByRole("button", { name: "Save 4 documents" })).toBeTruthy();
+    expect(page().textContent).toContain("ann@work.example.test signed out");
+  });
+
   // Guards: a second Pochi, a line without its number, or more than one filled button.
   it("says how many documents are not saved, with one button to save them", async () => {
     setup();
@@ -294,11 +314,11 @@ describe("documents screen", () => {
         return { indexed: 0, more: false };
       },
     });
-    expect(await screen.findByText("Documents didn’t load")).toBeTruthy();
+    expect(await screen.findByText("I couldn’t read your documents.")).toBeTruthy();
     expect((await harborRow()).hasAttribute("disabled")).toBe(false);
     await user.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(indexCalls()).toBe(2));
-    await waitFor(() => expect(screen.queryByText("Documents didn’t load")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("I couldn’t read your documents.")).toBeNull());
   });
 
   // Guards: a long list cut off with no way to the rest, or a next page replacing the first.
@@ -585,7 +605,7 @@ describe("documents screen", () => {
   // Guards: a failed read shown as an empty library, or a failed save looking like success.
   it("offers a retry when the counts cannot be read", async () => {
     setup({ failing: true });
-    expect(await screen.findByRole("region", { name: "Documents didn’t load" })).toBeTruthy();
+    expect(await screen.findByText("I couldn’t read your documents.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 
@@ -597,12 +617,14 @@ describe("documents screen", () => {
       save: () => ({ status: "done", saved: 0, alreadySaved: 0, failed: 0, next: null }),
     });
     await user.click(await harborRow());
-    expect(await screen.findByText("Documents didn’t load")).toBeTruthy();
+    expect(await screen.findByText("I couldn’t read your documents.")).toBeTruthy();
     expect(screen.getByRole("tablist")).toBeTruthy();
     const again = screen.getByRole("button", { name: "Try again" });
     await vi.waitFor(() => expect(again.hasAttribute("disabled")).toBe(false));
     await user.click(again);
-    await vi.waitFor(() => expect(screen.queryByText("Documents didn’t load")).toBeNull());
+    await vi.waitFor(() =>
+      expect(screen.queryByText("I couldn’t read your documents.")).toBeNull(),
+    );
     expect(screen.getByRole("tablist")).toBeTruthy();
   });
 
@@ -672,7 +694,7 @@ describe("documents screen", () => {
         return { files: [...FILES], nextOffset: null };
       },
     });
-    await screen.findByText("Documents didn’t load", undefined, { timeout: 10_000 });
+    await screen.findByText("I couldn’t read your documents.", undefined, { timeout: 10_000 });
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("heading", { name: "November 2026" })).toBeTruthy();
     expect(asked.length).toBeGreaterThan(1);
@@ -703,8 +725,8 @@ describe("documents screen", () => {
   });
 
   // Guards: the screen asking the worker for documents of no account.
-  it("asks Pochi to wait for an account when none is connected", async () => {
+  it("asks for no document when no account is connected", async () => {
     setup({ accounts: false });
-    expect(await screen.findByText("Connect an account to find documents.")).toBeTruthy();
+    expect(await screen.findByText("No account connected")).toBeTruthy();
   });
 });

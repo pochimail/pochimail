@@ -22,7 +22,6 @@ const meta = {
         <MastheadDescription>33,726 emails from 6 senders</MastheadDescription>
       </MastheadHeader>
       <MastheadSay
-        size="sm"
         pochi={<Mascot pose="idle" size="sm" />}
         lead="Each move is one act you already know, on many senders."
       >

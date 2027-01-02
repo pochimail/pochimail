@@ -94,9 +94,9 @@ const setup = (
   };
 };
 
-const lostAccess = /Reconnect Gmail/;
+const lostAccess = /signed out/;
 
-describe("the reconnect gate", () => {
+describe("the account gate", () => {
   it("replaces a screen whose only account lost access, reconnects from it and returns when reconnected (guards an app that silently shows a dead account)", async () => {
     const app = setup("/overview", ACCOUNTS.slice(0, 1));
     await screen.findByRole("heading", { level: 1, name: "Overview" });
@@ -107,7 +107,9 @@ describe("the reconnect gate", () => {
       reason: "auth-expired",
     });
 
-    await userEvent.click(await screen.findByRole("button", { name: "Reconnect" }));
+    // The gate, not the page's own banner on its way out, is what gets pressed.
+    await screen.findByRole("heading", { level: 2, name: /once I can read/ });
+    await userEvent.click(await screen.findByRole("button", { name: "Reconnect Gmail" }));
     await waitFor(() => expect(app.reconnect).toHaveBeenCalledWith({ accountId: "a1" }));
     expect(screen.getByText(lostAccess)).toBeTruthy();
 
@@ -137,18 +139,27 @@ describe("the reconnect gate", () => {
 
   it("shows the gate after a reload from what the worker already knows, with no event (guards a reloaded screen that hides the Reconnect gate)", async () => {
     setup("/overview", ACCOUNTS.slice(0, 1), [
-      { accountId: "a1", provider: "Gmail", reason: "auth-expired" },
+      { accountId: "a1", provider: "gmail", reason: "auth-expired" },
     ]);
 
     expect(await screen.findByText(lostAccess)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Reconnect" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Reconnect Gmail" })).toBeTruthy();
   });
 
   it("says one thing under the title, the missing mail access first (guards two stacked sentences)", async () => {
-    const lost = [{ accountId: "a1", provider: "Gmail", reason: "mail-access" as const }];
+    const lost = [{ accountId: "a1", provider: "gmail", reason: "mail-access" as const }];
     setup("/overview", ACCOUNTS.slice(0, 1), lost, true);
 
     expect(await screen.findByText(/No email access/)).toBeTruthy();
     expect(screen.queryByText(/each time you open/)).toBeNull();
+  });
+
+  it("says there is no account on a page that needs one, with the way to connect (guards a page that loads forever)", async () => {
+    setup("/documents", []);
+
+    await screen.findByRole("heading", { level: 1, name: "Documents" });
+    expect(await screen.findByText("No account connected")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: /Connect one/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Connect an account" })).toBeTruthy();
   });
 });

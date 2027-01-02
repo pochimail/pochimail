@@ -1,9 +1,9 @@
 export const connectionsMessages = {
   en: {
     "connections.title": { text: "Connections", params: [] },
-    "connections.loading": { text: "Looking through your email…", params: [] },
+    "connections.loading": { text: "Loading your connections", params: [] },
     "connections.reading": { text: "I’m still reading your email.", params: [] },
-    "connections.error": { text: "I couldn’t read your connections", params: [] },
+    "connections.error": { text: "I couldn’t read your connections.", params: [] },
     "connections.say.accounts": {
       text: "{count, plural, one {# account in your email.} other {# accounts in your email.}}",
       params: ["count"],
@@ -86,9 +86,9 @@ export const connectionsMessages = {
   },
   fr: {
     "connections.title": { text: "Connexions", params: [] },
-    "connections.loading": { text: "Je parcours vos e-mails…", params: [] },
+    "connections.loading": { text: "Chargement de vos connexions", params: [] },
     "connections.reading": { text: "Je lis encore vos e-mails.", params: [] },
-    "connections.error": { text: "Impossible de lire vos connexions", params: [] },
+    "connections.error": { text: "Je n’ai pas pu charger vos connexions.", params: [] },
     "connections.say.accounts": {
       text: "{count, plural, one {# compte dans vos e-mails.} other {# comptes dans vos e-mails.}}",
       params: ["count"],
@@ -174,9 +174,9 @@ export const connectionsMessages = {
   },
   ja: {
     "connections.title": { text: "つながり", params: [] },
-    "connections.loading": { text: "メールを確認しています…", params: [] },
+    "connections.loading": { text: "つながりを読み込み中", params: [] },
     "connections.reading": { text: "まだメールを読んでいます。", params: [] },
-    "connections.error": { text: "つながりを読み込めませんでした", params: [] },
+    "connections.error": { text: "つながりを読み込めませんでした。", params: [] },
     "connections.say.accounts": {
       text: "メールにあるアカウントは{count, number}件です。",
       params: ["count"],

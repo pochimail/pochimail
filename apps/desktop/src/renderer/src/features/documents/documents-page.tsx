@@ -1,8 +1,6 @@
 import type { DocumentKind } from "@pochimail/documents/model/document-kind";
-import { Button } from "@pochimail/ui/components/button";
 import {
   Masthead,
-  MastheadActs,
   MastheadDescription,
   MastheadHeader,
   MastheadTitle,
@@ -11,16 +9,16 @@ import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageBody } from "#renderer/lib/page-body.tsx";
-import { PochiVoice } from "#renderer/lib/pochi-voice.tsx";
+import { PageSay } from "#renderer/lib/page-say.tsx";
+import { useInterruption, withInterruption } from "#renderer/lib/page-state.ts";
 import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
-import { actionText, saysText } from "./documents-copy.ts";
+import { pochiState, saysText } from "./documents-copy.ts";
 import { DocumentsFolders } from "./documents-folder.tsx";
 import { DocumentsStates } from "./documents-states.tsx";
 import {
   type Action,
   type Kinds,
   loadStatus,
-  type Pochi,
   pochiSays,
   saveGroups,
   sheetOf,
@@ -38,29 +36,6 @@ const noteOf = (t: T, found: Kinds | undefined) =>
   found === undefined || found.unread === 0
     ? undefined
     : t("documents.unread", { count: found.unread });
-
-function PochiAction({
-  pochi,
-  unsaved,
-  busy,
-  handlers,
-}: {
-  readonly pochi: Pochi;
-  readonly unsaved: number;
-  readonly busy: boolean;
-  readonly handlers: Record<Exclude<Action, "none">, () => void>;
-}) {
-  const t = useT();
-  const action = pochi.action;
-  if (action === "none") return null;
-  return (
-    <MastheadActs>
-      <Button disabled={busy} onClick={handlers[action]}>
-        {actionText(t, action, unsaved)}
-      </Button>
-    </MastheadActs>
-  );
-}
 
 type Dialog = "save" | "hide" | null;
 
@@ -114,7 +89,7 @@ export function DocumentsPage() {
 
   const found = documents.kinds.data;
   const summary = found === undefined ? undefined : summaryOf(found);
-  const status = loadStatus({ noAccount: documents.noAccount, failed: documents.kinds.isError });
+  const status = loadStatus(documents.kinds.isError);
   const shown = found === undefined ? undefined : shownKind(found.kinds, search.kind);
   const list = useDocumentFiles(documents.accountIds, shown);
   const sheet = documents.otherTypes.isLoading
@@ -141,6 +116,9 @@ export function DocumentsPage() {
     },
     "retry-save": documents.retrySave,
   };
+  const own = pochiState(pochi, { unsaved: summary?.unsaved ?? 0, busy, handlers }, t);
+  const interrupted = useInterruption(documents.accountIds);
+  const says = pochi.says.kind === "error" ? own : (withInterruption(own, interrupted) ?? own);
   const show = (kind: DocumentKind) => {
     documents.save.reset();
     if (!documents.chooseFolder.isPending) documents.chooseFolder.reset();
@@ -154,15 +132,7 @@ export function DocumentsPage() {
           <MastheadTitle>{t("documents.title")}</MastheadTitle>
           {note !== undefined && <MastheadDescription>{note}</MastheadDescription>}
         </MastheadHeader>
-        <PochiVoice role="status" pose={pochi.state}>
-          {saysText(t, pochi.says)}
-        </PochiVoice>
-        <PochiAction
-          pochi={pochi}
-          unsaved={summary?.unsaved ?? 0}
-          busy={busy}
-          handlers={handlers}
-        />
+        <PageSay state={says} />
       </Masthead>
       <PageBody page="documents">
         {found !== undefined && (

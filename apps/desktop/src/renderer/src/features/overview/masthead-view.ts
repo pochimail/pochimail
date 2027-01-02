@@ -1,7 +1,6 @@
 import type { PochiState } from "@pochimail/ui/components/pochi-presence";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { AccountState } from "#renderer/lib/account-states.ts";
-import type { ScanLineView } from "#renderer/lib/scan-line-view.ts";
 import { headlineCopy } from "./plan-copy.ts";
 import type { PlanItem, Today } from "./plan-view.ts";
 
@@ -44,71 +43,34 @@ const alongsideTitle = (alongside: Alongside, read: number, t: T): string =>
       });
 
 export type MastheadView =
-  | { readonly kind: "paused"; readonly read: number; readonly total: number | null }
-  | { readonly kind: "offline" }
-  | { readonly kind: "failed"; readonly words: string; readonly retryable: boolean }
-  | { readonly kind: "signedOut"; readonly accountId: string; readonly name: string }
   | { readonly kind: "alongside"; readonly alongside: Alongside }
   | {
       readonly kind: "today";
       readonly today: Today;
-      readonly check: MastheadContext["check"];
+      readonly check: "running" | "done" | undefined;
     };
 
-export type MastheadContext = {
-  readonly paused: { readonly read: number; readonly total: number | null } | undefined;
-  readonly offline: boolean;
-  readonly failed: { readonly words: string; readonly retryable: boolean } | undefined;
-  readonly signedOut: { readonly accountId: string; readonly name: string } | undefined;
-  readonly alongside: Alongside | undefined;
-  readonly check: "running" | "done" | undefined;
-};
-
-export const failedCheck = (line: {
-  readonly view: ScanLineView;
-  readonly words: string;
-}): MastheadContext["failed"] =>
-  line.view.status === "error"
-    ? { words: line.words, retryable: line.view.action === "retry" }
-    : undefined;
-
-export const mastheadView = (today: Today, context: MastheadContext): MastheadView => {
-  if (context.paused !== undefined) return { kind: "paused", ...context.paused };
-  if (context.offline) return { kind: "offline" };
-  if (context.signedOut !== undefined && today.lead?.id !== "waiting")
-    return { kind: "signedOut", ...context.signedOut };
-  if (context.failed !== undefined) return { kind: "failed", ...context.failed };
-  if (context.alongside !== undefined) return { kind: "alongside", alongside: context.alongside };
-  return { kind: "today", today, check: context.check };
-};
+export const mastheadView = (
+  today: Today,
+  context: {
+    readonly alongside: Alongside | undefined;
+    readonly check: "running" | "done" | undefined;
+  },
+): MastheadView =>
+  context.alongside !== undefined
+    ? { kind: "alongside", alongside: context.alongside }
+    : { kind: "today", today, check: context.check };
 
 export const pochiOf = (view: MastheadView): Exclude<PochiState, "lookToward"> => {
-  switch (view.kind) {
-    case "paused":
-      return "sleepy";
-    case "offline":
-      return "offline";
-    case "failed":
-      return "idle";
-    case "signedOut":
-      return "signedOut";
-    case "alongside":
-      return "thinking";
-    case "today": {
-      const { kind } = view.today.line;
-      const busy = kind === "checking" || kind === "sorting" || kind === "reading";
-      if (busy || view.check === "running") return "thinking";
-      if (kind === "first" || view.check === "done") return "celebrate";
-      return kind === "quiet" ? "sleepy" : "idle";
-    }
-  }
+  if (view.kind === "alongside") return "thinking";
+  const { kind } = view.today.line;
+  const busy = kind === "checking" || kind === "sorting" || kind === "reading";
+  if (busy || view.check === "running") return "thinking";
+  if (kind === "first" || view.check === "done") return "celebrate";
+  return kind === "quiet" ? "sleepy" : "idle";
 };
 
-export type MastheadAction =
-  | { readonly kind: "open"; readonly label: string; readonly target: PlanItem }
-  | { readonly kind: "signIn"; readonly label: string; readonly accountId: string }
-  | { readonly kind: "resume"; readonly label: string }
-  | { readonly kind: "retry"; readonly label: string };
+type MastheadAction = { readonly label: string; readonly target: PlanItem };
 
 export type MastheadCopy = {
   readonly title: string;
@@ -117,54 +79,16 @@ export type MastheadCopy = {
 };
 
 export const mastheadCopy = (view: MastheadView, t: T): MastheadCopy => {
-  switch (view.kind) {
-    case "paused":
-      return {
-        title:
-          view.total === null
-            ? t("overview.mast.paused.unknown", { read: view.read })
-            : t("overview.mast.paused.title", { read: view.read, total: view.total }),
-        detail: undefined,
-        action: { kind: "resume", label: t("overview.mast.paused.action") },
-      };
-    case "offline":
-      return {
-        title: t("overview.mast.offline.title"),
-        detail: undefined,
-        action: undefined,
-      };
-    case "failed":
-      return {
-        title: t("scan.stopped.title"),
-        detail: view.words,
-        action: view.retryable ? { kind: "retry", label: t("overview.retry") } : undefined,
-      };
-    case "signedOut":
-      return {
-        title: t("overview.mast.signedOut.title", { name: view.name }),
-        detail: undefined,
-        action: {
-          kind: "signIn",
-          label: t("overview.mast.signedOut.action"),
-          accountId: view.accountId,
-        },
-      };
-    case "alongside":
-      return {
-        title: alongsideTitle(view.alongside, view.alongside.read, t),
-        detail: t("overview.mast.alongside.detail"),
-        action: undefined,
-      };
-    case "today": {
-      const copy = headlineCopy(view.today, t);
-      return {
-        title: copy.title,
-        detail: copy.action?.note,
-        action:
-          copy.action === undefined
-            ? undefined
-            : { kind: "open", label: copy.action.label, target: copy.action.target },
-      };
-    }
-  }
+  if (view.kind === "alongside")
+    return {
+      title: alongsideTitle(view.alongside, view.alongside.read, t),
+      detail: t("overview.mast.alongside.detail"),
+      action: undefined,
+    };
+  const copy = headlineCopy(view.today, t);
+  return {
+    title: copy.title,
+    detail: copy.action?.note,
+    action: copy.action && { label: copy.action.label, target: copy.action.target },
+  };
 };

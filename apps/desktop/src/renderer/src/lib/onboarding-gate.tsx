@@ -31,7 +31,6 @@ export function GateSays({
   return (
     <div role="status" aria-live="polite">
       <MastheadSay
-        size="sm"
         pochi={
           <PochiPresence
             state={pose}

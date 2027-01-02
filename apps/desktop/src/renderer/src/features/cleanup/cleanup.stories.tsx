@@ -1,9 +1,14 @@
-import { MastheadDescription, MastheadTitle } from "@pochimail/ui/components/masthead";
+import {
+  Masthead,
+  MastheadDescription,
+  MastheadHeader,
+  MastheadTitle,
+} from "@pochimail/ui/components/masthead";
 import { darkDecorator } from "@pochimail/ui/components/story-utils";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type * as React from "react";
-import { CleanupMasthead } from "#renderer/lib/cleanup-masthead.tsx";
 import type { Reading as Read } from "#renderer/lib/moves.ts";
+import { PageSay } from "#renderer/lib/page-say.tsx";
 import { type PochiWords, readingWords } from "#renderer/lib/reading-copy.ts";
 
 const NOTE = "104,882 emails · 3 accounts";
@@ -21,10 +26,13 @@ function Page({
   const t = useT();
   return (
     <div className="@container bg-card">
-      <CleanupMasthead words={words?.(t)}>
-        <MastheadTitle>{title}</MastheadTitle>
-        {note !== undefined && <MastheadDescription>{note}</MastheadDescription>}
-      </CleanupMasthead>
+      <Masthead universe="cleanup">
+        <MastheadHeader>
+          <MastheadTitle>{title}</MastheadTitle>
+          {note !== undefined && <MastheadDescription>{note}</MastheadDescription>}
+        </MastheadHeader>
+        {words !== undefined && <PageSay state={words(t)} />}
+      </Masthead>
     </div>
   );
 }

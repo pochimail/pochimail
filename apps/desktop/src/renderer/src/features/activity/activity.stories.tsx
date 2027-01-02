@@ -10,6 +10,7 @@ import { darkDecorator } from "@pochimail/ui/components/story-utils";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type * as React from "react";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
+import { UnreadState } from "#renderer/lib/unread-state.tsx";
 import { ActivityEmpty } from "./activity-empty.tsx";
 import { ActivityRow, UndoingRow } from "./activity-row.tsx";
 import { ActivityTiles } from "./activity-tiles.tsx";
@@ -129,21 +130,15 @@ function Page({
 function Empty() {
   return (
     <Page>
-      <ActivityEmpty onPlan={() => undefined} />
+      <ActivityEmpty />
     </Page>
   );
 }
 
 function Failed() {
-  const t = useT();
   return (
     <Page>
-      <EmptyState role="alert" object="ledger">
-        <EmptyStateTitle>{t("activity.error.title")}</EmptyStateTitle>
-        <EmptyStateActions>
-          <Button>{t("overview.retry")}</Button>
-        </EmptyStateActions>
-      </EmptyState>
+      <UnreadState object="ledger" />
     </Page>
   );
 }

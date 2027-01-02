@@ -69,7 +69,7 @@ export const activityMessages = {
     "activity.undoUnavailable": { text: "Undo unavailable", params: [] },
     "activity.undoFailed": { text: "I couldn’t undo that. Try again later.", params: [] },
     "activity.loading": { text: "Loading your activity", params: [] },
-    "activity.error.title": { text: "Activity didn’t load", params: [] },
+    "activity.error.title": { text: "I couldn’t read your activity.", params: [] },
     "activity.more": { text: "Show more", params: [] },
     "activity.senders.title": { text: "Archived as they arrive", params: [] },
     "activity.senders.stillWrites": { text: "Kept writing after you unsubscribed", params: [] },
@@ -165,7 +165,7 @@ export const activityMessages = {
     "activity.undoUnavailable": { text: "Annulation indisponible", params: [] },
     "activity.undoFailed": { text: "Je n’ai pas pu annuler. Réessayez plus tard.", params: [] },
     "activity.loading": { text: "Chargement de votre activité", params: [] },
-    "activity.error.title": { text: "L’activité n’a pas pu être chargée", params: [] },
+    "activity.error.title": { text: "Je n’ai pas pu charger votre activité.", params: [] },
     "activity.more": { text: "Afficher plus", params: [] },
     "activity.senders.title": { text: "Archivés à leur arrivée", params: [] },
     "activity.senders.stillWrites": {

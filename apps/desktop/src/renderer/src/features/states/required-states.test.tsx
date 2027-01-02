@@ -1,81 +1,29 @@
 // @vitest-environment jsdom
 
-import { setLocale } from "@pochimail/ui/i18n/format.ts";
+import { t } from "@pochimail/ui/i18n/format.ts";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type * as React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
-import { NeedsReconnectState } from "./required-states.tsx";
+import { PageSay } from "#renderer/lib/page-say.tsx";
+import { needsReconnectState } from "./required-states.ts";
 
-const navigate = vi.fn();
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
-
-afterEach(() => {
-  cleanup();
-  setLocale("en");
-});
-
-type Case = {
-  name: string;
-  ui: (onAction: () => void, onSecondary: () => void) => React.ReactElement;
-  role: "alert" | "status";
-  title: string;
-  primary: string;
-  secondary?: string;
-};
-const cases: Case[] = [
-  {
-    name: "account needs reconnecting",
-    ui: (a, s) => <NeedsReconnectState provider="Gmail" onAction={a} onSecondary={s} />,
-    role: "alert",
-    title: "Reconnect Gmail",
-    primary: "Reconnect",
-    secondary: "Remove account",
-  },
-];
+afterEach(cleanup);
 
 describe("required states (brief §6)", () => {
-  for (const c of cases) {
-    it(`${c.name}: is announced as ${c.role} and named by its failure (guards a silent or unnamed state)`, () => {
-      render(
-        c.ui(
-          () => {},
-          () => {},
-        ),
-      );
-      expect(screen.getByRole(c.role, { name: c.title })).toBeTruthy();
-    });
+  // Guards: a silent or unnamed state, a dead end, or an action that does nothing.
+  it("account needs reconnecting: is announced, named, and both its actions fire", async () => {
+    const onReconnect = vi.fn();
+    const onRemove = vi.fn();
+    const lost = { name: "me@example.com", provider: "gmail", onReconnect, onRemove };
+    render(<PageSay state={needsReconnectState(lost, t)} />);
 
-    it(`${c.name}: offers exactly one primary action that fires (guards a dead end or two primaries)`, async () => {
-      const onAction = vi.fn();
-      const onSecondary = vi.fn();
-      render(c.ui(onAction, onSecondary));
-      const buttons = screen.getAllByRole("button");
-      expect(buttons.length).toBe(c.secondary ? 2 : 1);
-      await userEvent.click(screen.getByRole("button", { name: c.primary }));
-      expect(onAction).toHaveBeenCalledTimes(1);
-      if (c.secondary) {
-        await userEvent.click(screen.getByRole("button", { name: c.secondary }));
-        expect(onSecondary).toHaveBeenCalledTimes(1);
-      }
-    });
-  }
-
-  it("empty category: is a named status whose one action leads to the overview (guards a dead end)", async () => {
-    render(<EmptyCategoryState />);
-    expect(screen.getByRole("status", { name: "Nothing to clean here" })).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Back to overview" }));
-    expect(navigate).toHaveBeenCalledWith({ to: "/overview" });
-  });
-
-  it("renders French and Japanese copy from the catalog (guards a hard-coded English state)", () => {
-    setLocale("fr");
-    render(<EmptyCategoryState />);
-    expect(screen.getByRole("status", { name: "Rien à nettoyer ici" })).toBeTruthy();
-    cleanup();
-    setLocale("ja");
-    render(<EmptyCategoryState />);
-    expect(screen.getByRole("button", { name: "概要に戻る" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toContain(
+      "me@example.com signed out, so I can’t read it.",
+    );
+    expect(screen.getAllByRole("button")).toHaveLength(2);
+    await userEvent.click(screen.getByRole("button", { name: "Reconnect Gmail" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remove account" }));
+    expect(onReconnect).toHaveBeenCalledOnce();
+    expect(onRemove).toHaveBeenCalledOnce();
   });
 });

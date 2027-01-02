@@ -17,7 +17,7 @@ import type { OutputOf } from "#shared/ipc/contract.ts";
 type Question = NonNullable<OutputOf<"overview.ask">>;
 type Answer = OutputOf<"cleanup.acceptSender">;
 type Undone = OutputOf<"cleanup.undo">;
-type Result =
+export type Result =
   | ({ readonly kind: "answered"; readonly sender: string } & Answer)
   | ({ readonly kind: "undone"; readonly unsubscribed: boolean } & Undone)
   | { readonly kind: "kept"; readonly sender: string }

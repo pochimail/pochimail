@@ -1,13 +1,7 @@
-import { Button } from "@pochimail/ui/components/button";
-import {
-  EmptyState,
-  EmptyStateActions,
-  EmptyStateTitle,
-} from "@pochimail/ui/components/empty-state";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
 import { holdsMoves, type Reading } from "#renderer/lib/moves.ts";
+import { PanelState } from "#renderer/lib/panel-state.tsx";
 import { readingWords } from "#renderer/lib/reading-copy.ts";
 import type { SectionTotals } from "./section-plan.ts";
 
@@ -34,17 +28,11 @@ export function SectionNothing({
 }) {
   const t = useT();
   const loading = holdsMoves(reading) ? readingWords(reading, t) : { title: t("section.loading") };
-  if (state === "failed")
-    return (
-      <EmptyState role="alert" object="pigeonholes">
-        <EmptyStateTitle>{t("section.error")}</EmptyStateTitle>
-        <EmptyStateActions>
-          <Button onClick={onRetry}>{t("overview.retry")}</Button>
-        </EmptyStateActions>
-      </EmptyState>
-    );
+  if (state === "failed") {
+    return <PanelState line={t("section.error")} onRetry={onRetry} />;
+  }
   if (state === "empty") {
-    return <EmptyCategoryState />;
+    return <PanelState line={t("state.emptyCategory.title")} />;
   }
   return (
     <>

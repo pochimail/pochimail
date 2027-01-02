@@ -14,7 +14,7 @@ export const cleanupReadingMessages = {
     "cleanup.bar.unread.unknown": { text: "the rest", params: [] },
     "cleanup.moves.shaping": { text: "Moves", params: [] },
     "cleanup.move.wait": { text: "Wait", params: [] },
-    "cleanup.mast.loading": { text: "Loading", params: [] },
+    "cleanup.mast.loading": { text: "Loading your moves", params: [] },
   },
   fr: {
     "cleanup.reading.title": {
@@ -34,7 +34,7 @@ export const cleanupReadingMessages = {
     "cleanup.bar.unread.unknown": { text: "le reste", params: [] },
     "cleanup.moves.shaping": { text: "Actions", params: [] },
     "cleanup.move.wait": { text: "En attente", params: [] },
-    "cleanup.mast.loading": { text: "Chargement", params: [] },
+    "cleanup.mast.loading": { text: "Chargement des actions", params: [] },
   },
   ja: {
     "cleanup.reading.title": { text: "{count, number}件を読み込みました", params: ["count"] },
@@ -45,6 +45,6 @@ export const cleanupReadingMessages = {
     "cleanup.bar.unread.unknown": { text: "残り", params: [] },
     "cleanup.moves.shaping": { text: "操作", params: [] },
     "cleanup.move.wait": { text: "待機中", params: [] },
-    "cleanup.mast.loading": { text: "読み込み中", params: [] },
+    "cleanup.mast.loading": { text: "操作の候補を読み込み中", params: [] },
   },
 } as const;
