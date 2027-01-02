@@ -19,7 +19,7 @@ import { RetryButton, RetryLine } from "#renderer/lib/retry-line.tsx";
 import { useScanStatus } from "#renderer/lib/scan-status.tsx";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { SenderMailList } from "#renderer/lib/sender-mail-list.tsx";
-import { UnsubscribeConfirm } from "#renderer/lib/unsubscribe-confirm.tsx";
+import { EmailsMoveToo, UnsubscribeConfirm } from "#renderer/lib/unsubscribe-confirm.tsx";
 import { useOpenEmail } from "#renderer/lib/use-open-email.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
@@ -169,14 +169,15 @@ export function ConnectionSheet({
                 title={unsubscribeTitle(offer, t)}
                 action={unsubscribeLabel(offer, t)}
                 senders={offer.lists.length}
-                moving
                 ready={!newsletters.busy}
                 onCancel={() => setAsking("cancelled")}
                 onConfirm={() => {
                   setAsking(undefined);
                   newsletters.run(offer);
                 }}
-              />
+              >
+                <EmailsMoveToo />
+              </UnsubscribeConfirm>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <AllEmailsButton onClick={() => setListing(true)} />

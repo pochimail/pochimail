@@ -1,11 +1,16 @@
 import { registrationOf } from "@pochimail/providers/registry";
-import { DialogDescription } from "@pochimail/ui/components/dialog";
+import {
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@pochimail/ui/components/dialog";
 import { toast } from "@pochimail/ui/components/sonner";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { ConfirmDialog } from "#renderer/lib/confirm-dialog.tsx";
+import { ConfirmAction, ConfirmCancel, ConfirmDialog } from "#renderer/lib/confirm-dialog.tsx";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import { accountsQuery, dropAccountQueries } from "#renderer/lib/query/account-queries.ts";
 import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
@@ -71,19 +76,23 @@ export function RemoveAccountDialog({
       : t("accounts.remove.body.service", { device, service: accountName });
   };
   return (
-    <ConfirmDialog
-      title={t("accounts.remove.title", { address: account.displayName })}
-      cancel={t("accounts.remove.cancel")}
-      confirm={t("accounts.remove.confirm")}
-      busy={busy}
-      onCancel={onClose}
-      onConfirm={() => void remove()}
-    >
-      <DialogDescription>
-        {body()}
-        <span className="block">{t("action.final")}</span>
-      </DialogDescription>
-      {failed ? <p role="alert">{t("accounts.remove.failed")}</p> : null}
+    <ConfirmDialog onDismiss={() => (busy ? undefined : onClose())}>
+      <DialogHeader>
+        <DialogTitle>{t("accounts.remove.title", { address: account.displayName })}</DialogTitle>
+        <DialogDescription>
+          {body()}
+          <span className="block">{t("action.final")}</span>
+        </DialogDescription>
+        {failed ? <p role="alert">{t("accounts.remove.failed")}</p> : null}
+      </DialogHeader>
+      <DialogFooter>
+        <ConfirmCancel disabled={busy} onClick={onClose}>
+          {t("accounts.remove.cancel")}
+        </ConfirmCancel>
+        <ConfirmAction disabled={busy} onClick={() => void remove()}>
+          {t("accounts.remove.confirm")}
+        </ConfirmAction>
+      </DialogFooter>
     </ConfirmDialog>
   );
 }

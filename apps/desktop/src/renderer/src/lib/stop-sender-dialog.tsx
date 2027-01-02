@@ -1,6 +1,11 @@
-import { DialogDescription } from "@pochimail/ui/components/dialog";
+import {
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@pochimail/ui/components/dialog";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { ConfirmDialog } from "./confirm-dialog.tsx";
+import { ConfirmAction, ConfirmCancel, ConfirmDialog } from "./confirm-dialog.tsx";
 
 export function StopSenderDialog({
   sender,
@@ -13,17 +18,18 @@ export function StopSenderDialog({
 }) {
   const t = useT();
   return (
-    <ConfirmDialog
-      title={t("activity.senders.stop.title", { sender })}
-      cancel={t("review.confirm.cancel")}
-      confirm={t("activity.senders.stop.confirm")}
-      onCancel={onCancel}
-      onConfirm={onConfirm}
-    >
-      <DialogDescription>
-        {t("activity.senders.stop.body")}
-        <span className="block">{t("action.final")}</span>
-      </DialogDescription>
+    <ConfirmDialog onDismiss={onCancel}>
+      <DialogHeader>
+        <DialogTitle>{t("activity.senders.stop.title", { sender })}</DialogTitle>
+        <DialogDescription>
+          {t("activity.senders.stop.body")}
+          <span className="block">{t("action.final")}</span>
+        </DialogDescription>
+      </DialogHeader>
+      <DialogFooter>
+        <ConfirmCancel onClick={onCancel}>{t("review.confirm.cancel")}</ConfirmCancel>
+        <ConfirmAction onClick={onConfirm}>{t("activity.senders.stop.confirm")}</ConfirmAction>
+      </DialogFooter>
     </ConfirmDialog>
   );
 }

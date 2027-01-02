@@ -8,7 +8,7 @@ import {
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
-import { EraseDialog } from "#renderer/features/settings/erase-dialog.tsx";
+import { EraseDialog, UnreadableWarning } from "#renderer/features/settings/erase-dialog.tsx";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
@@ -29,7 +29,11 @@ function DamagedStep() {
           <Button onClick={() => setConfirming(true)}>{t("erase.open")}</Button>
         </EmptyStateActions>
       </EmptyState>
-      {confirming && <EraseDialog unreadable onClose={() => setConfirming(false)} />}
+      {confirming && (
+        <EraseDialog onClose={() => setConfirming(false)}>
+          <UnreadableWarning />
+        </EraseDialog>
+      )}
     </main>
   );
 }
