@@ -10,38 +10,25 @@ import { PLAN_KEY } from "#renderer/lib/query/review-queries.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { CleanupSection } from "./cleanup-section.tsx";
 import { MoveList } from "./move-list.tsx";
+import { MoveSheetContext, useMoveSheet } from "./move-sheet.ts";
 
-function Section({
-  type,
-  back,
-  onClose,
-}: {
-  readonly type: CleanupType;
-  readonly back?: { readonly label: string; readonly onBack: () => void };
-  readonly onClose: () => void;
-}) {
+function Section({ type }: { readonly type: CleanupType }) {
   const { accountIds } = useSelectedAccounts();
-  return (
-    <CleanupSection
-      key={`${type}:${accountIds.join(",")}`}
-      type={type}
-      back={back}
-      onClose={onClose}
-    />
-  );
+  return <CleanupSection key={`${type}:${accountIds.join(",")}`} type={type} />;
 }
 
-function AllMoves({ onClose }: { readonly onClose: () => void }) {
+function AllMoves() {
   const t = useT();
+  const sheet = useMoveSheet();
   const [picked, setPicked] = useState((): CleanupType | null => null);
-  if (picked !== null)
+  if (picked !== null) {
+    const back = { label: t("cleanup.moves.title"), onBack: () => setPicked(null) };
     return (
-      <Section
-        type={picked}
-        back={{ label: t("cleanup.moves.title"), onBack: () => setPicked(null) }}
-        onClose={onClose}
-      />
+      <MoveSheetContext value={{ ...sheet, back }}>
+        <Section type={picked} />
+      </MoveSheetContext>
     );
+  }
   return (
     <>
       <PanelHead>{t("cleanup.moves.title")}</PanelHead>
@@ -63,7 +50,9 @@ export function SectionSheet() {
   return (
     <Sheet open onOpenChange={(open) => !open && close()}>
       <SheetContent aria-describedby={undefined} withClose={false}>
-        {move === "all" ? <AllMoves onClose={close} /> : <Section type={move} onClose={close} />}
+        <MoveSheetContext value={{ close }}>
+          {move === "all" ? <AllMoves /> : <Section type={move} />}
+        </MoveSheetContext>
       </SheetContent>
     </Sheet>
   );

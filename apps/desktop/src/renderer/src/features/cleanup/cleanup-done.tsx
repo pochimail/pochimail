@@ -2,6 +2,7 @@ import { buttonVariants } from "@pochimail/ui/components/button";
 import { EmptyState, EmptyStateTitle } from "@pochimail/ui/components/empty-state";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import type { Cleanup } from "#renderer/lib/moves.ts";
 import { carryAccount, withMove, YOUR_CALL } from "#renderer/lib/nav-search.ts";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
@@ -14,14 +15,15 @@ export const holdsMail = (cleanup: Cleanup) => cleanup.emails > 0 || cleanup.you
 
 export function CleanupDone({
   cleanup,
-  moved,
+  children,
 }: {
   readonly cleanup: Cleanup;
-  readonly moved: boolean;
+  /** The way to what was moved, where something was. */
+  readonly children?: ReactNode;
 }) {
   const t = useT();
   const [call] = cleanup.yourCalls;
-  if (!(holdsMail(cleanup) || moved))
+  if (!(holdsMail(cleanup) || children))
     return (
       <EmptyState object="pigeonholes">
         <EmptyStateTitle>{t("cleanup.done.empty")}</EmptyStateTitle>
@@ -42,16 +44,17 @@ export function CleanupDone({
             {t("cleanup.done.call")}
           </Link>
         )}
-        {moved && (
-          <Link
-            to="/activity"
-            search={carryAccount}
-            className={buttonVariants({ variant: "ghost" })}
-          >
-            {t("cleanup.done.activity")}
-          </Link>
-        )}
+        {children}
       </div>
     </section>
+  );
+}
+
+export function ActivityLink() {
+  const t = useT();
+  return (
+    <Link to="/activity" search={carryAccount} className={buttonVariants({ variant: "ghost" })}>
+      {t("cleanup.done.activity")}
+    </Link>
   );
 }

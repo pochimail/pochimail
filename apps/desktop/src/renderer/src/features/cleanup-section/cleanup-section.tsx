@@ -3,13 +3,16 @@ import { useState } from "react";
 import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import { holdsMoves } from "#renderer/lib/moves.ts";
 import { PanelHead } from "#renderer/lib/panel-head.tsx";
+import { PanelState } from "#renderer/lib/panel-state.tsx";
 import type { PlanOutcome } from "#renderer/lib/plan-runner.ts";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import { useReading } from "#renderer/lib/use-cleanup-moves.ts";
-import { PlanBar, PlanFailed } from "./plan-bar.tsx";
+import { useMoveSheet } from "./move-sheet.ts";
+import { nothingState } from "./nothing-state.ts";
+import { PlanBar } from "./plan-bar.tsx";
 import { SectionControlsContext } from "./section-controls.ts";
 import { SectionGroups } from "./section-groups.tsx";
-import { nothingState, SectionNothing } from "./section-nothing.tsx";
+import { SectionLoading } from "./section-nothing.tsx";
 import {
   exceptOf,
   type PlanSummary,
@@ -33,16 +36,9 @@ const emailsOf = (totals: SectionTotals | undefined): number =>
         0,
       );
 
-export function CleanupSection({
-  type,
-  back,
-  onClose,
-}: {
-  readonly type: CleanupType;
-  readonly back?: { readonly label: string; readonly onBack: () => void } | undefined;
-  readonly onClose: () => void;
-}) {
+export function CleanupSection({ type }: { readonly type: CleanupType }) {
   const t = useT();
+  const { back } = useMoveSheet();
   const data = useSectionData(type);
   const read = useReading(data.accountIds);
   const waiting = holdsMoves(read.reading) || read.status === "pending";
@@ -54,7 +50,6 @@ export function CleanupSection({
   const [outcome, setOutcome] = useState((): PlanOutcome | null => null);
   const totals = data.totals.data;
   const outside = useOutsideTotals(type, data.accountIds, exceptOf(shaped.plan), totals);
-  const busy = actions.apply.isPending;
   const emails = emailsOf(totals);
   const view = useSectionView(type, {
     groups,
@@ -64,18 +59,27 @@ export function CleanupSection({
   });
 
   const title = t(TYPE_LABELS[type]);
-  if (waiting || failed || totals === undefined || (emails === 0 && outcome === null))
+  const nothing = nothingState({
+    waiting,
+    failed,
+    counted: totals !== undefined,
+    empty: emails === 0 && outcome === null,
+  });
+  if (nothing !== undefined || totals === undefined)
     return (
       <>
         <PanelHead back={back}>{title}</PanelHead>
-        <SectionNothing
-          state={nothingState(waiting, failed, totals)}
-          onRetry={() => {
-            read.retry();
-            void data.totals.refetch();
-          }}
-          reading={read.reading}
-        />
+        {nothing === "loading" && <SectionLoading reading={read.reading} />}
+        {nothing === "failed" && (
+          <PanelState
+            line={t("section.error")}
+            onRetry={() => {
+              read.retry();
+              void data.totals.refetch();
+            }}
+          />
+        )}
+        {nothing === "empty" && <PanelState line={t("state.emptyCategory.title")} />}
       </>
     );
   const { plan } = shaped;
@@ -109,8 +113,7 @@ export function CleanupSection({
           <PanelHead back={back}>{title}</PanelHead>
           <SectionStatus
             type={type}
-            busy={view.moving}
-            senders={view.senders}
+            working={view.working}
             outcome={outcome}
             undo={actions.undo.data}
             onUndo={actions.undo.mutate}
@@ -123,17 +126,7 @@ export function CleanupSection({
             unfolded={view.unfolded}
             onUnfold={view.setUnfolded}
           />
-          {outside.failed && <PlanFailed onRetry={outside.retry} />}
-          {!outside.failed && summary !== null && (
-            <PlanBar
-              summary={summary}
-              busy={busy}
-              ready={outside.fresh}
-              moved={actions.moved}
-              onCancel={onClose}
-              onConfirm={() => confirm(summary)}
-            />
-          )}
+          <PlanBar summary={summary} actions={actions} outside={outside} onConfirm={confirm} />
         </div>
       </fieldset>
     </SectionControlsContext>

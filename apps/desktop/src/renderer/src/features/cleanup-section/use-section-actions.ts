@@ -60,3 +60,5 @@ export function useSectionActions(type: CleanupType, accountIds: readonly string
 
   return { apply, undo, moved };
 }
+
+export type SectionActions = ReturnType<typeof useSectionActions>;

@@ -91,5 +91,9 @@ export function useSectionView(
       close();
     },
   };
-  return { controls, unfolded, setUnfolded, openedNow, close, senders, moving, locked };
+  const working =
+    (moving && ("section.pochi.working" as const)) ||
+    (senders.preparing && ("section.pochi.preparing" as const)) ||
+    undefined;
+  return { controls, unfolded, setUnfolded, openedNow, close, working, locked };
 }

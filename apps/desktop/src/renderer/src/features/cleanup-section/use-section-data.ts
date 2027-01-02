@@ -43,3 +43,5 @@ export function useOutsideTotals(
     retry,
   };
 }
+
+export type OutsideTotals = ReturnType<typeof useOutsideTotals>;
