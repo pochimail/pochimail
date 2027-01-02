@@ -7,6 +7,7 @@ type RuleId =
   | "todo-without-ticket"
   | "issue-number-in-comment"
   | "empty-catch"
+  | "boolean-prop"
   | "provider-name";
 
 interface Finding {
@@ -44,6 +45,10 @@ const MAY_NAME_PROVIDERS = [
   /^packages\/net\/src\/egress\/imap-connection\.ts$/,
 ];
 
+/** A `boolean` field or parameter, except the states HTML and ARIA name the same way. */
+const BOOLEAN_PROP =
+  /(?:^|[{;,])[ \t]*(?:readonly\s+)?(?!(?:asChild|busy|checked|disabled|open|pressed)\b)\w+\??:\s*boolean\b/gm;
+
 const RULES: Record<RuleId, (file: SourceFile) => number> = {
   "file-too-long": ({ text }) => {
     const lines = text.split("\n").length;
@@ -58,6 +63,7 @@ const RULES: Record<RuleId, (file: SourceFile) => number> = {
       : 0,
   "raw-breakpoint": ({ path, text }) =>
     isMarkup(path) ? count(text, /@(?:min|max)-\[\d+px\]/g) : 0,
+  "boolean-prop": ({ path, text }) => (isMarkup(path) ? count(text, BOOLEAN_PROP) : 0),
   "raw-color": ({ path, text }) =>
     isStyles(path)
       ? 0

@@ -29,6 +29,16 @@ it("flags raw container breakpoints", () => {
   expect(rules("a.tsx", `<div className="@max-[560px]:hidden" />`)).toContain("raw-breakpoint");
 });
 
+// Guards: a component that branches on a flag its parent could have composed.
+it("flags a boolean prop in markup, not a state HTML names or a callback argument", () => {
+  const found = (text: string, path = "a.tsx") => rules(path, text).includes("boolean-prop");
+  expect(found("  readonly compact?: boolean;")).toBe(true);
+  expect(found("function A({ a }: { a: string; inline: boolean }) {}")).toBe(true);
+  expect(found("  disabled: boolean;\n  readonly asChild?: boolean;")).toBe(false);
+  expect(found("  onPick: (sure: boolean) => void;")).toBe(false);
+  expect(found("  compact: boolean;", "a.ts")).toBe(false);
+});
+
 // Guards: colors that skip the light/dark tokens.
 it("flags color literals outside the styles folder only", () => {
   expect(rules("src/a.tsx", `<div style={{ color: "#15171A" }} />`)).toContain("raw-color");
