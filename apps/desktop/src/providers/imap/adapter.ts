@@ -4,7 +4,7 @@ import { accountSecretKey } from "@pochimail/accounts/use-cases/connect-account"
 import { readingFrom, sinceOf } from "@pochimail/imap/history";
 import { providerAt, resolvePreset } from "@pochimail/imap/presets";
 import { createImapProvider, type ImapProvider } from "@pochimail/imap/provider";
-import type { CancelSignal } from "@pochimail/kernel/common";
+import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { AuthExpired, ProviderFailed } from "@pochimail/kernel/errors";
 import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
 import { err, ok, unwrap } from "@pochimail/kernel/result";
@@ -12,7 +12,7 @@ import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe
 import { serviceNamed } from "@pochimail/providers/registry";
 import { createPasswordSignIn, type ImapLogin, readSecret } from "#providers/imap/sign-in.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
-import type { ManageSettings } from "#worker/common/manage-settings.ts";
+import type { AppSettings } from "#shared/settings.ts";
 
 const webmailOf = ({ address }: Account) => serviceNamed(resolvePreset(address)?.provider)?.webmail;
 
@@ -28,7 +28,9 @@ export interface ImapAccountsDeps {
   readonly secrets: SecretStore;
   readonly unsubscribe: OneClickSender;
   /** Read for whether the user let an account's labels be folders. */
-  readonly settings: Pick<ManageSettings, "get">;
+  readonly settings: {
+    get(workspaceId: WorkspaceId): AsyncResult<Pick<AppSettings, "labelFolders">, unknown>;
+  };
   readonly onSkipped: (count: number) => void;
   /** Trusts a test server's certificate; `net` accepts it for 127.0.0.1 only. */
   readonly mailCa?: string | undefined;

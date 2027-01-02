@@ -1,4 +1,6 @@
 import type { Account } from "@pochimail/accounts/model/account";
+import type { DomainError } from "@pochimail/kernel/errors";
+import type { DisplayFieldsReader } from "@pochimail/mailbox/ports/display-fields-reader";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import { createFakeDisplayFieldsReader } from "@pochimail/testing/fake-display-fields-reader";
 import { createFixtureMailProvider } from "@pochimail/testing/fixture-mailbox/fixture-mail-provider";
@@ -6,13 +8,12 @@ import { type FixtureAccount, generateMailbox } from "@pochimail/testing/fixture
 import { readMailbox } from "@pochimail/testing/fixture-mailbox/mailbox-reader";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { DEMO_SEED } from "#shared/demo.ts";
-import type { DisplayReader } from "./review/review-procedures.ts";
 
 type DisplayFields = NonNullable<Parameters<typeof createFakeDisplayFieldsReader>[0]>[number];
 
 export interface DemoMailbox {
   readonly provider: MailProvider;
-  readonly reader: DisplayReader;
+  readonly reader: DisplayFieldsReader<DomainError>;
 }
 
 const hostOf = (from: string) => from.split("@").at(-1) ?? "";

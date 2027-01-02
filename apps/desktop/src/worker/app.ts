@@ -9,8 +9,10 @@ import { GetDigestStatus } from "@pochimail/cleanup/use-cases/get-digest-status"
 import { GetLastCheck } from "@pochimail/cleanup/use-cases/get-last-check";
 import { GetOverview } from "@pochimail/cleanup/use-cases/get-overview";
 import type { Clock } from "@pochimail/kernel/clock";
+import type { DomainError } from "@pochimail/kernel/errors";
 import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
 import type { Logger } from "@pochimail/logger/logger";
+import type { DisplayFieldsReader } from "@pochimail/mailbox/ports/display-fields-reader";
 import { lacksMailAccess } from "@pochimail/net/oauth/providers";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import { createInMemoryEventBus } from "@pochimail/pipeline/in-memory-event-bus";
@@ -51,7 +53,7 @@ import type { ModelsControl } from "./models/model-host-client.ts";
 import { wireModels } from "./models/wire-models.ts";
 import { wireNotifications } from "./notifications/wire-notifications.ts";
 import { createOverviewProcedures } from "./overview/overview-procedures.ts";
-import { createReviewProcedures, type DisplayReader } from "./review/review-procedures.ts";
+import { createReviewProcedures } from "./review/review-procedures.ts";
 import { wireScans } from "./scan/wire-scans.ts";
 import { wireSignals } from "./signals/wire-signals.ts";
 import { wireSync } from "./sync/wire-sync.ts";
@@ -74,7 +76,7 @@ export interface WorkerAdapters {
   readonly sendNotification?: (message: NotifyMessage) => void;
   readonly clearClassifierCache?: () => void;
   readonly providerFor: (account: Account) => MailProvider;
-  readonly displayFor?: (account: Account) => DisplayReader;
+  readonly displayFor?: (account: Account) => DisplayFieldsReader<DomainError>;
   readonly documents?: DocumentAdapters;
   readonly models?: ModelsControl;
 }

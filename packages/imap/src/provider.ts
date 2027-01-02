@@ -4,8 +4,7 @@ import {
   type MailProviderError,
   PartiallyApplied,
 } from "@pochimail/actions/ports/mail-commands";
-import type { AttachmentInfo } from "@pochimail/documents/model/attachment-info";
-import type { AttachmentSourceError } from "@pochimail/documents/ports/attachment-source";
+import type { AccountAttachments } from "@pochimail/documents/ports/attachment-source";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
@@ -38,17 +37,8 @@ export interface ImapProvider
   extends Required<MailReader<MailProviderError>>,
     MailHistory<MailProviderError>,
     Required<MailCommands>,
-    DisplayFieldsReader<MailProviderError> {
-  listAttachments(
-    messageIds: readonly string[],
-    signal: CancelSignal,
-  ): AsyncResult<readonly AttachmentInfo[], AttachmentSourceError>;
-  downloadAttachment(
-    messageId: string,
-    partId: string,
-    signal: CancelSignal,
-  ): AsyncResult<Uint8Array, AttachmentSourceError>;
-}
+    DisplayFieldsReader<MailProviderError>,
+    AccountAttachments {}
 
 /** Signs in once to read what the server can do. */
 export async function createImapProvider(

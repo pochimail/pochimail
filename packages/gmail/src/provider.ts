@@ -5,12 +5,12 @@ import type {
   MailCommands,
   MailProviderError,
 } from "@pochimail/actions/ports/mail-commands";
-import type { AttachmentInfo } from "@pochimail/documents/model/attachment-info";
-import type { AttachmentSourceError } from "@pochimail/documents/ports/attachment-source";
+import type { AccountAttachments } from "@pochimail/documents/ports/attachment-source";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { Cancelled } from "@pochimail/kernel/errors";
 import type { AccountId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
+import type { DisplayFieldsReader } from "@pochimail/mailbox/ports/display-fields-reader";
 import type { MailHistory } from "@pochimail/mailbox/ports/mail-history";
 import type { MailReader, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
@@ -20,7 +20,7 @@ import { GmailClient } from "./client.ts";
 import { GmailCommands } from "./commands.ts";
 import { countSince } from "./count.ts";
 import { readingFrom, sinceOf } from "./cursor.ts";
-import { type DisplayFields, GmailDisplay } from "./display-fields.ts";
+import { GmailDisplay } from "./display-fields.ts";
 import { flaggedIds, mailboxState, missingIds } from "./listings.ts";
 import type { Identity } from "./mapping.ts";
 import { GmailSync, type GmailSyncOptions } from "./sync.ts";
@@ -42,21 +42,9 @@ interface GmailProviderDeps extends Identity {
 export interface GmailProvider
   extends Required<MailReader<MailProviderError>>,
     MailHistory<MailProviderError>,
-    MailCommands {
-  fetchDisplayFields(
-    ids: readonly string[],
-    signal: CancelSignal,
-  ): AsyncResult<readonly DisplayFields[], MailProviderError>;
-  listAttachments(
-    messageIds: readonly string[],
-    signal: CancelSignal,
-  ): AsyncResult<readonly AttachmentInfo[], AttachmentSourceError>;
-  downloadAttachment(
-    messageId: string,
-    partId: string,
-    signal: CancelSignal,
-  ): AsyncResult<Uint8Array, AttachmentSourceError>;
-}
+    MailCommands,
+    AccountAttachments,
+    DisplayFieldsReader<MailProviderError> {}
 
 export function createGmailProvider(deps: GmailProviderDeps): GmailProvider {
   const account: { id: AccountId } = { id: deps.accountId };

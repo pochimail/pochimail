@@ -1,26 +1,22 @@
 import type { Account } from "@pochimail/accounts/model/account";
 import type { MailSignIn } from "@pochimail/accounts/ports/mail-sign-in";
 import type { OAuthTokenSource } from "@pochimail/accounts/ports/oauth";
-import type { AttachmentInfo } from "@pochimail/documents/model/attachment-info";
-import type { AttachmentSourceError } from "@pochimail/documents/ports/attachment-source";
-import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
+import type { AccountAttachments } from "@pochimail/documents/ports/attachment-source";
+import type { DomainError } from "@pochimail/kernel/errors";
+import type { DisplayFieldsReader } from "@pochimail/mailbox/ports/display-fields-reader";
+import type { Fetch } from "@pochimail/net/egress/http-client";
 import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
 import type { RateLimitedClient } from "@pochimail/net/egress/rate-limit";
+import type { FetchLike } from "@pochimail/net/oauth/http";
+import type { OAuthProviderConfig } from "@pochimail/net/oauth/providers";
+import type { ProviderDeclaration } from "@pochimail/providers/declaration-types";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
-import type { DisplayReader } from "#worker/review/review-deps.ts";
 
 /** One account's mail, as every adapter gives it. */
-export interface AccountAdapter extends MailProvider, DisplayReader {
-  listAttachments(
-    messageIds: readonly string[],
-    signal: CancelSignal,
-  ): AsyncResult<readonly AttachmentInfo[], AttachmentSourceError>;
-  downloadAttachment(
-    messageId: string,
-    partId: string,
-    signal: CancelSignal,
-  ): AsyncResult<Uint8Array, AttachmentSourceError>;
-}
+export interface AccountAdapter
+  extends MailProvider,
+    DisplayFieldsReader<DomainError>,
+    AccountAttachments {}
 
 export interface ProviderAdapter {
   of(account: Account): AccountAdapter;
@@ -42,4 +38,14 @@ export interface OAuthAdapterDeps {
   readonly tokens: OAuthTokenSource;
   readonly unsubscribe: OneClickSender;
   readonly sync: { readonly onSkipped: (count: number) => void };
+}
+
+/** What tests put in place of the real network. */
+export interface ProviderNetworkOverrides {
+  /** Sign-in settings that replace a registration's, by provider id. */
+  readonly oauthConfigs: Readonly<Record<string, OAuthProviderConfig>>;
+  readonly oauthFetch: FetchLike;
+  readonly fetch: Fetch;
+  /** Allowances that replace a registration's, by provider id: a fake server has none to keep to. */
+  readonly quotas?: Readonly<Record<string, ProviderDeclaration["quota"]>>;
 }

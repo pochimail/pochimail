@@ -15,7 +15,7 @@ import { PROTECTED_CATEGORIES } from "#worker/common/apply-procedure.ts";
 import type { ReviewProcedureDeps } from "./review-deps.ts";
 import { createReviewIndexProcedure } from "./review-index-procedure.ts";
 
-export type { DisplayReader, ReviewProcedureDeps } from "./review-deps.ts";
+export type { ReviewProcedureDeps } from "./review-deps.ts";
 
 const splitCursor = (cursor: string | undefined): { index: number; inner: string | undefined } => {
   if (cursor === undefined) return { index: 0, inner: undefined };

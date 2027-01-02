@@ -179,6 +179,14 @@ module.exports = {
       },
     },
     {
+      name: "providers-never-import-worker",
+      severity: "error",
+      comment:
+        "The worker builds the providers, never the reverse, so it can move to a shared package (ADR 0029).",
+      from: { path: "^apps/desktop/src/providers/", pathNot: NOT_SHIPPED },
+      to: { path: "^apps/desktop/src/worker/" },
+    },
+    {
       name: "pipeline-knows-no-domain",
       severity: "error",
       comment: "pipeline runs the handlers it is given; it imports only kernel and logger.",
