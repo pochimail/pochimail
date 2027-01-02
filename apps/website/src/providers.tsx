@@ -11,7 +11,7 @@ const NAMED = [
   ["Gmail", gmail],
   ["Outlook.com", outlook],
   ["iCloud Mail", icloud],
-  ["Yahoo", yahoo],
+  ["Yahoo Mail", yahoo],
 ] as const;
 
 export function Providers({ locale }: { readonly locale: UserLocale }) {
