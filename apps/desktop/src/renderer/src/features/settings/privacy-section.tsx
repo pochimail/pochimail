@@ -3,7 +3,7 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useState } from "react";
 import { SettingsLabel, SettingsRow, SettingsSection } from "#renderer/lib/settings-section.tsx";
 import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
-import { EraseDialog } from "./erase-dialog.tsx";
+import { EraseDialog, SignOutWarning } from "./erase-dialog.tsx";
 
 export function PrivacySection() {
   const t = useT();
@@ -17,7 +17,11 @@ export function PrivacySection() {
           {t("erase.open")}
         </Button>
       </SettingsRow>
-      {confirming && <EraseDialog onClose={() => setConfirming(false)} />}
+      {confirming && (
+        <EraseDialog onClose={() => setConfirming(false)}>
+          <SignOutWarning />
+        </EraseDialog>
+      )}
     </SettingsSection>
   );
 }

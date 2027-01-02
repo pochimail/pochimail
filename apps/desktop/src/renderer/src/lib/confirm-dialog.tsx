@@ -1,52 +1,33 @@
 import { Button } from "@pochimail/ui/components/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@pochimail/ui/components/dialog";
-import type { ReactNode } from "react";
+import { Dialog, DialogContent } from "@pochimail/ui/components/dialog";
+import type { ComponentProps, ReactNode } from "react";
 
-/** The one way to ask before something that cannot be undone. */
+type ActProps = Omit<ComponentProps<typeof Button>, "variant">;
+
+/**
+ * The one way to ask before something that cannot be undone: a header saying what happens and
+ * that it cannot be undone, then a footer with the ways on.
+ */
 export function ConfirmDialog({
-  title,
-  cancel,
-  confirm,
-  busy = false,
-  onCancel,
-  onConfirm,
+  onDismiss,
   children,
 }: {
-  readonly title: string;
-  readonly cancel: string;
-  /** Repeats the verb of the button that opened the dialog. */
-  readonly confirm: string;
-  readonly busy?: boolean;
-  /** Undefined when there is no way back: no Cancel, and the dialog stays open. */
-  readonly onCancel: (() => void) | undefined;
-  readonly onConfirm: () => void;
-  /** A `DialogDescription` saying what happens and that it cannot be undone. */
+  /** Escape or a press outside; the dialog closes only if the caller stops showing it. */
+  readonly onDismiss: () => void;
   readonly children: ReactNode;
 }) {
   return (
-    <Dialog open onOpenChange={(open) => (open || busy ? undefined : onCancel?.())}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          {children}
-        </DialogHeader>
-        <DialogFooter>
-          {onCancel === undefined ? null : (
-            <Button variant="secondary" disabled={busy} onClick={onCancel}>
-              {cancel}
-            </Button>
-          )}
-          <Button variant="destructive" disabled={busy} onClick={onConfirm}>
-            {confirm}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
+    <Dialog open onOpenChange={(open) => (open ? undefined : onDismiss())}>
+      <DialogContent>{children}</DialogContent>
     </Dialog>
   );
+}
+
+export function ConfirmCancel(props: ActProps) {
+  return <Button variant="secondary" {...props} />;
+}
+
+/** Repeats the verb of the button that opened the dialog. */
+export function ConfirmAction(props: ActProps) {
+  return <Button variant="destructive" {...props} />;
 }

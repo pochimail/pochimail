@@ -1,12 +1,17 @@
 import { FREE_MAIL_HOSTS } from "@pochimail/kernel/free-mail";
 import { Button } from "@pochimail/ui/components/button";
-import { DialogDescription } from "@pochimail/ui/components/dialog";
+import {
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@pochimail/ui/components/dialog";
 import { MastheadActs, MastheadSay } from "@pochimail/ui/components/masthead";
 import { PochiPresence } from "@pochimail/ui/components/pochi-presence";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ConfirmDialog } from "#renderer/lib/confirm-dialog.tsx";
+import { ConfirmAction, ConfirmCancel, ConfirmDialog } from "#renderer/lib/confirm-dialog.tsx";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import { queryKeys, queryRoots } from "#renderer/lib/query/keys.ts";
 import { scopeInput } from "#renderer/lib/query/overview-queries.ts";
@@ -233,17 +238,24 @@ export function SenderQuestion({
         </Button>
       </MastheadActs>
       {canUnsubscribe && confirming === question.senderHash && (
-        <ConfirmDialog
-          title={t("overview.ask.unsubscribe.title", { sender })}
-          cancel={t("review.confirm.cancel")}
-          confirm={t("overview.ask.unsubscribe.action", { count })}
-          onCancel={() => setConfirming(undefined)}
-          onConfirm={() => {
-            setConfirming(undefined);
-            state.press();
-          }}
-        >
-          <DialogDescription>{t("overview.ask.unsubscribe.detail", { count })}</DialogDescription>
+        <ConfirmDialog onDismiss={() => setConfirming(undefined)}>
+          <DialogHeader>
+            <DialogTitle>{t("overview.ask.unsubscribe.title", { sender })}</DialogTitle>
+            <DialogDescription>{t("overview.ask.unsubscribe.detail", { count })}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <ConfirmCancel onClick={() => setConfirming(undefined)}>
+              {t("review.confirm.cancel")}
+            </ConfirmCancel>
+            <ConfirmAction
+              onClick={() => {
+                setConfirming(undefined);
+                state.press();
+              }}
+            >
+              {t("overview.ask.unsubscribe.action", { count })}
+            </ConfirmAction>
+          </DialogFooter>
         </ConfirmDialog>
       )}
     </>

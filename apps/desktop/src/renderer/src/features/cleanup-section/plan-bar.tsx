@@ -4,7 +4,7 @@ import { useToastLift } from "@pochimail/ui/components/sonner";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useState } from "react";
 import { PANEL_FOOT } from "#renderer/lib/panel-parts.tsx";
-import { UnsubscribeConfirm } from "#renderer/lib/unsubscribe-confirm.tsx";
+import { EmailsMoveToo, UnsubscribeConfirm } from "#renderer/lib/unsubscribe-confirm.tsx";
 import { actOf, type PlanAct } from "./plan-act.ts";
 import type { PlanSummary } from "./section-plan.ts";
 
@@ -105,14 +105,15 @@ export function PlanBar({
           title={actTitle(act, t)}
           action={actText(act, t)}
           senders={summary.unsubscribe.senders}
-          moving={total > 0}
           ready={ready}
           onCancel={() => setConfirming(false)}
           onConfirm={() => {
             setConfirming(false);
             onConfirm();
           }}
-        />
+        >
+          {total > 0 && <EmailsMoveToo />}
+        </UnsubscribeConfirm>
       )}
       {!busy && !(confirming && final) && (
         <>
