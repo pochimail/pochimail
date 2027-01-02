@@ -1,9 +1,10 @@
 import type { MailProviderError } from "@pochimail/actions/ports/mail-commands";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { ProviderFailed } from "@pochimail/kernel/errors";
-import { err, ok } from "@pochimail/kernel/result";
+import { err, ok, type Result } from "@pochimail/kernel/result";
 import { messageIdSchema } from "@pochimail/kernel/schemas";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
+import { readFailed } from "@pochimail/mailbox/policies/unreadable-mail";
 import type { MailMatches, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import {
   attachmentMessageSchema,
@@ -35,6 +36,7 @@ export interface GmailSyncOptions {
 }
 
 type Step = AsyncResult<SyncBatch, MailProviderError>;
+type Reply = Result<IncomingMessage | "gone" | null, MailProviderError>;
 
 export class GmailSync {
   private readonly pageSize: number;
@@ -223,18 +225,25 @@ export class GmailSync {
     ids: readonly string[],
     signal: CancelSignal,
   ): AsyncResult<IncomingMessage[], MailProviderError> {
-    const out: IncomingMessage[] = [];
-    let skipped = 0;
+    const replies: Reply[] = [];
     for (let i = 0; i < ids.length; i += this.concurrency) {
       const chunk = ids.slice(i, i + this.concurrency);
       const messages = await Promise.all(chunk.map((id) => this.message(id, signal)));
-      for (const message of messages) {
-        if (!message.ok) return message;
-        if (message.value === "gone") continue;
-        if (message.value === null) skipped += 1;
-        else out.push(message.value);
-      }
+      const stopped = messages.find((m) => !m.ok && !(m.error instanceof ProviderFailed));
+      if (stopped?.ok === false) return stopped;
+      replies.push(...messages);
     }
+    return this.keep(replies);
+  }
+
+  private keep(replies: readonly Reply[]): Result<IncomingMessage[], MailProviderError> {
+    const out = replies.flatMap((r) =>
+      r.ok && r.value !== null && r.value !== "gone" ? [r.value] : [],
+    );
+    const refused = replies.flatMap((r) => (r.ok ? [] : [r.error]));
+    const [first] = refused;
+    if (first !== undefined && readFailed(out.length, refused.length)) return err(first);
+    const skipped = refused.length + replies.filter((r) => r.ok && r.value === null).length;
     if (skipped > 0) this.onSkipped?.(skipped);
     return ok(out);
   }

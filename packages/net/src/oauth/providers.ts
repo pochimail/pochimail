@@ -13,6 +13,7 @@ export interface OAuthProviderConfig {
   readonly revokeUrl: string | null;
   readonly authorizationParams: Readonly<Record<string, string>>;
   readonly scopes: Readonly<Record<ScopeTier, readonly string[]>>;
+  readonly mailScope?: string;
 }
 
 export const scopesFor = (config: OAuthProviderConfig, tier: ScopeTier): readonly string[] =>
@@ -38,8 +39,16 @@ export const clientCredentialsFrom = (
     : { client_id: clientId, client_secret: secret };
 };
 
-export const scopeUpgradeNeeded = (
+const names = (granted: string, scope: string): boolean => {
+  const [given, wanted] = [granted.toLowerCase(), scope.toLowerCase()];
+  return given === wanted || given.endsWith(`/${wanted}`) || given.endsWith(`%2f${wanted}`);
+};
+
+export const lacksMailAccess = (
   config: OAuthProviderConfig,
   grantedScopes: readonly string[],
-  tier: ScopeTier,
-): boolean => scopesFor(config, tier).some((scope) => !grantedScopes.includes(scope));
+): boolean => {
+  const { mailScope } = config;
+  if (mailScope === undefined || grantedScopes.length === 0) return false;
+  return !grantedScopes.some((granted) => names(granted, mailScope));
+};

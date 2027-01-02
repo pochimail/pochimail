@@ -212,7 +212,7 @@ describe("the check at launch and what the page says", () => {
     });
     await waitFor(() =>
       expect(document.querySelector('[data-slot="status-line"]')?.textContent).toContain(
-        "asked me to slow down. I can go on after",
+        "Slowing down. I’ll continue after",
       ),
     );
   });
@@ -397,9 +397,7 @@ describe("scan status line", () => {
     state.failStart = true;
     state.appEvents({ type: "Online" });
     await waitFor(() => expect(statusOf()).toBe("error"));
-    expect(
-      inLine().getByText("Something interrupted the check. Nothing was changed."),
-    ).toBeTruthy();
+    expect(inLine().getByText("Something interrupted the check.")).toBeTruthy();
     expect(inLine().getByRole("button", { name: /^Try again/ })).toBeTruthy();
   });
 
@@ -437,7 +435,12 @@ describe("scan status line", () => {
     // Guards: a Retry that cannot work, or a Reconnect that does not reach the account that lost access.
     const state = setup();
     await waitFor(() => expect(state.listeners.length).toBeGreaterThan(0));
-    state.appEvents({ type: "NeedsReauth", accountId: "a1", provider: "Gmail" });
+    state.appEvents({
+      type: "NeedsReauth",
+      accountId: "a1",
+      provider: "Gmail",
+      reason: "auth-expired",
+    });
     state.appEvents({ type: "ScanFailed", accountId: "a1", reason: "auth-expired" });
     await waitFor(() => expect(statusOf()).toBe("error"));
     expect(inLine().getByText("An account needs to be reconnected.")).toBeTruthy();

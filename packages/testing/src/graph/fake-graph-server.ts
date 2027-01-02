@@ -65,6 +65,7 @@ export function createFakeGraphServer(
   let seq = 0;
   let expired: { before: number; shape: ExpiredShape } | null = null;
   let token: string | null = null;
+  const refused = new Map<string, number>();
   let fault: { status: number; times: number; skip: number; retryAfter?: string } | null = null;
 
   const stored = (id: string): Stored => {
@@ -192,6 +193,8 @@ export function createFakeGraphServer(
       /^\/messages\/([^/]+)(\/attachments(?:\/([^/]+))?)?$/.exec(path) ?? [];
     const message = messages.get(decodeURIComponent(key));
     if (message === undefined) return notFound();
+    const refusal = refused.get(message.message.id);
+    if (refusal !== undefined) return reply(refusal, { error: { code: "failed" } });
     if (listing !== undefined)
       return fakeAttachments(message.files, part, url, options.attachmentPageSize);
     const expand = url.searchParams.get("$expand");
@@ -287,6 +290,7 @@ export function createFakeGraphServer(
         ...(opts.retryAfter === undefined ? {} : { retryAfter: opts.retryAfter }),
       };
     },
+    refuseMessage: (id: string, status: number) => void refused.set(id, status),
     acceptOnly(value: string) {
       token = value;
     },

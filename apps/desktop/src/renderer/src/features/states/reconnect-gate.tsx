@@ -1,6 +1,9 @@
+import { EmptyStateDescription } from "@pochimail/ui/components/empty-state";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { Outlet, useNavigate, useSearch } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { reconnectNote } from "#renderer/lib/failure-words.ts";
 import { useNeedsReauth, useReconnect } from "#renderer/lib/needs-reauth.tsx";
 import { accountsQuery, appStateQuery } from "#renderer/lib/query/account-queries.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
@@ -9,6 +12,7 @@ import { NeedsReconnectState } from "./required-states.tsx";
 /** `children` sit over the page, and only while there is a page to sit over. */
 export function ReconnectGate({ children }: { readonly children: ReactNode }) {
   const client = useWorkerClient();
+  const t = useT();
   const navigate = useNavigate();
   const reconnect = useReconnect();
   const needsReauth = useNeedsReauth();
@@ -20,17 +24,22 @@ export function ReconnectGate({ children }: { readonly children: ReactNode }) {
   );
   const lost = shown.map((item) => needsReauth.find((entry) => entry.accountId === item.id));
   const first = lost.every((entry) => entry !== undefined) ? lost[0] : undefined;
-  return first === undefined ? (
-    <>
-      <Outlet />
-      {children}
-    </>
-  ) : (
+  if (first === undefined)
+    return (
+      <>
+        <Outlet />
+        {children}
+      </>
+    );
+  const note =
+    reconnectNote(first.reason, t) ?? (state?.sessionSignIn ? t("signIn.eachLaunch") : undefined);
+  return (
     <NeedsReconnectState
       provider={first.provider}
-      sessionSignIn={state?.sessionSignIn ?? false}
       onAction={() => void reconnect(first.accountId)}
       onSecondary={() => void navigate({ to: "/settings", search: (prev) => prev })}
-    />
+    >
+      {note !== undefined && <EmptyStateDescription>{note}</EmptyStateDescription>}
+    </NeedsReconnectState>
   );
 }

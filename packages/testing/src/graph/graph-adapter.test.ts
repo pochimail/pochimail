@@ -127,7 +127,7 @@ describe("Graph adapter", () => {
     const limited = await h.provider.sync(null, live());
     expect(!limited.ok && limited.error).toBeInstanceOf(RateLimited);
     h.clock.advance(30_000);
-    h.server.failNext(500);
+    h.server.failNext(500, { times: 3 });
     const failed = await h.provider.sync(null, live());
     expect(!failed.ok && failed.error).toBeInstanceOf(ProviderFailed);
   });
@@ -142,6 +142,29 @@ describe("Graph adapter", () => {
     });
     expect((await drain(h, null)).ids).toEqual([id(1)]);
     expect(skipped).toEqual([1]);
+  });
+
+  // Guards: one email Graph will not hand over failing the whole read, or an outage read as an empty mailbox.
+  it("leaves out a refused message, and fails when none of several is handed over", async () => {
+    const skipped: number[] = [];
+    const h = createGraphHarness({ onSkipped: (n) => skipped.push(n) });
+    h.deliver(makeIncomingMessage(1), makeIncomingMessage(2));
+    h.server.refuseMessage(id(2), 403);
+    expect((await drain(h, null)).ids).toEqual([id(1)]);
+    expect(skipped).toEqual([1]);
+
+    h.server.refuseMessage(id(1), 403);
+    const none = await h.provider.fetchMessages([id(1), id(2)], live());
+    expect(!none.ok && none.error).toBeInstanceOf(ProviderFailed);
+  });
+
+  // Guards: a rate limit on one message taken for a bad message, which would lose it for good.
+  it("stops the page on an error that is not about one message", async () => {
+    const h = createGraphHarness();
+    h.deliver(makeIncomingMessage(1), makeIncomingMessage(2));
+    h.server.refuseMessage(id(2), 429);
+    const stopped = await h.provider.fetchMessages([id(1), id(2)], live());
+    expect(!stopped.ok && stopped.error).toBeInstanceOf(RateLimited);
   });
 
   // Guards: an access token Graph no longer takes being retried for ever instead of refreshed once.

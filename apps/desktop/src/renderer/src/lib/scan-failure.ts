@@ -1,11 +1,10 @@
 import { useSyncExternalStore } from "react";
+import type { OutputOf } from "#shared/ipc/contract.ts";
+import type { SCAN_FAILURES } from "#shared/ipc/schema-parts.ts";
 
-export type ScanFailureReason =
-  | "offline"
-  | "rate-limited"
-  | "auth-expired"
-  | "model-unavailable"
-  | "unknown";
+export type SignInLoss = OutputOf<"app.state">["needsReauth"][number]["reason"];
+
+export type ScanFailureReason = (typeof SCAN_FAILURES)[number] | SignInLoss;
 
 export type ScanFailure = {
   readonly reason: ScanFailureReason;

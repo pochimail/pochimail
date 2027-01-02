@@ -3,6 +3,7 @@ import type { Classifier } from "@pochimail/classification/ports/classifier";
 import type { Clock } from "@pochimail/kernel/clock";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
 import type { Logger } from "@pochimail/logger/logger";
+import type { Timer } from "@pochimail/pipeline/event-batching";
 import type { JobQueue } from "@pochimail/pipeline/job-queue";
 import type { PowerMonitor } from "@pochimail/pipeline/power-monitor";
 import { CLASSIFY_LIMITS } from "@pochimail/workflows/jobs/limit-classifier";
@@ -23,6 +24,7 @@ export function wireScans(deps: {
   readonly flush: () => Promise<void>;
   readonly adapters: {
     readonly newJobId: () => string;
+    readonly timer: Timer;
     readonly providerFor: (account: Account) => MailProvider;
     readonly queue: JobQueue;
     readonly random: () => number;
@@ -42,6 +44,7 @@ export function wireScans(deps: {
     workspaceId,
     clock,
     newJobId: adapters.newJobId,
+    timer: adapters.timer,
     scanFor: (account, { announceFailure }) => {
       const run = new RunScan({
         announceFailure,

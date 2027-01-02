@@ -18,6 +18,7 @@ export interface GmailHarness {
   readonly provider: GmailProvider;
   readonly clock: ReturnType<typeof createFakeClock>;
   readonly unsubscribed: OneClickHeaders[];
+  unplug(): void;
   deliver(...messages: IncomingMessage[]): void;
 }
 
@@ -35,9 +36,16 @@ export function createGmailHarness(
 ): GmailHarness {
   const server = createFakeGmailServer();
   const clock = createFakeClock();
+  let unplugged = false;
   const http = createRateLimitedClient({
     quota: { capacity: 6_000, refillPerMinute: 6_000 },
-    inner: createHttpClient({ allowlist: createHostAllowlist(SAMPLE_HOSTS), fetch: server.fetch }),
+    inner: createHttpClient({
+      allowlist: createHostAllowlist(SAMPLE_HOSTS),
+      fetch: async (url, init) => {
+        if (unplugged) throw new Error("no network");
+        return server.fetch(url, init);
+      },
+    }),
     clock,
     random: () => 0,
     sleep: async () => true,
@@ -59,6 +67,9 @@ export function createGmailHarness(
     server,
     provider,
     clock,
+    unplug: () => {
+      unplugged = true;
+    },
     unsubscribed,
     deliver: (...messages) => {
       for (const m of messages) server.add(m);

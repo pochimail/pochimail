@@ -27,6 +27,7 @@ export interface SignInRefusal {
     | "cancelled"
     | "not-configured"
     | "no-address"
+    | "mail-access"
     | "admin-approval"
     | "provider-failed"
     | "wrong-password"

@@ -24,6 +24,7 @@ export const gmail = {
       read: ["openid", "email", "https://www.googleapis.com/auth/gmail.readonly"],
       modify: ["openid", "email", "https://www.googleapis.com/auth/gmail.modify"],
     },
+    mailScope: "https://www.googleapis.com/auth/gmail.modify",
   },
   webHosts: ["mail.google.com"],
 } as const satisfies ProviderDeclaration;

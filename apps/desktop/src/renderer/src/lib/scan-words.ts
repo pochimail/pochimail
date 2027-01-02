@@ -1,4 +1,5 @@
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { failureSentence } from "./failure-words.ts";
 import type { ScanLineView, ScanLineWords } from "./scan-line-view.ts";
 import { sinceLabel } from "./since-label.ts";
 
@@ -28,7 +29,7 @@ export const scanWords = (words: ScanLineWords, now: number, locale: string, t: 
     case "waiting":
       return t("scan.line.waiting", { time: clockTime(words.until, locale) });
     case "failed":
-      return t(`scan.line.reason.${words.reason}`);
+      return failureSentence(words.reason, t);
   }
 };
 

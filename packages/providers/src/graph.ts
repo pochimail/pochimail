@@ -22,6 +22,7 @@ export const graph = {
       read: ["openid", "offline_access", "User.Read", "Mail.Read"],
       modify: ["openid", "offline_access", "User.Read", "Mail.ReadWrite"],
     },
+    mailScope: "Mail.ReadWrite",
   },
   // Work or school accounts, then personal ones.
   webHosts: ["outlook.office365.com", "outlook.office.com", "outlook.live.com"],

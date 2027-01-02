@@ -11,6 +11,7 @@ import { GetOverview } from "@pochimail/cleanup/use-cases/get-overview";
 import type { Clock } from "@pochimail/kernel/clock";
 import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
 import type { Logger } from "@pochimail/logger/logger";
+import { lacksMailAccess } from "@pochimail/net/oauth/providers";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import { createInMemoryEventBus } from "@pochimail/pipeline/in-memory-event-bus";
 import type { JobQueue } from "@pochimail/pipeline/job-queue";
@@ -144,6 +145,10 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
   const base = createHandlers({
     registrationIdOf,
     accountNameOf: (id) => registrationOf(id).accountName,
+    lacksMailAccess: (account) => {
+      const { oauth } = registrationOf(registrationIdOf(account));
+      return oauth !== undefined && lacksMailAccess(oauth, account.grantedScopes);
+    },
     workspaceId,
     listAccounts,
     getOverview: new GetOverview({ uow, clock }),
@@ -244,6 +249,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     },
     accountConnected: (accountId) => syncs.reconnected(accountId),
     stop: async () => {
+      scans.dispose();
       stopPolling();
       await Promise.all([syncs.stop(), signals.stop(), acceptedSenders.stop()]);
     },

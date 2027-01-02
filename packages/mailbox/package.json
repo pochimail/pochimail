@@ -16,6 +16,7 @@
     "./policies/registrable-domain": "./src/policies/registrable-domain.ts",
     "./policies/sanitize-incoming": "./src/policies/sanitize-incoming.ts",
     "./policies/sender-display": "./src/policies/sender-display.ts",
+    "./policies/unreadable-mail": "./src/policies/unreadable-mail.ts",
     "./ports/connection-dismissal-repository": "./src/ports/connection-dismissal-repository.ts",
     "./ports/connection-mark-repository": "./src/ports/connection-mark-repository.ts",
     "./ports/connection-reads": "./src/ports/connection-reads.ts",

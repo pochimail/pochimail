@@ -12,6 +12,14 @@ export const GMAIL_BASE = "https://gmail.googleapis.com/gmail/v1/users/me";
 
 export const EXTRA_QUOTA_UNITS = { profile: 1, trash: 5, labels: 1, attachment: 5 } as const;
 
+const reasonSchema = z.object({ reason: z.string() });
+export const errorSchema = z.object({
+  error: z.object({
+    errors: z.array(reasonSchema).default([]),
+    details: z.array(z.object({ reason: z.string().optional() })).default([]),
+  }),
+});
+
 export const profileSchema = z.object({ historyId: z.string() });
 
 export const messageListSchema = z.object({

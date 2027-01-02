@@ -305,7 +305,7 @@ describe("Gmail adapter", () => {
   // Guards: a document screen that reads as empty when Gmail is unreachable.
   it("an attachment read that fails says so", async () => {
     const h = createGmailHarness();
-    h.server.failNext(500);
+    h.server.failNext(500, { times: 3 });
     expect((await h.provider.listAttachments(["msg-1"], live())).ok).toBe(false);
   });
 

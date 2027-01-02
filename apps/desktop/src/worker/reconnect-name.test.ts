@@ -21,6 +21,7 @@ it.each([
     listAccounts: { execute: async () => ok([{ id: "a1", provider: "imap", address }]) },
     registrationIdOf,
     accountNameOf: (id: string) => registrationOf(id).accountName,
+    lacksMailAccess: () => false,
     events: {
       subscribe: (_type: string, handler: (event: unknown) => Promise<void>) => {
         signOut = handler;
@@ -29,6 +30,6 @@ it.each([
   } as unknown as Deps);
   await signOut?.({ payload: { accountId: "a1", state: "needs_reauth" } });
   expect(await handlers.procedures["app.state"]?.(undefined)).toMatchObject({
-    needsReauth: [{ accountId: "a1", provider: name }],
+    needsReauth: [{ accountId: "a1", provider: name, reason: "auth-expired" }],
   });
 });

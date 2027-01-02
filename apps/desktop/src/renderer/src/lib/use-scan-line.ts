@@ -37,7 +37,7 @@ export function useScanLine(accountIds: readonly string[]) {
     checking,
     now,
     canStart: accountIds.length > 0,
-    canReconnect: lost !== undefined,
+    lost: lost?.reason,
   });
   const run = { scan: start, rescan: start, retry: start, pause, resume, reconnect: signIn };
   const { action } = view;

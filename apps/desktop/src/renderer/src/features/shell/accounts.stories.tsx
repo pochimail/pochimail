@@ -45,7 +45,10 @@ const fakeWorker = (fake: Fake) => {
       "app.state": () => ({
         status: "ready" as const,
         hasConnectedAccount: true,
-        needsReauth: accounts.length > 4 ? [{ accountId: "acc-5", provider: "gmail" }] : [],
+        needsReauth:
+          accounts.length > 4
+            ? [{ accountId: "acc-5", provider: "gmail", reason: "auth-expired" }]
+            : [],
       }),
       "accounts.list": () => [...accounts],
       "accounts.connect": () => (fake.connect ?? never)(),

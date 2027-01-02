@@ -2,11 +2,14 @@ import type { Account } from "@pochimail/accounts/model/account";
 import type { Clock } from "@pochimail/kernel/clock";
 import { type AsyncResult, createCancelSource } from "@pochimail/kernel/common";
 import type { StorageError } from "@pochimail/kernel/errors";
-import { InvalidStateError, NotFound } from "@pochimail/kernel/errors";
+import { InvalidStateError, NotFound, RateLimited } from "@pochimail/kernel/errors";
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
+import type { Timer } from "@pochimail/pipeline/event-batching";
 import type { WorkflowUnitOfWork } from "../ports/unit-of-work.ts";
 import type { RunScan } from "./run-scan.ts";
+
+const RATE_LIMIT_WAIT_MS = 60_000;
 
 type ScanJobStatus = "running" | "paused" | "completed" | "cancelled" | "failed";
 
@@ -37,6 +40,7 @@ interface ScanRunnerDeps {
   readonly workspaceId: WorkspaceId;
   readonly clock: Clock;
   readonly newJobId: () => string;
+  readonly timer: Timer;
   readonly scanFor: (
     account: Account,
     options: { readonly announceFailure: boolean },
@@ -50,6 +54,7 @@ export class ScanRunner {
     Promise<Result<{ jobId: string }, StorageError | NotFound>>
   >();
   private readonly running = new Set<Promise<void>>();
+  private readonly retries = new Map<AccountId, () => void>();
 
   constructor(private readonly deps: ScanRunnerDeps) {}
 
@@ -57,6 +62,7 @@ export class ScanRunner {
     accountId: AccountId,
     options: StartOptions = {},
   ): AsyncResult<{ jobId: string }, StorageError | NotFound> {
+    this.forgetRetry(accountId);
     const live = [...this.jobs.values()].find(
       (j) => j.accountId === accountId && (j.status === "running" || j.status === "paused"),
     );
@@ -105,8 +111,36 @@ export class ScanRunner {
 
   async stopAccount(accountId: AccountId): Promise<void> {
     const mine = [...this.jobs.values()].filter((job) => job.accountId === accountId);
+    this.forgetRetry(accountId);
     for (const job of mine) this.cancel(job.id);
     await Promise.all(mine.map((job) => job.run));
+  }
+
+  private settle(job: Job, outcome: Awaited<ReturnType<RunScan["execute"]>> | undefined): void {
+    if (outcome?.ok) {
+      job.status = job.finished ? "completed" : "paused";
+      return;
+    }
+    job.status = "failed";
+    if (outcome?.error instanceof RateLimited)
+      this.startAgainAfter(job.accountId, outcome.error.retryAfterMs ?? RATE_LIMIT_WAIT_MS);
+  }
+
+  dispose(): void {
+    for (const accountId of [...this.retries.keys()]) this.forgetRetry(accountId);
+  }
+
+  private forgetRetry(accountId: AccountId): void {
+    this.retries.get(accountId)?.();
+    this.retries.delete(accountId);
+  }
+
+  private startAgainAfter(accountId: AccountId, waitMs: number): void {
+    this.forgetRetry(accountId);
+    this.retries.set(
+      accountId,
+      this.deps.timer.set(() => void this.start(accountId), waitMs),
+    );
   }
 
   live(accountIds?: readonly AccountId[]): {
@@ -217,7 +251,7 @@ export class ScanRunner {
           job.status = "completed";
         return;
       }
-      job.status = outcome?.ok ? (job.finished ? "completed" : "paused") : "failed";
+      this.settle(job, outcome);
     })();
     job.run = current;
     this.running.add(current);

@@ -86,7 +86,7 @@ describe("sync.now over the real IPC layer", () => {
     await kit.idle();
     one.add(mail(5, "box0"));
     two.add(mail(5, "box1"));
-    one.failNext(500);
+    one.failNext(400);
     const mixed = await client.call("sync.now", {});
     expect(resultOf(mixed, first)).toEqual({ status: "failed" });
     expect(resultOf(mixed, second)).toMatchObject({ status: "completed", stored: 1 });
@@ -206,7 +206,7 @@ describe("the check the app runs at launch", () => {
   it("reads an account whose first read never finished and says why it failed", async () => {
     // Guards: a relaunch after a failed first read that stays silent, so the screens claim to read.
     const kit = await unread();
-    kit.gmails[0]?.failNext(500, { times: 50 });
+    kit.gmails[0]?.failNext(400, { times: 50 });
     const id = await kit.connect("one@example.test", { waitForScan: false });
     await vi.waitFor(() => expect(kit.events.some((e) => e.type === "ScanFailed")).toBe(true));
     await kit.restart();
@@ -219,6 +219,27 @@ describe("the check the app runs at launch", () => {
         expect.objectContaining({ type: "ScanFailed", accountId: id }),
       ),
     );
+  });
+
+  it("takes up a rate-limited first read again after a relaunch", async () => {
+    // Guards: the wait being forgotten with the app, leaving a mailbox unread and nothing said.
+    const kit = await unread();
+    kit.gmails[0]?.failNext(429, { retryAfter: "120" });
+    await kit.connect("one@example.test", { waitForScan: false });
+    await vi.waitFor(() => expect(kit.events.some((e) => e.type === "ScanFailed")).toBe(true));
+    await kit.restart();
+    kit.events.length = 0;
+    kit.gmails[0]?.failNext(429, { retryAfter: "120" });
+
+    await kit.call("sync.now", {});
+    await vi.waitFor(() =>
+      expect(kit.events).toContainEqual(
+        expect.objectContaining({ type: "ScanFailed", reason: "rate-limited" }),
+      ),
+    );
+    await kit.advance(180_000);
+
+    await vi.waitFor(() => expect(kit.events.some((e) => e.type === "ScanCompleted")).toBe(true));
   });
 
   it("says when a rate limit on the first read ends", async () => {

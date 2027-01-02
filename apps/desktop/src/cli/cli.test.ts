@@ -187,7 +187,7 @@ describe("what a person reads", () => {
         app: {
           status: "ready",
           hasConnectedAccount: true,
-          needsReauth: [{ accountId: "a", provider: "gmail" }],
+          needsReauth: [{ accountId: "a", provider: "gmail", reason: "auth-expired" }],
         },
         accounts,
         scans: [],

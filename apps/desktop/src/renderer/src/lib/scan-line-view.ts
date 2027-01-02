@@ -1,4 +1,5 @@
-import type { ScanFailure, ScanFailureReason } from "./scan-failure.ts";
+import { failureAction } from "./failure-words.ts";
+import type { ScanFailure, ScanFailureReason, SignInLoss } from "./scan-failure.ts";
 import type { LastRun } from "./scan-status-types.ts";
 
 const DONE_WINDOW_MS = 60_000;
@@ -37,7 +38,7 @@ type ScanLineInput = {
   checking: boolean;
   now: number;
   canStart: boolean;
-  canReconnect: boolean;
+  lost: SignInLoss | undefined;
 };
 
 export const justChecked = (lastRun: LastRun | null, now: number): boolean =>
@@ -62,23 +63,23 @@ const liveView = ({ paused, queued, processed, total }: ScanLineInput["scan"]): 
 const failureView = (
   { reason, resumeAt }: ScanFailure,
   now: number,
-  canReconnect: boolean,
+  lost: SignInLoss | undefined,
 ): ScanLineView => {
   if (reason === "rate-limited" && resumeAt !== undefined && resumeAt > now)
     return {
       status: "error",
       words: { kind: "waiting", until: resumeAt },
       count: null,
-      action: "retry",
+      action: null,
     };
   if (reason === "offline")
     return { status: "offline", words: { kind: "offline" }, count: null, action: "retry" };
-  const reconnect = canReconnect ? "reconnect" : null;
+  const shown = reason === "auth-expired" ? (lost ?? reason) : reason;
   return {
     status: "error",
-    words: { kind: "failed", reason },
+    words: { kind: "failed", reason: shown },
     count: null,
-    action: reason === "auth-expired" ? reconnect : "retry",
+    action: failureAction(shown, lost),
   };
 };
 
@@ -88,14 +89,14 @@ export function scanLineView({
   checking,
   now,
   canStart,
-  canReconnect,
+  lost,
 }: ScanLineInput): ScanLineView {
   if (scan.active) return liveView(scan);
   if (checking)
     return { status: "scanning", words: { kind: "checking" }, count: null, action: null };
   const { lastRun } = scan;
   if (failure !== undefined && (lastRun === null || lastRun.at < failure.at))
-    return failureView(failure, now, canReconnect);
+    return failureView(failure, now, lost);
   const check = canStart ? "scan" : null;
   if (lastRun === null)
     return { status: "idle", words: { kind: "never" }, count: null, action: check };
