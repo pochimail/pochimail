@@ -1,7 +1,9 @@
-import { AccountId } from "@pochimail/kernel/ids";
+import type { DomainError } from "@pochimail/kernel/errors";
+import { AccountId, type MessageId } from "@pochimail/kernel/ids";
 import { ok } from "@pochimail/kernel/result";
+import type { DisplayFieldsReader } from "@pochimail/mailbox/ports/display-fields-reader";
 import type { Handlers } from "#shared/ipc/server.ts";
-import type { DisplayReader, ReviewProcedureDeps } from "./review-deps.ts";
+import type { ReviewProcedureDeps } from "./review-deps.ts";
 
 const INDEX_BATCH = 100;
 
@@ -10,8 +12,8 @@ export function createReviewIndexProcedure(
 ): Pick<Handlers["procedures"], "review.indexSenders"> {
   const { uow, workspaceId } = deps;
   const read = async (
-    reader: DisplayReader,
-    todo: readonly { senderHash: string; messageId: string }[],
+    reader: DisplayFieldsReader<DomainError>,
+    todo: readonly { senderHash: string; messageId: MessageId }[],
   ): Promise<{ senderHash: string; domain: string; accountMail: boolean }[]> => {
     const fields = await reader.fetchDisplayFields(
       todo.map((sender) => sender.messageId),

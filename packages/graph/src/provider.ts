@@ -1,7 +1,6 @@
 import type { OAuthTokenSource } from "@pochimail/accounts/ports/oauth";
 import type { MailCommands, MailProviderError } from "@pochimail/actions/ports/mail-commands";
-import type { AttachmentInfo } from "@pochimail/documents/model/attachment-info";
-import type { AttachmentSourceError } from "@pochimail/documents/ports/attachment-source";
+import type { AccountAttachments } from "@pochimail/documents/ports/attachment-source";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { Cancelled } from "@pochimail/kernel/errors";
 import { err, ok } from "@pochimail/kernel/result";
@@ -34,18 +33,10 @@ export interface GraphProvider
   extends Required<MailReader<MailProviderError>>,
     MailHistory<MailProviderError>,
     MailCommands,
-    DisplayFieldsReader<MailProviderError> {
+    DisplayFieldsReader<MailProviderError>,
+    AccountAttachments {
   /** The signed-in mailbox's address: Microsoft's id token does not carry it for these scopes. */
   fetchAddress(signal: CancelSignal): AsyncResult<string, MailProviderError>;
-  listAttachments(
-    messageIds: readonly string[],
-    signal: CancelSignal,
-  ): AsyncResult<readonly AttachmentInfo[], AttachmentSourceError>;
-  downloadAttachment(
-    messageId: string,
-    partId: string,
-    signal: CancelSignal,
-  ): AsyncResult<Uint8Array, AttachmentSourceError>;
 }
 
 export function createGraphProvider(deps: GraphProviderDeps): GraphProvider {

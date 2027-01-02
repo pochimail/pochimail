@@ -1,25 +1,15 @@
 import type { Clock } from "@pochimail/kernel/clock";
 import { createHostAllowlist } from "@pochimail/net/egress/allowlist";
-import { createHttpClient, type Fetch } from "@pochimail/net/egress/http-client";
+import { createHttpClient } from "@pochimail/net/egress/http-client";
 import {
   createRateLimitedClient,
   type RateLimitedClient,
   systemSleep,
 } from "@pochimail/net/egress/rate-limit";
-import { type FetchLike, platformFetch } from "@pochimail/net/oauth/http";
+import { platformFetch } from "@pochimail/net/oauth/http";
 import type { OAuthProviderConfig } from "@pochimail/net/oauth/providers";
-import type { ProviderDeclaration } from "@pochimail/providers/declaration-types";
 import { MAIL_HOSTS, PROVIDERS } from "@pochimail/providers/registry";
-
-/** What tests put in place of the real network. */
-export interface ProviderNetworkOverrides {
-  /** Sign-in settings that replace a registration's, by provider id. */
-  readonly oauthConfigs: Readonly<Record<string, OAuthProviderConfig>>;
-  readonly oauthFetch: FetchLike;
-  readonly fetch: Fetch;
-  /** Allowances that replace a registration's, by provider id: a fake server has none to keep to. */
-  readonly quotas?: Readonly<Record<string, ProviderDeclaration["quota"]>>;
-}
+import type { ProviderNetworkOverrides } from "#providers/adapter-types.ts";
 
 /** Each provider's sign-in settings and rate-limited client, on the registered hosts only. */
 export const createProviderNetwork = (
