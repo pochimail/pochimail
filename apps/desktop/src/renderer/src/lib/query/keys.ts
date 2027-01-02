@@ -74,5 +74,7 @@ export const queryKeys = {
   modelsStatus: () => ["models", "status"] as const,
   scanStatus: (accountIds: readonly string[]) => ["scan", "status", accountIds] as const,
   syncStatus: (accountIds: readonly string[]) => ["sync", "status", accountIds] as const,
+  readingAccounts: (accountIds: readonly string[]) => ["reading", "accounts", accountIds] as const,
+  readingCount: (accountId: string) => ["reading", "count", accountId] as const,
   scanProgress: (accountId: string) => ["scan", "progress", accountId] as const,
 };

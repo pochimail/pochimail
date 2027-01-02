@@ -9,10 +9,11 @@ import { GetDigestStatus } from "@pochimail/cleanup/use-cases/get-digest-status"
 import { GetLastCheck } from "@pochimail/cleanup/use-cases/get-last-check";
 import { GetOverview } from "@pochimail/cleanup/use-cases/get-overview";
 import type { Clock } from "@pochimail/kernel/clock";
-import type { DomainError } from "@pochimail/kernel/errors";
+import { type DomainError, NotFound } from "@pochimail/kernel/errors";
 import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
 import type { Logger } from "@pochimail/logger/logger";
 import type { DisplayFieldsReader } from "@pochimail/mailbox/ports/display-fields-reader";
+import type { CountedMail } from "@pochimail/mailbox/use-cases/count-mail";
 import { lacksMailAccess } from "@pochimail/net/oauth/providers";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import { createInMemoryEventBus } from "@pochimail/pipeline/in-memory-event-bus";
@@ -53,6 +54,8 @@ import type { ModelsControl } from "./models/model-host-client.ts";
 import { wireModels } from "./models/wire-models.ts";
 import { wireNotifications } from "./notifications/wire-notifications.ts";
 import { createOverviewProcedures } from "./overview/overview-procedures.ts";
+import { readPosition } from "./reading/read-position.ts";
+import { createReadingProcedures } from "./reading/reading-procedures.ts";
 import { createReviewProcedures } from "./review/review-procedures.ts";
 import { wireScans } from "./scan/wire-scans.ts";
 import { wireSignals } from "./signals/wire-signals.ts";
@@ -76,6 +79,8 @@ export interface WorkerAdapters {
   readonly sendNotification?: (message: NotifyMessage) => void;
   readonly clearClassifierCache?: () => void;
   readonly providerFor: (account: Account) => MailProvider;
+  /** The same mail, asked how far back it is read and how much that is. */
+  readonly historyFor: (account: Account) => CountedMail<DomainError>;
   readonly displayFor?: (account: Account) => DisplayFieldsReader<DomainError>;
   readonly documents?: DocumentAdapters;
   readonly models?: ModelsControl;
@@ -84,6 +89,9 @@ export interface WorkerAdapters {
 export interface WorkerApp {
   readonly handlers: Handlers;
   readonly emitAppEvent: WorkerHandlers["emitAppEvent"];
+  /** Nothing is read until its owner says how far back. */
+  awaitsChoice(accountId: string): Promise<boolean>;
+  deliverEvents(): Promise<void>;
   stopScans(accountId: string): Promise<void>;
   forgetAccount(accountId: string): Promise<void>;
   idle(): Promise<void>;
@@ -117,6 +125,10 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
   const { classifier, limited, learning } = wireClassifier({ uow, workspaceId, clock, adapters });
   const cleanup = wireCleanup({ bus, flush, settings, adapters });
   const scans = wireScans({ uow, workspaceId, clock, classifier, limited, flush, adapters });
+  const awaitsChoice = async (input: string): Promise<boolean> => {
+    const id = AccountId(input);
+    return id.ok && (await readPosition({ uow, workspaceId }, id.value)).state === "waiting";
+  };
   let announce: (event: EventOf<"app.events">) => void = () => {};
   const { syncs, stopPolling, connectivity } = wireSync({
     uow,
@@ -127,6 +139,7 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     flush,
     bus,
     adapters,
+    awaitsChoice,
     power: adapters.power ?? ALWAYS_PLUGGED,
     emit: (event) => announce(event),
     replay: cleanup.replay,
@@ -194,9 +207,26 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
     uow,
     bus,
   });
+  const historyOf = async (accountId: AccountId) => {
+    const found = await uow.reads.accounts.get(workspaceId, accountId);
+    if (!found.ok) throw new NotFound("Account");
+    return adapters.historyFor(found.value);
+  };
   const handlers: Handlers = {
     procedures: {
       ...base.procedures,
+      ...createReadingProcedures({
+        uow,
+        workspaceId,
+        clock,
+        timer: adapters.timer,
+        listAccounts,
+        historyOf,
+        scans,
+        syncs,
+        startScan: base.procedures["scan.start"],
+        flush,
+      }),
       ...createCleanupProcedures({
         ...applying,
         ...(learning ? { learn: learning.record, move: learning.move } : {}),
@@ -231,6 +261,8 @@ export function createWorkerApp(adapters: WorkerAdapters): WorkerApp {
   return {
     handlers,
     emitAppEvent: base.emitAppEvent,
+    awaitsChoice,
+    deliverEvents: flush,
     stopScans: async (accountId) => {
       const id = AccountId(accountId);
       if (id.ok) await scans.stopAccount(id.value);

@@ -1,6 +1,10 @@
 import type { Account } from "@pochimail/accounts/model/account";
 import type { DomainError } from "@pochimail/kernel/errors";
+import { ok } from "@pochimail/kernel/result";
+import { furthestBack, isWithin } from "@pochimail/mailbox/policies/read-depth";
 import type { DisplayFieldsReader } from "@pochimail/mailbox/ports/display-fields-reader";
+import type { ReadSince } from "@pochimail/mailbox/ports/mail-history";
+import type { CountedMail } from "@pochimail/mailbox/use-cases/count-mail";
 import type { Timer } from "@pochimail/pipeline/event-batching";
 import { createFakeDisplayFieldsReader } from "@pochimail/testing/fake-display-fields-reader";
 import { createFixtureMailProvider } from "@pochimail/testing/fixture-mailbox/fixture-mail-provider";
@@ -14,7 +18,11 @@ type DisplayFields = NonNullable<Parameters<typeof createFakeDisplayFieldsReader
 export interface DemoMailbox {
   readonly provider: MailProvider;
   readonly reader: DisplayFieldsReader<DomainError>;
+  readonly history: CountedMail<DomainError>;
 }
+
+/** A demo position that only says a date was chosen: the read starts at the top. */
+const CHOSEN = "demo-chosen";
 
 const hostOf = (from: string) => from.split("@").at(-1) ?? "";
 
@@ -48,18 +56,41 @@ export function createDemoMailboxes(options: {
       pageSize: options.pageSize ?? 100,
     });
     const delay = options.pageDelayMs;
-    const provider: MailProvider =
-      delay === undefined
-        ? plain
-        : {
-            ...plain,
-            sync: async (cursor, signal) => {
-              await new Promise<void>((resolve) => options.timer.set(resolve, delay));
-              return plain.sync(cursor, signal);
-            },
-          };
+    const stored = readMailbox(mbox, ids);
+    let since: ReadSince = null;
+    const provider: MailProvider = {
+      ...plain,
+      sync: async (cursor, signal) => {
+        if (delay !== undefined)
+          await new Promise<void>((resolve) => options.timer.set(resolve, delay));
+        const chosen = cursor?.scope === CHOSEN;
+        const batch = await plain.sync(chosen ? null : cursor, signal);
+        if (!batch.ok) return batch;
+        const messages = batch.value.messages.filter((m) => isWithin(m.receivedAt, since));
+        const restarted = chosen ? false : batch.value.restarted;
+        return ok({ ...batch.value, messages, restarted });
+      },
+    };
+    const history: CountedMail<DomainError> = {
+      sinceOf: () => since,
+      readingFrom: (cursor, asked) => {
+        since = cursor === null ? asked : furthestBack(since, asked);
+        return { scope: CHOSEN, token: "" };
+      },
+      countSince: async (dates) =>
+        ok({
+          depths: dates.map((date) => ({
+            found: stored.filter(({ message }) => isWithin(message.receivedAt, date)).length,
+            final: true,
+          })),
+          perMinute: null,
+          next: null,
+        }),
+      // Timing reads the newest page, whatever was chosen.
+      sync: plain.sync,
+    };
     const reader = createFakeDisplayFieldsReader([
-      ...readMailbox(mbox, ids).map(({ message: { id, from } }) => ({
+      ...stored.map(({ message: { id, from } }) => ({
         id,
         sender: hostOf(from),
         domain: hostOf(from),
@@ -67,7 +98,7 @@ export function createDemoMailboxes(options: {
       })),
       ...options.extraFields,
     ]);
-    return { provider, reader };
+    return { provider, reader, history };
   };
   const boxes = new Map(options.fixtures.map((each) => [each.id, build(each.id, each.mbox)]));
   let made = 0;

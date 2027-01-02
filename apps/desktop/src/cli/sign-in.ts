@@ -38,6 +38,9 @@ const signsInByBrowser = (id: string): boolean =>
 const refused = (reason: Reason): Stop => new Stop("failed", `${FAILED[reason]} Nothing changed.`);
 const cancelled = (): Stop => new Stop("not-confirmed", "Sign-in was cancelled. Nothing changed.");
 
+/** A terminal asks for no date, so connecting reads the whole mailbox. */
+const readAll = (client: RpcClient, accountId: string) => client.call("scan.start", { accountId });
+
 /** Ctrl-C stops the wait, in the app too. */
 const inBrowser = async <T>(client: RpcClient, person: Person, signIn: () => Promise<T>) => {
   person.say("Waiting for you to sign in in your browser. Press Ctrl-C to cancel.");
@@ -89,6 +92,7 @@ const withPassword = async (
   const data = await client.call("accounts.connect", { ...choice, password });
   if (data.status === "failed") throw refused(data.reason);
   if (data.status === "cancelled") throw cancelled();
+  await readAll(client, data.accountId);
   return data;
 };
 
@@ -147,6 +151,7 @@ const add: Command = {
       );
       if (data.status === "failed") throw refused(data.reason);
       if (data.status === "cancelled") throw cancelled();
+      await readAll(client, data.accountId);
       const already = data.status === "already-connected";
       return { data, text: already ? "This account is already connected." : "Connected." };
     }

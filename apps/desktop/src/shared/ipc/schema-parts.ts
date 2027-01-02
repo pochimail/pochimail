@@ -10,6 +10,7 @@ export const senderDomain = z
   );
 export const accountId = z.string().min(1).max(200);
 export const count = z.number().int().nonnegative();
+export const jobId = z.string().min(1).max(200);
 
 export const SIGN_IN_LOSSES = ["auth-expired", "mail-access"] as const;
 

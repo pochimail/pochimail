@@ -5,8 +5,9 @@ import {
 } from "@pochimail/classification/testing/fake-ai";
 import { createGroundTruthClassifier } from "@pochimail/classification/testing/ground-truth-classifier";
 import { DiscoverTopics } from "@pochimail/classification/use-cases/discover-topics";
+import { AuthExpired } from "@pochimail/kernel/errors";
 import { AccountId, MessageId } from "@pochimail/kernel/ids";
-import { unwrap } from "@pochimail/kernel/result";
+import { err, ok, unwrap } from "@pochimail/kernel/result";
 import { createLogger } from "@pochimail/logger/logger";
 import { createFakeClock } from "@pochimail/testing/fake-clock";
 import { createFakeMailProvider } from "@pochimail/testing/fake-mail-provider";
@@ -67,6 +68,14 @@ const connect = async (options: { classifier?: Classifier; adapters?: WorkerAdap
 const FIRST_ACCOUNT = mailbox.accounts[0]?.id ?? "";
 const accountSize = (id: string) =>
   mailbox.labels.messages.filter((l) => l.accountId === id).length;
+
+/** The fake mailbox has no dates to choose: every choice reads it from the top. */
+const historyOver = ({ sync }: ReturnType<typeof createFakeMailProvider>) => ({
+  sinceOf: () => null,
+  readingFrom: () => ({ scope: "inbox", token: "0" }),
+  countSince: async () => ok({ depths: [], perMinute: null, next: null }),
+  sync,
+});
 
 describe("worker app over the real IPC layer", () => {
   it("a scan streams ScanProgressed, then ScanCompleted, then DigestReady (guards a renderer that never learns the scan ended)", async () => {
@@ -272,6 +281,7 @@ describe("worker app over the real IPC layer", () => {
         settings: createInMemorySettingsStore(),
         classifier: createFakeClassifier(),
         providerFor: () => provider,
+        historyFor: () => historyOver(provider),
         activity: ALWAYS_VISIBLE,
       },
     });
@@ -306,6 +316,7 @@ describe("worker app over the real IPC layer", () => {
         settings: createInMemorySettingsStore(),
         classifier: createFakeClassifier(),
         providerFor: () => provider,
+        historyFor: () => historyOver(provider),
         activity: ALWAYS_VISIBLE,
       },
     });
@@ -322,6 +333,40 @@ describe("worker app over the real IPC layer", () => {
     const again = await client.call("scan.start", { accountId: ACCOUNT_1 });
     expect(again.jobId).toBe("job-2");
     await vi.waitFor(() => expect(appEvents.map((e) => e.type)).toContain("ScanCompleted"));
+    close();
+  });
+
+  it("an account not yet read whose sign-in is lost asks to sign in again, as nothing else reads it", async () => {
+    const clock = createFakeClock(new Date("2026-01-02T00:00:00.000Z"));
+    const store = createInMemoryUnitOfWork();
+    const provider = createFakeMailProvider();
+    await store.uow.run((tx) => tx.repositories.accounts.save(makeAccount()));
+    const { client, appEvents, close } = await connect({
+      adapters: {
+        workspaceId: WS_A,
+        clock,
+        random: () => 0.5,
+        timer: createFakeTimer(),
+        logger: silent,
+        newJobId: () => "job-1",
+        uow: store.uow,
+        outboxStore: store.outboxStore,
+        queue: createInMemoryJobQueue(clock),
+        settings: createInMemorySettingsStore(),
+        classifier: createFakeClassifier(),
+        providerFor: () => provider,
+        historyFor: () => ({
+          ...historyOver(provider),
+          countSince: async () => err(new AuthExpired()),
+        }),
+        activity: ALWAYS_VISIBLE,
+      },
+    });
+    const answer = await client.call("reading.count", { accountId: ACCOUNT_1 });
+    expect(answer.status).toBe("unavailable");
+    await vi.waitFor(() =>
+      expect(appEvents).toContainEqual(expect.objectContaining({ type: "NeedsReauth" })),
+    );
     close();
   });
 

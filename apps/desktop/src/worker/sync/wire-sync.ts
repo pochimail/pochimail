@@ -44,6 +44,7 @@ export const wireSync = (deps: {
     readonly activity: WindowActivity;
   };
   readonly power: PowerMonitor;
+  readonly awaitsChoice: (accountId: string) => Promise<boolean>;
 }) => {
   const { uow, workspaceId, clock, scans, classifier, flush, bus, adapters, power } = deps;
   const connectivity = watchConnection({
@@ -57,6 +58,7 @@ export const wireSync = (deps: {
     workspaceId,
     clock,
     scans,
+    awaitsChoice: deps.awaitsChoice,
     syncFor: (account) =>
       new RunIncrementalSync({
         uow,

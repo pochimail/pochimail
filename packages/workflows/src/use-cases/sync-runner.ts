@@ -18,29 +18,9 @@ import type { ResortMisreadMail } from "./resort-misread-mail.ts";
 import type { RunIncrementalSync } from "./run-incremental-sync.ts";
 import { FIRST_SCAN_DONE } from "./run-scan.ts";
 import type { ScanRunner } from "./scan-runner.ts";
+import type { SyncListener, SyncResult, SyncStatus } from "./sync-result.ts";
 
-export type SyncResult =
-  | { readonly status: "completed"; readonly stored: number; readonly restarted: boolean }
-  | { readonly status: "first-scan" }
-  | { readonly status: "paused" }
-  | { readonly status: "rate-limited"; readonly resumeAt: string }
-  | { readonly status: "needs-reauth" }
-  | { readonly status: "offline" }
-  | { readonly status: "failed" };
-
-interface SyncStatus {
-  readonly accountId: AccountId;
-  readonly running: boolean;
-  readonly last: { readonly result: SyncResult; readonly at: string } | null;
-  /** Old mail stays protected because reading its flags failed in a way waiting will not fix. */
-  readonly flagsUnread: boolean;
-}
-
-type SyncListener = (change: {
-  readonly accountId: AccountId;
-  readonly running: boolean;
-  readonly result?: SyncResult;
-}) => void;
+export type { SyncResult } from "./sync-result.ts";
 
 // These pass by themselves, or already have their own words on screen.
 const PASSING: readonly ErrorCode[] = [
@@ -62,6 +42,8 @@ interface SyncRunnerDeps {
   readonly pastFor: (account: Account) => Pick<FindPastAccountEvents, "execute">;
   readonly resortFor: (account: Account) => Pick<ResortMisreadMail, "execute">;
   readonly flush: () => Promise<void>;
+  /** An account whose owner has not said how far back to read is left alone. */
+  readonly awaitsChoice?: (accountId: AccountId) => Promise<boolean>;
   /** Told why old mail was not read: an error code only, since a message may quote mail. */
   readonly onPastError: (code: ErrorCode) => void;
   readonly onCrash: (cause: unknown) => void;
@@ -74,6 +56,7 @@ export class SyncRunner {
   private readonly resumeAt = new Map<AccountId, string>();
   private readonly needsReauth = new Set<AccountId>();
   private readonly flagsUnread = new Set<AccountId>();
+  private readonly held = new Set<AccountId>();
   private readonly last = new Map<AccountId, SyncStatus["last"]>();
   private readonly listeners = new Set<SyncListener>();
   private readonly manual = createCancelSource();
@@ -83,6 +66,7 @@ export class SyncRunner {
   run(accountId: AccountId, signal: CancelSignal, manual = false): Promise<SyncResult> {
     const running = this.inFlight.get(accountId);
     if (running) return running;
+    if (this.held.has(accountId)) return Promise.resolve({ status: "paused" });
     const started = this.execute(accountId, signal, manual)
       .then((result) => this.finish(accountId, result))
       .catch((cause: unknown) => {
@@ -108,6 +92,17 @@ export class SyncRunner {
 
   async settled(accountId: AccountId): Promise<void> {
     await this.inFlight.get(accountId);
+  }
+
+  /** Runs `work` while no sync of the account does, so neither overwrites the other's position. */
+  async between<T>(accountId: AccountId, work: () => Promise<T>): Promise<T> {
+    this.held.add(accountId);
+    try {
+      await this.settled(accountId);
+      return await work();
+    } finally {
+      this.held.delete(accountId);
+    }
   }
 
   reconnected(accountId: AccountId): void {
@@ -161,6 +156,7 @@ export class SyncRunner {
     const done = await uow.reads.cursors.get(workspaceId, accountId, FIRST_SCAN_DONE.scope);
     if (!done.ok) return { status: "failed" };
     if (done.value !== null) return undefined;
+    if (await this.deps.awaitsChoice?.(accountId)) return { status: "paused" };
     if (scans.latest(accountId) === "cancelled" && !manual) return { status: "paused" };
     const started = await scans.start(accountId, { announceFailure: manual });
     return started.ok ? { status: "first-scan" } : { status: "failed" };

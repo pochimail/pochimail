@@ -10,8 +10,8 @@ export interface MailCountPage {
    * the last word. Totals, not what this page added.
    */
   readonly depths: readonly { readonly found: number; readonly final: boolean }[];
-  /** The pace this provider reads at, for a time estimate. */
-  readonly perMinute: number;
+  /** The most the provider lets a read do in a minute; null where it publishes no limit. */
+  readonly perMinute: number | null;
   /** Where to go on from, totals included; null after the last page, when every figure is final. */
   readonly next: string | null;
 }

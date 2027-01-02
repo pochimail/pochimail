@@ -38,8 +38,10 @@ const setup = async (options: {
   failBrowser?: boolean;
   failTokenExchange?: boolean;
   failStorage?: boolean;
+  awaitsChoice?: boolean;
   clearClassifierCache?: () => void;
   scans?: string[];
+  deliveries?: string[];
   logged?: string[];
 }) => {
   const server = await startFakeOAuthServer(
@@ -104,6 +106,8 @@ const setup = async (options: {
       return { jobId: "job_1" };
     },
     available: [],
+    awaitsChoice: async () => options.awaitsChoice === true,
+    deliverEvents: async () => void options.deliveries?.push("delivered"),
     emailApps: { hasMailApp: async () => false, open: async () => false },
     messageLink: async () => ok({ messageId: null }),
     webmailOf: () => undefined,
@@ -182,6 +186,23 @@ describe("accounts.connect", () => {
     ]);
     const stored = await secrets.get(`account/${workspaceId}/${accounts[0]?.id}`);
     expect(stored.ok && stored.value).toMatch(/^refresh-/);
+    close();
+  });
+
+  it("reads nothing of a new account until its owner says how far back", async () => {
+    const scans: string[] = [];
+    const deliveries: string[] = [];
+    const { client, close } = await setup({
+      address: "person@example.test",
+      scans,
+      deliveries,
+      awaitsChoice: true,
+    });
+    const outcome = await client.call("accounts.connect", { provider: "gmail" });
+    expect(outcome.status).toBe("connected");
+    expect(scans).toEqual([]);
+    // Guards: the models are not downloaded until the first read, as nothing else delivers events.
+    expect(deliveries).toEqual(["delivered"]);
     close();
   });
 

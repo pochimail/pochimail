@@ -23,6 +23,7 @@ import type { OsScopeMessage } from "#shared/os-scope.ts";
 import { ALWAYS_VISIBLE } from "#worker/environment/static-environment.ts";
 import { createAccountsRuntime } from "#worker/runtime/accounts-runtime.ts";
 import { createHold, type Hold } from "./hold.ts";
+import { readingOnConnect } from "./reading-on-connect.ts";
 import { silentLogger } from "./silent-logger.ts";
 import { TEST_QUOTAS } from "./test-quotas.ts";
 
@@ -268,7 +269,7 @@ export const startRuntimeHarness = async (
     port1.start();
     port2.start();
     serveRpc(fromDomPort(port2), silentLogger, created.handlers);
-    const client = createRpcClient(fromDomPort(port1));
+    const client = readingOnConnect(createRpcClient(fromDomPort(port1)));
     client.subscribe("app.events", undefined, (event) => events.push(event));
     return { runtime: created, client };
   };

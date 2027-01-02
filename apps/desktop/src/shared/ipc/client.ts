@@ -30,6 +30,8 @@ const LONG_TIMEOUTS: Partial<Record<ProcedureName, number>> = {
   "documents.index": PROVIDER_CALL_TIMEOUT_MS,
   "review.indexSenders": PROVIDER_CALL_TIMEOUT_MS,
   "sync.now": PROVIDER_CALL_TIMEOUT_MS,
+  // Waits for a sync under way to end.
+  "reading.start": PROVIDER_CALL_TIMEOUT_MS,
 };
 const MOVE_CHECKS_MAX = (6 * 60 * 60_000) / PROVIDER_CALL_TIMEOUT_MS;
 const WAITS_WHILE_WORKER_ANSWERS: ReadonlySet<ProcedureName> = new Set([

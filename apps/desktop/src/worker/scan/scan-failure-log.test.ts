@@ -81,6 +81,8 @@ it("a scan that fails after sign-in logs its error code, and says so to the rend
 
   const outcome = await runtime.handlers.procedures["accounts.connect"]?.({ provider: "gmail" });
   expect(outcome?.status).toBe("connected");
+  if (outcome?.status !== "connected") return;
+  await runtime.handlers.procedures["scan.start"]?.({ accountId: outcome.accountId });
   await runtime.idle();
   await vi.waitFor(() => expect(events.some((e) => e.type === "ScanFailed")).toBe(true));
   expect(lines.some((l) => l.includes("scan failed") && l.includes("provider.failed"))).toBe(true);

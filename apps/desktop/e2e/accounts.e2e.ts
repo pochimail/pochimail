@@ -1,14 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { launchApp } from "./app.ts";
 import { copy } from "./copy.ts";
-import { walkToSetup } from "./onboarding.ts";
+import { notNow, startChecking, walkToSetup } from "./onboarding.ts";
 
 // Guards: a Remove button that does not reach the worker, leaves the account listed, or removes the wrong one; a long title whose lines overlap, or a long toast cut before its instruction.
 test("a user removes an account from Settings, and Welcome returns after the last one", async () => {
   const running = await launchApp({ firstRun: true });
   const { page } = running;
   try {
-    await test.step("Connect the fixture accounts", () => walkToSetup(page));
+    await test.step("Connect the fixture accounts and read them", async () => {
+      await walkToSetup(page);
+      await startChecking(page);
+    });
     await running.open("/settings");
     const accounts = page.getByRole("region", { name: copy("settings.accounts") });
     const remove = accounts.getByRole("button", {
@@ -63,6 +66,7 @@ test("adding an account that is already connected says so and opens it", async (
   const { page } = running;
   try {
     await walkToSetup(page);
+    await startChecking(page);
     await running.open("/settings");
     await page.getByRole("button", { name: copy("switcher.add") }).click();
     const dialog = page.getByRole("dialog", { name: copy("connect.title") });
@@ -76,8 +80,9 @@ test("adding an account that is already connected says so and opens it", async (
       await form.getByRole("button", { name: copy("connect.password.submit") }).click();
     };
     await addByPassword();
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await notNow(page);
     await running.open("/settings");
+    await notNow(page);
     await page.getByRole("button", { name: copy("switcher.add") }).click();
     await addByPassword();
     await expect(dialog.getByRole("alert")).toBeVisible();
@@ -87,6 +92,7 @@ test("adding an account that is already connected says so and opens it", async (
       page.getByRole("heading", { level: 1, name: copy("overview.title") }),
     ).toBeVisible();
     await running.open("/settings");
+    await notNow(page);
     await expect(
       page
         .getByRole("region", { name: copy("settings.accounts") })

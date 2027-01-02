@@ -19,10 +19,13 @@ import { reconnectNote } from "#renderer/lib/failure-words.ts";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import { useNeedsReauth, useReconnect } from "#renderer/lib/needs-reauth.tsx";
 import { accountsQuery, syncStatusQuery } from "#renderer/lib/query/account-queries.ts";
+import { FirstReadDialog } from "#renderer/lib/read-depth/first-read-dialog.tsx";
+import { FurtherBackDialog } from "#renderer/lib/read-depth/further-back-dialog.tsx";
 import type { SignInLoss } from "#renderer/lib/scan-failure.ts";
 import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
 import { SettingsSection } from "#renderer/lib/settings-section.tsx";
 import { useLabelFolders } from "#renderer/lib/use-label-folders.ts";
+import { useReadingAccounts } from "#renderer/lib/use-reading-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import { RemoveAccountDialog } from "./remove-account-dialog.tsx";
@@ -69,6 +72,39 @@ function RemoveAccount({ account }: { account: SettingsAccount }) {
         {t("accounts.remove")}
       </Button>
       {confirming && <RemoveAccountDialog account={account} onClose={() => setConfirming(false)} />}
+    </>
+  );
+}
+
+/** Reading further back, or for the first time, once no read is under way. */
+function ReadDepthAction({ account }: { account: SettingsAccount }) {
+  const t = useT();
+  const entry = useReadingAccounts()?.find(({ accountId }) => accountId === account.id);
+  const [asking, setAsking] = useState(false);
+  const first = entry?.state === "waiting";
+  const further = entry?.state === "read" && entry.since !== null;
+  return (
+    <>
+      {first || further ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label={`${t(first ? "setup.start" : "readDepth.further")}: ${account.displayName}`}
+          onClick={() => setAsking(true)}
+        >
+          {t(first ? "setup.start" : "readDepth.further")}
+        </Button>
+      ) : null}
+      {asking && first ? (
+        <FirstReadDialog
+          accountId={account.id}
+          onClose={() => setAsking(false)}
+          onStarted={() => setAsking(false)}
+        />
+      ) : null}
+      {asking && !first ? (
+        <FurtherBackDialog accountId={account.id} onClose={() => setAsking(false)} />
+      ) : null}
     </>
   );
 }
@@ -126,6 +162,7 @@ function SignedInAccount({ account }: { account: SettingsAccount }) {
             {t("error.tryAgain")}
           </Button>
         )}
+        <ReadDepthAction account={account} />
         <RemoveAccount account={account} />
       </AccountActions>
       <LabelFolders accountId={account.id} />
