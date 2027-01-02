@@ -25,7 +25,7 @@ import { GmailSync, type GmailSyncOptions } from "./sync.ts";
 const STATE_CONCURRENCY = 10;
 
 const webUrl = (address: string, id: string): string =>
-  `https://mail.google.com/mail/u/${encodeURIComponent(address)}/#all/${encodeURIComponent(id)}`;
+  `https://mail.google.com/mail/?authuser=${encodeURIComponent(address)}#all/${encodeURIComponent(id)}`;
 
 interface GmailProviderDeps extends Identity {
   readonly http: RateLimitedClient;
