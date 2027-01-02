@@ -46,7 +46,11 @@ const line = (emails: number) => ({
 
 const setWindowTheme = vi.fn(async (_theme: "light" | "dark") => undefined);
 
-const setup = (initialPath = "/overview", theme: "system" | "light" | "dark" = "system") => {
+const setup = (
+  initialPath = "/overview",
+  theme: "system" | "light" | "dark" = "system",
+  needsReauth: OutputOf<"app.state">["needsReauth"] = [],
+) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
   port2.start();
@@ -63,7 +67,7 @@ const setup = (initialPath = "/overview", theme: "system" | "light" | "dark" = "
   };
   serveRpc(fromDomPort(port2), silentLogger, {
     procedures: {
-      "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth: [] }),
+      "app.state": () => ({ status: "ready" as const, hasConnectedAccount: true, needsReauth }),
       "accounts.list": () => [
         { id: "a1", provider: "gmail" as const, displayName: "ann@example.test" },
         { id: "a2", provider: "graph" as const, displayName: "ann@work.example.test" },
@@ -332,6 +336,26 @@ describe("app frame", () => {
     ).not.toBeNull();
     expect(
       screen.getByRole("menuitemradio", { name: "All accounts" }).querySelector("[data-provider]"),
+    ).toBeNull();
+  });
+
+  it("keeps a signed-out account's logo and puts the warning beside its state (guards a warning that hides the provider)", async () => {
+    setup("/overview", "system", [
+      { accountId: "a2", provider: "Outlook", reason: "auth-expired" },
+    ]);
+    await sidebar();
+    await userEvent.click(await screen.findByRole("button", { name: "Account: All accounts" }));
+
+    const lost = await screen.findByRole("menuitemradio", { name: "ann@work.example.test" });
+    await waitFor(() => expect(lost.querySelector('[data-icon="warn"]')).not.toBeNull());
+    expect(lost.querySelector('[data-slot="provider-icon"][data-provider="graph"]')).not.toBeNull();
+    const state = document.getElementById(lost.getAttribute("aria-describedby") ?? "");
+    expect(state?.querySelector('[data-icon="warn"]')).not.toBeNull();
+    expect(state?.textContent).toContain("Signed out");
+    expect(
+      screen
+        .getByRole("menuitemradio", { name: "ann@example.test" })
+        .querySelector('[data-icon="warn"]'),
     ).toBeNull();
   });
 

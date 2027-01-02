@@ -18,7 +18,7 @@ export function ProviderIcon({ provider }: { provider: string }) {
   );
 }
 
-/** An account's address where it stands alone, with its provider's logo. */
+/** A line about one account, its address or a title naming it, led by the provider's logo. */
 export function AccountAddress({
   provider,
   children,
