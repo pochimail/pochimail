@@ -29,6 +29,10 @@ it("tells a refusal for good from a server failure and from anything else", () =
   }
 });
 
+it("keeps the status of every refusal, so the log can say it", () => {
+  for (const status of [400, 500, 503]) expect(refusedByStatus(status, "no").status).toBe(status);
+});
+
 it("holds a page where the server fails on most messages, and not for one among others", () => {
   expect(serverFailureHolds(1, 1)).toBe(false);
   expect(serverFailureHolds(48, 1)).toBe(false);

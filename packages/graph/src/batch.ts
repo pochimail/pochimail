@@ -30,8 +30,11 @@ interface Round {
 
 const itemError = (status: number | undefined): MailProviderError => {
   if (status === 401) return new AuthExpired();
-  if (status === 404) return new ProviderFailed("A message no longer exists");
-  return new ProviderFailed(`Graph answered ${status ?? "nothing"} for a request of a batch`);
+  if (status === 404) return new ProviderFailed("A message no longer exists", status);
+  return new ProviderFailed(
+    `Graph answered ${status ?? "nothing"} for a request of a batch`,
+    status,
+  );
 };
 
 const request = (item: BatchItem, index: number) => ({
