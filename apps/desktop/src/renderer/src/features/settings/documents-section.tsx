@@ -4,20 +4,19 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FolderProps, FolderTrail, folderLabel } from "#renderer/lib/folder-control.tsx";
 import { documentKindsQuery } from "#renderer/lib/query/document-queries.ts";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
-import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
-import { SettingsSection } from "#renderer/lib/settings-section.tsx";
+import { SettingsLabel, SettingsRow, SettingsSection } from "#renderer/lib/settings-section.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
 export function FolderRow(props: FolderProps) {
   const t = useT();
   return (
-    <li className={SETTINGS_ROW}>
-      <span className="min-w-48 flex-1 text-body font-medium">{folderLabel(props.folder, t)}</span>
+    <SettingsRow>
+      <SettingsLabel>{folderLabel(props.folder, t)}</SettingsLabel>
       <span className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-2 text-ui">
         <FolderTrail {...props} />
       </span>
-    </li>
+    </SettingsRow>
   );
 }
 
@@ -34,7 +33,7 @@ export function DocumentsSection() {
   if (accountIds.length === 0) return null;
   return (
     <SettingsSection id="settings-documents" title={t("documents.title")}>
-      {kinds.isPending && <li aria-hidden="true" className={`${SETTINGS_ROW} h-16`} />}
+      {kinds.isPending && <SettingsRow aria-hidden="true" className="h-16" />}
       {kinds.data !== undefined && (
         <FolderRow
           folder={kinds.data.fallback}
@@ -44,12 +43,12 @@ export function DocumentsSection() {
         />
       )}
       {kinds.isError && (
-        <li role="alert" className={SETTINGS_ROW}>
-          <span className="min-w-48 flex-1 text-body font-medium">{t("documents.says.error")}</span>
+        <SettingsRow role="alert">
+          <SettingsLabel>{t("documents.says.error")}</SettingsLabel>
           <Button variant="secondary" size="sm" onClick={() => void kinds.refetch()}>
             {t("documents.retry")}
           </Button>
-        </li>
+        </SettingsRow>
       )}
     </SettingsSection>
   );

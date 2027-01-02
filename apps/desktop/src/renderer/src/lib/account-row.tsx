@@ -1,7 +1,12 @@
 import { Icon } from "@pochimail/ui/components/icon";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import type { ComponentProps, ReactNode } from "react";
+import { accountStateWords, useAccountStates } from "#renderer/lib/account-states.ts";
 import { ProviderIcon } from "#renderer/lib/provider-icon.tsx";
+import type { OutputOf } from "#shared/ipc/contract.ts";
+
+type Account = OutputOf<"accounts.list">[number];
 
 export function AccountRow({ className, ...props }: ComponentProps<"li">) {
   return (
@@ -71,5 +76,19 @@ export function AccountActions({ className, ...props }: ComponentProps<"span">) 
       )}
       {...props}
     />
+  );
+}
+
+/** A connected account with what it is doing. */
+export function AccountStateRow({ account }: { readonly account: Account }) {
+  const t = useT();
+  const stateOf = useAccountStates();
+  return (
+    <AccountRow>
+      <AccountGlyph provider={account.provider} />
+      <AccountText address={account.displayName}>
+        {accountStateWords(stateOf(account.id), t)}
+      </AccountText>
+    </AccountRow>
   );
 }

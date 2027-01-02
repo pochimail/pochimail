@@ -7,8 +7,7 @@ import { ObjectIcon } from "@pochimail/ui/illustrations/object-icon";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { AccountGlyph, AccountRow, AccountText } from "#renderer/lib/account-row.tsx";
-import { accountStateWords, useAccountStates } from "#renderer/lib/account-states.ts";
+import { AccountRow, AccountStateRow } from "#renderer/lib/account-row.tsx";
 import { ConnectChoices, WaitingState } from "#renderer/lib/connect-choices.tsx";
 import { AccountDialogHead, PasswordSignIn } from "#renderer/lib/password-dialog.tsx";
 import type { PasswordChoice } from "#renderer/lib/password-form.tsx";
@@ -35,7 +34,6 @@ function Notice({ children }: { readonly children: ReactNode }) {
 function ConnectedList() {
   const t = useT();
   const { accounts, list } = useSelectedAccounts();
-  const stateOf = useAccountStates();
   return (
     <section aria-labelledby="add-account-connected" className="min-w-0">
       <h3
@@ -46,12 +44,7 @@ function ConnectedList() {
       </h3>
       <ul className="m-0 mt-1 list-none p-0">
         {list.map((account) => (
-          <AccountRow key={account.id}>
-            <AccountGlyph provider={account.provider} />
-            <AccountText address={account.displayName}>
-              {accountStateWords(stateOf(account.id), t)}
-            </AccountText>
-          </AccountRow>
+          <AccountStateRow key={account.id} account={account} />
         ))}
         {accounts.isError && (
           <AccountRow role="alert">

@@ -90,7 +90,7 @@ export function SenderMailList({
   };
   return (
     <>
-      <PanelHead title={domain} back={{ label: backTo, onBack }} />
+      <PanelHead back={{ label: backTo, onBack }}>{domain}</PanelHead>
       {body()}
     </>
   );

@@ -81,7 +81,7 @@ export function DocumentSheet({
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
       <SheetContent withClose={false}>
-        <PanelHead title={sender} />
+        <PanelHead>{sender}</PanelHead>
         <SheetDescription className="-mt-3">{fullDayOf(locale, file.receivedAt)}</SheetDescription>
         <Facts rows={facts} />
         {(openEmail !== null || action !== null) && (

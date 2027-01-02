@@ -1,5 +1,7 @@
-import type { ReactNode } from "react";
+import { cn } from "@pochimail/ui/lib/utils";
+import type { ComponentProps, ReactNode } from "react";
 import { SectionHeader, SectionTitle } from "./screen-heading.tsx";
+import { SETTINGS_ROW } from "./settings-row.ts";
 
 export function SettingsSection({
   id,
@@ -26,4 +28,12 @@ export function SettingsSection({
       <ul className="m-0 mt-1.5 list-none p-0">{children}</ul>
     </section>
   );
+}
+
+export function SettingsRow({ className, ...props }: ComponentProps<"li">) {
+  return <li className={cn(SETTINGS_ROW, className)} {...props} />;
+}
+
+export function SettingsLabel({ className, ...props }: ComponentProps<"span">) {
+  return <span className={cn("min-w-48 flex-1 text-body font-medium", className)} {...props} />;
 }

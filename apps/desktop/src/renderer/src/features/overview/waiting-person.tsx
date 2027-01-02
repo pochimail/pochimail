@@ -1,5 +1,6 @@
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useState } from "react";
+import { companyOf } from "#renderer/lib/company-of.ts";
 import { PanelHead } from "#renderer/lib/panel-head.tsx";
 import { EmailFoot, Facts } from "#renderer/lib/panel-parts.tsx";
 import { SenderMailList } from "#renderer/lib/sender-mail-list.tsx";
@@ -32,8 +33,7 @@ export function WaitingPerson({
   });
   const domain = row.domain;
   const email = useOpenEmail()(row.accountId, row.messageId);
-  // A person at a free mail host is no company, so has no list.
-  const company = domain !== null && row.senderKey.startsWith("d:") ? domain : undefined;
+  const company = companyOf(row);
   const facts: (readonly [string, string])[] = [
     filter === "waiting"
       ? [t("waiting.person.waited"), waited]
@@ -52,10 +52,9 @@ export function WaitingPerson({
     );
   return (
     <>
-      <PanelHead
-        title={domain ?? t("waiting.noDomain")}
-        back={{ label: t(`waiting.title.${filter}`), onBack }}
-      />
+      <PanelHead back={{ label: t(`waiting.title.${filter}`), onBack }}>
+        {domain ?? t("waiting.noDomain")}
+      </PanelHead>
       <Facts rows={facts} />
       <EmailFoot
         onAll={company === undefined ? undefined : () => setListing(true)}

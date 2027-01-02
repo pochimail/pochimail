@@ -1,44 +1,48 @@
-import { Masthead, MastheadSay, MastheadTitle } from "@pochimail/ui/components/masthead";
+import { Masthead, MastheadSay } from "@pochimail/ui/components/masthead";
 import { PochiPresence, type PochiState } from "@pochimail/ui/components/pochi-presence";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
 import type { ReactNode } from "react";
 
-export function GateMasthead({
-  title,
-  step,
-  pose,
-  says,
-  children,
-}: {
-  readonly title: string;
-  readonly step: ReactNode;
-  readonly pose: Exclude<PochiState, "lookToward">;
-  readonly says: ReactNode;
-  readonly children?: ReactNode;
-}) {
+export function GateMasthead({ children }: { readonly children: ReactNode }) {
   return (
     <Masthead universe="setup" size="gateShort">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 [@media(max-height:620px)]:max-w-[calc(100cqw-16rem)]">
-        <MastheadTitle>{title}</MastheadTitle>
-        {step}
-      </div>
-      <div role="status" aria-live="polite">
-        <MastheadSay
-          size="sm"
-          pochi={
-            <PochiPresence
-              state={pose}
-              size="md"
-              className="w-21 @min-tablet/masthead:[@media(min-height:820px)]:w-32 [&_[data-slot=pochi]]:w-full"
-            />
-          }
-        >
-          {says}
-        </MastheadSay>
-      </div>
       {children}
     </Masthead>
+  );
+}
+
+/** The screen's title with its step, beside the gate's controls on a short window. */
+export function GateHeading({ children }: { readonly children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 [@media(max-height:620px)]:max-w-[calc(100cqw-16rem)]">
+      {children}
+    </div>
+  );
+}
+
+export function GateSays({
+  pose,
+  children,
+}: {
+  readonly pose: Exclude<PochiState, "lookToward">;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div role="status" aria-live="polite">
+      <MastheadSay
+        size="sm"
+        pochi={
+          <PochiPresence
+            state={pose}
+            size="md"
+            className="w-21 @min-tablet/masthead:[@media(min-height:820px)]:w-32 [&_[data-slot=pochi]]:w-full"
+          />
+        }
+      >
+        {children}
+      </MastheadSay>
+    </div>
   );
 }
 

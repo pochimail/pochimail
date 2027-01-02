@@ -16,7 +16,7 @@ import { useState } from "react";
 import { LoadMore } from "#renderer/lib/load-more.tsx";
 import { activityDetailQuery, activityTarget } from "#renderer/lib/query/activity-query.ts";
 import { RetryButton, RetryLine } from "#renderer/lib/retry-line.tsx";
-import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
+import { senderLabel, useSenderNames } from "#renderer/lib/use-sender-names.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import {
@@ -154,7 +154,7 @@ function SheetBody({
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
   const detail = useInfiniteQuery(activityDetailQuery(client, activityTarget(entry), account));
   const senders = detail.data?.pages.flatMap((page) => page.senders) ?? [];
-  const { nameOf, settled } = useSenderNames(senders);
+  const names = useSenderNames(senders);
   const pickable = senders.filter((sender) => sender.undo === "available");
   const count =
     entry.changedCount -
@@ -192,10 +192,7 @@ function SheetBody({
             <SenderLine
               key={key}
               sender={sender}
-              name={
-                nameOf(sender.accountId, sender.messageId) ??
-                (settled ? (sender.domain ?? t("review.row.unknownSender")) : "…")
-              }
+              name={senderLabel(sender, names, t)}
               picked={sender.undo === "available" ? !skipped.has(key) : undefined}
               boxed={pickable.length > 0}
               onPick={() => toggle(key)}

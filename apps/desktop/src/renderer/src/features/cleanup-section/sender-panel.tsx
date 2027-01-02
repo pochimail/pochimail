@@ -2,6 +2,7 @@ import type { EmailType } from "@pochimail/classification/model/email-type";
 import { Button } from "@pochimail/ui/components/button";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useState } from "react";
+import { companyOf } from "#renderer/lib/company-of.ts";
 import { PanelHead } from "#renderer/lib/panel-head.tsx";
 import { EmailFoot } from "#renderer/lib/panel-parts.tsx";
 import { ProtectedConfirm } from "#renderer/lib/protected-confirm.tsx";
@@ -45,8 +46,7 @@ function SenderPanel({
     row.confidence !== "protected" || accepted || (decision !== null && decision !== "keep");
   const offered = DECISIONS.filter((each) => possible(row, each) === each);
   const email = useOpenEmail()(row.accountId, row.messageId);
-  // A person at a free mail host is no company, so has no list.
-  const company = row.senderKey.startsWith("d:") ? (row.domain ?? undefined) : undefined;
+  const company = companyOf(row);
   if (listing && company !== undefined)
     return (
       <SenderMailList
@@ -58,7 +58,7 @@ function SenderPanel({
     );
   return (
     <section aria-label={name} className="flex min-w-0 flex-1 flex-col gap-3">
-      <PanelHead title={name} back={{ label: backTo, onBack: onClose }} />
+      <PanelHead back={{ label: backTo, onBack: onClose }}>{name}</PanelHead>
       <p className="m-0 text-caption text-muted-foreground">
         {[
           t("review.row.emails", { count: row.emails }),

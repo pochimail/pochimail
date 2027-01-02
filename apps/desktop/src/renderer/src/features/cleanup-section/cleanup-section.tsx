@@ -106,7 +106,7 @@ export function CleanupSection({
   if (waiting || failed || totals === undefined || (emails === 0 && outcome === null))
     return (
       <>
-        <PanelHead title={title} back={back} />
+        <PanelHead back={back}>{title}</PanelHead>
         <SectionNothing
           state={nothingState(waiting, failed, totals)}
           onRetry={() => {
@@ -150,7 +150,7 @@ export function CleanupSection({
         />
       )}
       <div hidden={openedNow !== null} className="contents [&[hidden]]:hidden">
-        <PanelHead title={title} back={back} />
+        <PanelHead back={back}>{title}</PanelHead>
         <SectionStatus
           type={type}
           busy={moving}
