@@ -36,7 +36,7 @@ import { ActivitySheet, SheetNotes } from "./activity-sheet.tsx";
 import { ActivityTiles } from "./activity-tiles.tsx";
 import { type ActivityEntry, isUnmoved, type Log, logOf } from "./activity-words.ts";
 import { FollowedSenders } from "./followed-senders.tsx";
-import { useActivityUndo } from "./use-activity-undo.ts";
+import { UndoingId, useActivityUndo } from "./use-activity-undo.ts";
 
 function Loading({ label }: { readonly label: string }) {
   return (
@@ -98,35 +98,21 @@ function StaleRead({ onRetry }: { readonly onRetry: () => void }) {
   );
 }
 
-/** The opened row's sheet; it closes itself once its Undo has put everything back. */
+/** The opened row's sheet: what happened, and the senders Undo can still take back. */
 function OpenedEntry({
   entry,
-  account,
-  undo,
+  onUndo,
   onClose,
 }: {
   readonly entry: ActivityEntry;
-  readonly account: string | undefined;
-  readonly undo: ReturnType<typeof useActivityUndo>;
+  readonly onUndo: (skipped: ReadonlySet<string>) => void;
   readonly onClose: () => void;
 }) {
   return (
     <ActivitySheet entry={entry} onClose={onClose}>
       <SheetNotes entry={entry} />
       {isUnmoved(entry) ? null : (
-        <ActivitySenders
-          key={entry.actionId}
-          entry={entry}
-          account={account}
-          disabled={undo.busy}
-          undoingId={undo.undoingId}
-          onUndo={(skipped) =>
-            undo.run(
-              { entry, skipped },
-              { onSuccess: (result) => result.failed === 0 && onClose() },
-            )
-          }
-        />
+        <ActivitySenders key={entry.actionId} entry={entry} onUndo={onUndo} />
       )}
     </ActivitySheet>
   );
@@ -198,12 +184,14 @@ export function ActivityPage() {
                         names={namesOf(entry)}
                         onOpen={() => openRow(entry.actionId)}
                       >
-                        <RowEnd
-                          entry={entry}
-                          disabled={undo.busy}
-                          onUndo={() => undo.run({ entry })}
-                          onCancel={() => undo.cancel(entry)}
-                        />
+                        {(titleId) => (
+                          <RowEnd
+                            entry={entry}
+                            describedBy={titleId}
+                            onUndo={() => undo.run({ entry })}
+                            onCancel={() => undo.cancel(entry)}
+                          />
+                        )}
                       </ActivityRow>
                     ),
                   )}
@@ -217,12 +205,18 @@ export function ActivityPage() {
         )}
       </PageBody>
       {opened === undefined ? null : (
-        <OpenedEntry
-          entry={opened}
-          account={account}
-          undo={undo}
-          onClose={() => openRow(undefined)}
-        />
+        <UndoingId value={undo.undoingId}>
+          <OpenedEntry
+            entry={opened}
+            onUndo={(skipped) =>
+              undo.run(
+                { entry: opened, skipped },
+                { onSuccess: (result) => result.failed === 0 && openRow(undefined) },
+              )
+            }
+            onClose={() => openRow(undefined)}
+          />
+        </UndoingId>
       )}
     </main>
   );

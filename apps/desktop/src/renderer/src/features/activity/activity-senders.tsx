@@ -3,15 +3,18 @@ import { PickButton } from "@pochimail/ui/components/pick-button";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { useSearch } from "@tanstack/react-router";
+import { type ReactNode, useContext, useState } from "react";
 import { LoadMore } from "#renderer/lib/load-more.tsx";
 import { activityDetailQuery, activityTarget } from "#renderer/lib/query/activity-query.ts";
+import { useMoving } from "#renderer/lib/query/review-queries.ts";
 import { RetryButton, RetryLine } from "#renderer/lib/retry-line.tsx";
 import { senderLabel, useSenderNames } from "#renderer/lib/use-sender-names.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import type { ActivityEntry } from "./activity-words.ts";
 import { senderKeyOf } from "./undo-entry.ts";
+import { UndoingId } from "./use-activity-undo.ts";
 
 type Sender = OutputOf<"activity.detail">["senders"][number];
 
@@ -63,19 +66,16 @@ function SendersLoading() {
 /** The senders of a moved row, all picked to start, and the Undo of those still picked. */
 export function ActivitySenders({
   entry,
-  account,
-  disabled,
-  undoingId,
   onUndo,
 }: {
   readonly entry: ActivityEntry;
-  readonly account: string | undefined;
-  readonly disabled: boolean;
-  readonly undoingId: string | undefined;
   readonly onUndo: (skipped: ReadonlySet<string>) => void;
 }) {
   const t = useT();
   const client = useWorkerClient();
+  const { account } = useSearch({ strict: false });
+  const busy = useMoving();
+  const undoing = useContext(UndoingId) === entry.actionId;
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
   const detail = useInfiniteQuery(activityDetailQuery(client, activityTarget(entry), account));
   const senders = detail.data?.pages.flatMap((page) => page.senders) ?? [];
@@ -138,12 +138,10 @@ export function ActivitySenders({
         <div className="sticky -bottom-6.5 z-10 -mb-6.5 flex bg-card pt-3 pb-6.5">
           <Button
             className="h-auto min-h-9 whitespace-normal"
-            disabled={disabled || count === 0}
+            disabled={busy || count === 0}
             onClick={() => onUndo(skipped)}
           >
-            {undoingId === entry.actionId
-              ? t("activity.undoing.title", { count })
-              : t("activity.undoCount", { count })}
+            {undoing ? t("activity.undoing.title", { count }) : t("activity.undoCount", { count })}
           </Button>
         </div>
       ) : null}

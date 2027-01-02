@@ -8,6 +8,7 @@ import { Masthead, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { darkDecorator } from "@pochimail/ui/components/story-utils";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type * as React from "react";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { UnreadState } from "#renderer/lib/unread-state.tsx";
@@ -113,12 +114,14 @@ function Page({
                       names={row.outcome === "failed" ? "" : "Status Monitor, Build Alerts +3"}
                       onOpen={() => undefined}
                     >
-                      <RowEnd
-                        entry={row}
-                        disabled={undoing !== undefined}
-                        onUndo={() => undefined}
-                        onCancel={() => undefined}
-                      />
+                      {(titleId) => (
+                        <RowEnd
+                          entry={row}
+                          describedBy={titleId}
+                          onUndo={() => undefined}
+                          onCancel={() => undefined}
+                        />
+                      )}
                     </ActivityRow>
                   ),
                 )}
@@ -152,9 +155,11 @@ export default {
   parameters: { layout: "fullscreen" },
   decorators: [
     (Story: () => React.ReactElement) => (
-      <div className="w-full">
-        <Story />
-      </div>
+      <QueryClientProvider client={new QueryClient()}>
+        <div className="w-full">
+          <Story />
+        </div>
+      </QueryClientProvider>
     ),
   ],
 };
