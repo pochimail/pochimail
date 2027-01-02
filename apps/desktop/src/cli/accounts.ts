@@ -52,12 +52,14 @@ const remove: Command = {
     const data = await client.call("accounts.remove", { accountId: account.id });
     if (data.status === "failed")
       throw new Stop("failed", `The account was not removed (${data.reason}).`);
-    const { vendor, accessPage } = registrationOf(account.provider);
+    const { oauth, vendor, accessPage } = registrationOf(account.provider);
+    // An app password is only ever deleted by hand, in the email account.
+    const password = oauth === undefined ? "\nYou can now delete its app password." : "";
     const left =
       data.remoteRevoked || vendor === undefined
         ? ""
         : `\n${vendor} may still list Pochimail's access. Remove it ${accessPage === undefined ? `in your ${vendor} account` : `at ${accessPage}`}.`;
-    return { data, text: `Removed ${account.displayName}.${left}` };
+    return { data, text: `Removed ${account.displayName}.${password}${left}` };
   },
 };
 
