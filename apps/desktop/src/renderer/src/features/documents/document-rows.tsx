@@ -59,7 +59,7 @@ function Row({
         onClick={onOpen}
         className={cn("min-w-0 text-left", ROW_ACTION)}
       >
-        <span className="block truncate text-body font-medium" title={sender}>
+        <span className="block truncate text-body font-semibold" title={sender}>
           {shown}
         </span>
       </button>

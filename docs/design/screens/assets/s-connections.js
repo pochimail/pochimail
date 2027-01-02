@@ -30,14 +30,14 @@
   const shelf = (title, rows) => `<section class="shelf2"><h2>${title}</h2><ul class="cos">${rows.map(row).join("")}</ul></section>`;
   const filters = (marks) => `<div class="row toolbar">${marks ? `<div class="seg"><span class="on">All</span><span>To close 1</span><span>Change address 1</span></div>` : ""}<span class="find">Find a company</span></div>`;
   const page = (say, on, body, marks = false) => `${banner({ pose: "idle", say })}<div class="pad cx" style="padding-top:14px">${tabs(on)}${filters(marks)}${body}</div>`;
-  const accounts = () => page("11 accounts in your email.", "accounts",
+  const accounts = () => page("11 accounts in your email", "accounts",
   `${shelf("Newsletters never opened", [["Tuneloft", "Account created", "May 2024", `${ICON.unsub} 24 newsletters`]])}
   ${shelf("No account email for two years", [
     ["Cloudnest", "New sign-in", "September 2024", `${ICON.clip} 2 documents`], ["Quillpad", "Account created", "March 2023"], ["Ferry & Co", "Account created", "October 2022"],
     ["Glasshouse", "Password reset", "May 2021"], ["Birchmail", "Account created", "January 2020", "Marked to change address"], ["Mapfold", "Password reset", "October 2019", "Marked to close"]])}
   ${shelf("Account email in the last two years", [["Northbank", "New sign-in", "December 2026"], ["Paperkite", "Password reset", "February 2026"], ["Tramline Rail", "Account created", "June 2025"]])}
   <span class="btn ghost more">Show 2 closed accounts</span>`, true);
-  const subscriptions = () => page("3 subscriptions in your email.", "subscriptions",
+  const subscriptions = () => page("3 subscriptions in your email", "subscriptions",
   `${shelf("No email this year", [["Parkside Gym", "Plan started", "February 2024"]])}${shelf("Still writing to you", [["Harbor Energy", "Plan started", "January 2024"], ["Reelbox", "Plan started", "January 2025"]])}`);
   const link = ([title, when]) => `<li><div class="two"><b role="button" tabindex="0">${title}</b><span class="cap">${when}</span></div>${ICON.ext}</li>`;
   const links = (title, rows, count = "") => `<h3>${title} <span class="cap">${count}</span></h3><ul class="links">${rows.map(link).join("")}</ul>`;
@@ -51,7 +51,7 @@
   ${links("Documents", [["Invoice", "September 2019"], ["Contract", "August 2017"]], 2)}
   <div class="row foot"><span class="btn">All emails ${ICON.chev}</span><span class="btn ghost" style="margin-left:auto">Not mine</span></div></aside>`;
   const emails = () => `${accounts()}<div class="scrim"></div><aside class="sheet cx">
-  <div class="row" style="justify-content:space-between"><span class="btn sm icon ghost" title="Mapfold">${ICON.back}</span><h2 class="grow">mapfold.example</h2><span class="btn sm icon ghost" title="Close">${ICON.x}</span></div>
+  <div class="row" style="justify-content:space-between"><span class="btn sm icon ghost" title="Mapfold">${ICON.back}</span><h2 class="grow">Mapfold</h2><span class="btn sm icon ghost" title="Close">${ICON.x}</span></div>
   <ul class="links">${[["Your October statement", "Oct 3, 2019"], ["Reset your password", "Oct 1, 2019"], ["What’s new this month", "Sep 12, 2019"]].map(link).join("")}</ul>
   <span class="btn ghost more">Show more</span></aside>`;
   const empty = () => `${banner({ pose: "reading", state: "thinking", say: "I’m still reading your email." })}<div class="pad">${emptyP({ page: true, obj: "key", u: "linked", title: "Accounts, subscriptions and orders appear as I find them." })}</div>`;

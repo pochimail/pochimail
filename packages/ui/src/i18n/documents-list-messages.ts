@@ -1,6 +1,5 @@
 export const documentsListMessages = {
   en: {
-    "documents.confirm.from": { text: "From Pochi", params: [] },
     "documents.confirm.title": {
       text: "Save {count, plural, one {# document} other {# documents}} to this {device}?",
       params: ["count", "device"],
@@ -29,7 +28,6 @@ export const documentsListMessages = {
     "documents.more": { text: "Show more", params: [] },
   },
   fr: {
-    "documents.confirm.from": { text: "De la part de Pochi", params: [] },
     "documents.confirm.title": {
       text: "Enregistrer {count, plural, one {# document} other {# documents}} sur votre {device} ?",
       params: ["count", "device"],
@@ -58,7 +56,6 @@ export const documentsListMessages = {
     "documents.more": { text: "Afficher plus", params: [] },
   },
   ja: {
-    "documents.confirm.from": { text: "Pochiから", params: [] },
     "documents.confirm.title": {
       text: "この{device}に{count, plural, other {#件}}の書類を保存しますか？",
       params: ["count", "device"],

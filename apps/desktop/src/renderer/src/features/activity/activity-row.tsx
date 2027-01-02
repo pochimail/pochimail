@@ -11,7 +11,7 @@ import { type ActivityEntry, drawingOf, needsLook, notesOf, titleOf } from "./ac
 const ROW = "relative -mx-2 flex min-h-13 items-center gap-3 rounded-md px-2 py-1.5 @tablet:gap-4";
 const ART = "h-9 w-11 shrink-0 @tablet:h-10 @tablet:w-13";
 const FIGURE = "shrink-0 text-right font-display text-title-sm leading-none tabular-nums";
-const END = "flex w-24 shrink-0 justify-center text-center @tablet:w-30";
+const END = "flex w-30 shrink-0 justify-center text-center";
 
 /** What can still be done about a row: cancel, undo, or a word on why not. */
 export function RowEnd({
