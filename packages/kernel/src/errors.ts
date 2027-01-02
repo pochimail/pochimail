@@ -98,7 +98,10 @@ export class Conflict extends ProviderError {
 }
 
 export class ProviderFailed extends ProviderError {
-  constructor(message = "Provider request failed") {
+  constructor(
+    message = "Provider request failed",
+    readonly status?: number,
+  ) {
     super("provider.failed", message);
   }
 }

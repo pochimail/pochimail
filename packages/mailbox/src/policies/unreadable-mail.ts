@@ -21,6 +21,8 @@ const FOR_GOOD: ReadonlySet<number> = new Set([400, 403, 410, 422]);
 const SERVER_FAILURE: ReadonlySet<number> = new Set([500, 502, 504]);
 
 export function refusedByStatus(status: number, message: string): ProviderFailed {
-  if (FOR_GOOD.has(status)) return new RefusedForGood(message);
-  return SERVER_FAILURE.has(status) ? new ServerFailed(message) : new ProviderFailed(message);
+  if (FOR_GOOD.has(status)) return new RefusedForGood(message, status);
+  return SERVER_FAILURE.has(status)
+    ? new ServerFailed(message, status)
+    : new ProviderFailed(message, status);
 }

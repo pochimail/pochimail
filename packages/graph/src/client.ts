@@ -71,7 +71,7 @@ function answer({ status, body }: HttpResponse): Result<GraphReply, MailProvider
   if (status === 410 || code === EXPIRED_STATE) return ok({ status: 410, json: null });
   if (status === 401 || status === 404) return ok({ status, json: null });
   const message = `Graph answered ${status}`;
-  return err(status === 400 ? new BadRequest(message) : refusedByStatus(status, message));
+  return err(status === 400 ? new BadRequest(message, status) : refusedByStatus(status, message));
 }
 
 export class GraphClient {
