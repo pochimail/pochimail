@@ -1,6 +1,6 @@
 import { Button } from "@pochimail/ui/components/button";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import type { PlanOutcome, SectionRow } from "./plan-runner.ts";
+import type { PlanOutcome, SectionRow } from "#shared/plan-runner.ts";
 import { useSenderNames } from "./use-sender-names.ts";
 import type { UndoCounts } from "./use-undo-batches.ts";
 

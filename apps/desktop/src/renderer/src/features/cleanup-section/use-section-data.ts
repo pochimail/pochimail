@@ -1,10 +1,10 @@
 import type { EmailType } from "@pochimail/classification/model/email-type";
 import { useQuery } from "@tanstack/react-query";
-import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { sectionQuery } from "#renderer/lib/query/review-queries.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
+import type { CleanupType } from "#shared/cleanup-moves.ts";
 import type { InputOf } from "#shared/ipc/contract.ts";
 import type { SectionTotals } from "./section-plan.ts";
 

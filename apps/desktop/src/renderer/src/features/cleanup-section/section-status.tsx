@@ -1,13 +1,13 @@
 import { Button } from "@pochimail/ui/components/button";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
-import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import { DoneSentence } from "#renderer/lib/done-sentence.tsx";
 import { withMove } from "#renderer/lib/nav-search.ts";
-import type { PlanOutcome } from "#renderer/lib/plan-runner.ts";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import { useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
 import type { UndoCounts } from "#renderer/lib/use-undo-batches.ts";
+import type { CleanupType } from "#shared/cleanup-moves.ts";
+import type { PlanOutcome } from "#shared/plan-runner.ts";
 
 function NextSection({ type }: { readonly type: CleanupType }) {
   const t = useT();

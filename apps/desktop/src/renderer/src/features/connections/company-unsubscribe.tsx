@@ -5,12 +5,6 @@ import type { ReactNode } from "react";
 import { DoneSentence, useNotUnsubscribed } from "#renderer/lib/done-sentence.tsx";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import {
-  type PlanOutcome,
-  planRunner,
-  rowKey,
-  type SectionRow,
-} from "#renderer/lib/plan-runner.ts";
-import {
   companySendersQuery,
   invalidateAfterCleanup,
   PLAN_KEY,
@@ -19,6 +13,7 @@ import {
 import { holdSenderFill } from "#renderer/lib/sender-fill.ts";
 import { type UndoCounts, useUndoBatches } from "#renderer/lib/use-undo-batches.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
+import { type PlanOutcome, planRunner, rowKey, type SectionRow } from "#shared/plan-runner.ts";
 
 /**
  * What a move would reach: in each account where Clean up is sure of every sender of the company,

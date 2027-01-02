@@ -3,12 +3,11 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createContext } from "react";
 import { logFailure } from "#renderer/lib/log-failure.ts";
-import { activityTarget } from "#renderer/lib/query/activity-query.ts";
 import { queryRoots } from "#renderer/lib/query/keys.ts";
 import { invalidateAfterCleanup, MOVE_KEY } from "#renderer/lib/query/review-queries.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
+import { activityTarget, undoEntry } from "#shared/undo-entry.ts";
 import type { ActivityEntry } from "./activity-words.ts";
-import { undoEntry } from "./undo-entry.ts";
 
 type Move = { entry: ActivityEntry; skipped?: ReadonlySet<string> | undefined };
 

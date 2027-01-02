@@ -1,6 +1,7 @@
+import type { EmailType } from "@pochimail/classification/model/email-type";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
-import type { CleanupType, Decision } from "./cleanup-types.ts";
+import type { Decision } from "./cleanup-moves.ts";
 
 /** A row of Clean up's sender lists: what a move acts on. */
 export type SectionRow = OutputOf<"review.senders">["items"][number];
@@ -41,11 +42,7 @@ type Tally = {
 const movable = (kind: "archive" | "trash") =>
   kind === "archive" ? { inboxOnly: true as const } : {};
 
-export function planRunner(
-  client: RpcClient,
-  type: CleanupType,
-  onMoved: (emails: number) => void,
-) {
+export function planRunner(client: RpcClient, type: EmailType, onMoved: (emails: number) => void) {
   const batchId = `batch_${crypto.randomUUID()}`;
   const tally: Tally = {
     moved: 0,

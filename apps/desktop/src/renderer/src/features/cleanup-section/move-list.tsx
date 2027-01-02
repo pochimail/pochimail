@@ -3,10 +3,10 @@ import { LedgerCount, LedgerLabel, LedgerRow } from "@pochimail/ui/components/le
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
-import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import { PanelState } from "#renderer/lib/panel-state.tsx";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import { useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
+import type { CleanupType } from "#shared/cleanup-moves.ts";
 
 export function MoveList({ onPick }: { readonly onPick: (type: CleanupType) => void }) {
   const t = useT();

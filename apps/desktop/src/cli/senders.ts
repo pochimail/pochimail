@@ -1,5 +1,4 @@
 import { EMAIL_TYPES, type EmailType } from "@pochimail/classification/model/email-type";
-import type { RpcClient } from "#shared/ipc/client.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import { type Command, Stop } from "./command.ts";
 import {
@@ -14,28 +13,9 @@ import {
   senderNames,
   size,
 } from "./reading.ts";
+import { emailTypeNamed, senderRows } from "./sender-rows.ts";
 
 type Row = OutputOf<"review.senders">["items"][number];
-
-const emailTypeNamed = (name: string): EmailType => {
-  const type = EMAIL_TYPES.find((each) => each === name);
-  if (type === undefined)
-    throw new Stop("usage", `No such type. One of: ${EMAIL_TYPES.join(", ")}`);
-  return type;
-};
-
-const senderRows = async (
-  client: RpcClient,
-  query: { accountIds: string[]; type: EmailType; domain?: string },
-  all: boolean,
-) => {
-  const pages = await everyPage(
-    (cursor) =>
-      client.call("review.senders", { ...query, ...(cursor === undefined ? {} : { cursor }) }),
-    all,
-  );
-  return { total: pages[0]?.total ?? 0, items: pages.flatMap((page) => page.items) };
-};
 
 const marks = (row: Row): string =>
   [

@@ -1,5 +1,10 @@
+import {
+  CLEANUP_TYPES,
+  type CleanupType,
+  moveOf,
+  type SECTION_DECISION,
+} from "#shared/cleanup-moves.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
-import { CLEANUP_TYPES, type CleanupType, SECTION_DECISION } from "./cleanup-types.ts";
 import type { ScanFailure, ScanFailureReason } from "./scan-failure.ts";
 
 type SectionTotals = OutputOf<"review.section">;
@@ -7,14 +12,7 @@ export type Sections = Readonly<Record<CleanupType, SectionTotals>>;
 type DocumentKinds = OutputOf<"documents.kinds">["kinds"];
 export type Act = (typeof SECTION_DECISION)[CleanupType];
 
-export interface Move {
-  readonly type: CleanupType;
-  readonly act: Act;
-  readonly senders: number;
-  readonly unsubscribable: number;
-  readonly emails: number;
-  readonly sizeBytes: number | null;
-}
+export type Move = ReturnType<typeof moveOf>;
 
 interface YourCall {
   readonly type: CleanupType;
@@ -30,30 +28,12 @@ export interface Cleanup {
   readonly bar: readonly { readonly pattern: Act | "call" | "stays"; readonly emails: number }[];
 }
 
-const actOf = (type: CleanupType, unsubscribable: number): Act =>
-  SECTION_DECISION[type] === "unsubscribe" && unsubscribable === 0
-    ? "archive"
-    : SECTION_DECISION[type];
-
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 
 const yourCallsOf = (sections: Sections): YourCall[] =>
   CLEANUP_TYPES.map((type) => ({ type, emails: sections[type].call.emails }))
     .filter((call) => call.emails > 0)
     .sort((a, b) => b.emails - a.emails);
-
-export const moveOf = (type: CleanupType, section: SectionTotals): Move => {
-  const { sure } = section;
-  const act = actOf(type, sure.unsubscribable);
-  return {
-    type,
-    act,
-    senders: act === "archive" ? sure.archivableSenders : sure.senders,
-    unsubscribable: sure.unsubscribable,
-    emails: act === "trash" ? sure.emails : sure.archivableEmails,
-    sizeBytes: act === "trash" ? sure.sizeBytes : sure.archivableBytes,
-  };
-};
 
 export const movesOf = (sections: Sections): Move[] =>
   CLEANUP_TYPES.map((type) => moveOf(type, sections[type]))

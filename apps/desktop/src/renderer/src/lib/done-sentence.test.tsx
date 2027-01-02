@@ -7,9 +7,9 @@ import { afterEach, expect, it } from "vitest";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
+import type { SectionRow } from "#shared/plan-runner.ts";
 import { silentLogger } from "#test-support/silent-logger.ts";
 import { DoneSentence } from "./done-sentence.tsx";
-import type { SectionRow } from "./plan-runner.ts";
 import { WorkerClientProvider } from "./worker-context.tsx";
 
 afterEach(cleanup);

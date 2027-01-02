@@ -1,11 +1,30 @@
-import { activityDetailPage, activityTarget } from "#renderer/lib/query/activity-query.ts";
 import { UNDO_SENDERS_MAX } from "#shared/ipc/cleanup-contract.ts";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
-import type { ActivityEntry } from "./activity-words.ts";
 
+type ActivityEntry = OutputOf<"activity.list">["entries"][number];
 type Sender = OutputOf<"activity.detail">["senders"][number];
+type ActivityTarget = { readonly batchId: string } | { readonly actionId: string };
 type Undone = OutputOf<"cleanup.undo">;
+
+/** What an Activity row stands for: a move of many emails, or one action. */
+export const activityTarget = (entry: {
+  readonly actionId: string;
+  readonly batchId?: string | undefined;
+}): ActivityTarget =>
+  entry.batchId === undefined ? { actionId: entry.actionId } : { batchId: entry.batchId };
+
+export const activityDetailPage = (
+  client: RpcClient,
+  target: ActivityTarget,
+  account: string | undefined,
+  cursor: string | undefined,
+) =>
+  client.call("activity.detail", {
+    ...target,
+    ...(account === undefined ? {} : { accountIds: [account] }),
+    ...(cursor === undefined ? {} : { cursor }),
+  });
 
 export const senderKeyOf = ({ accountId, senderKey }: Sender): string =>
   JSON.stringify([accountId, senderKey]);
