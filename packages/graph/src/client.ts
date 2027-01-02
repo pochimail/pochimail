@@ -1,21 +1,11 @@
 import type { OAuthTokenSource } from "@pochimail/accounts/ports/oauth";
 import type { MailProviderError } from "@pochimail/actions/ports/mail-commands";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
-import {
-  AuthExpired,
-  Cancelled,
-  Offline,
-  ProviderFailed,
-  RateLimited,
-} from "@pochimail/kernel/errors";
 import type { AccountId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import { RefusedForGood, refusedByStatus } from "@pochimail/mailbox/policies/unreadable-mail";
-import {
-  type HttpClientError,
-  type HttpResponse,
-  RequestFailedError,
-} from "@pochimail/net/egress/http-client";
+import { createBearerSender } from "@pochimail/net/egress/bearer-request";
+import type { HttpResponse } from "@pochimail/net/egress/http-client";
 import type { RateLimitedClient } from "@pochimail/net/egress/rate-limit";
 import { errorSchema, GRAPH_BASE, GRAPH_ROOT, IMMUTABLE_IDS } from "./api.ts";
 
@@ -47,13 +37,6 @@ const EXPIRED_STATE = "syncstatenotfound";
 // A few at a time, so a long list does not book its whole allowance before the first answer.
 const AT_ONCE = 4;
 
-function transportError(error: HttpClientError | RateLimited): MailProviderError {
-  if (error instanceof RateLimited) return error;
-  if (error.kind === "cancelled") return new Cancelled();
-  if (error.kind === "blocked") return new ProviderFailed("Graph host is not allowed");
-  return new Offline(error instanceof RequestFailedError && error.unsent);
-}
-
 function parsed(body: string): unknown {
   try {
     return JSON.parse(body) as unknown;
@@ -75,7 +58,16 @@ function answer({ status, body }: HttpResponse): Result<GraphReply, MailProvider
 }
 
 export class GraphClient {
-  constructor(private readonly deps: GraphClientDeps) {}
+  private readonly send: ReturnType<typeof createBearerSender>;
+
+  constructor(deps: GraphClientDeps) {
+    this.send = createBearerSender({
+      http: deps.http,
+      tokens: deps.tokens,
+      account: { id: deps.accountId },
+      blockedMessage: "Graph host is not allowed",
+    });
+  }
 
   /** One reply per message, in the order of the ids; `rest` follows the message's own URL. */
   async perMessage(
@@ -108,49 +100,20 @@ export class GraphClient {
     return this.call(call);
   }
 
-  private async call(call: GraphRequest): AsyncResult<GraphReply, MailProviderError> {
-    if (call.signal.aborted) return err(new Cancelled());
-    const first = await this.once(call, false);
-    if (!first.ok || first.value.status !== 401) return first;
-    const second = await this.once(call, true);
-    if (second.ok && second.value.status === 401) return err(new AuthExpired());
-    return second;
-  }
-
-  private async accessToken(
-    signal: CancelSignal,
-    refresh: boolean,
-  ): AsyncResult<string, MailProviderError> {
-    const { tokens } = this.deps;
-    const token = refresh ? await tokens.refresh(signal) : await tokens.token(signal);
-    if (token.ok) return ok(token.value.token);
-    const error = token.error;
-    // Without a token the request is never made.
-    if (error instanceof Offline) return err(new Offline(true));
-    if (error instanceof AuthExpired) return err(error);
-    return err(new ProviderFailed("Could not get an access token"));
-  }
-
-  private async once(
-    call: GraphRequest,
-    refresh: boolean,
-  ): AsyncResult<GraphReply, MailProviderError> {
-    const token = await this.accessToken(call.signal, refresh);
-    if (!token.ok) return token;
-    const response = await this.deps.http.request({
-      url: call.url,
-      method: call.body === undefined ? "GET" : "POST",
-      headers: {
-        authorization: `Bearer ${token.value}`,
-        prefer: call.prefer === undefined ? IMMUTABLE_IDS : `${IMMUTABLE_IDS}, ${call.prefer}`,
-        ...(call.body === undefined ? {} : { "content-type": "application/json" }),
+  private call(call: GraphRequest): AsyncResult<GraphReply, MailProviderError> {
+    return this.send(
+      {
+        url: call.url,
+        method: call.body === undefined ? "GET" : "POST",
+        headers: {
+          prefer: call.prefer === undefined ? IMMUTABLE_IDS : `${IMMUTABLE_IDS}, ${call.prefer}`,
+          ...(call.body === undefined ? {} : { "content-type": "application/json" }),
+        },
+        ...(call.body === undefined ? {} : { body: call.body }),
+        ...(call.cost === undefined ? {} : { cost: call.cost }),
+        signal: call.signal,
       },
-      ...(call.body === undefined ? {} : { body: call.body }),
-      ...(call.cost === undefined ? {} : { cost: call.cost }),
-      signal: call.signal as AbortSignal,
-      account: { id: this.deps.accountId },
-    });
-    if (!response.ok) return err(transportError(response.error));
-    return answer(response.value);
+      answer,
+    );
   }
 }

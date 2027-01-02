@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./egress/allowlist": "./src/egress/allowlist.ts",
+    "./egress/bearer-request": "./src/egress/bearer-request.ts",
     "./egress/http-client": "./src/egress/http-client.ts",
     "./egress/one-click-unsubscribe": "./src/egress/one-click-unsubscribe.ts",
     "./egress/model-download": "./src/egress/model-download.ts",
