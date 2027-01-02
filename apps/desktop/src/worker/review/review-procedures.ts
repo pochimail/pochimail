@@ -3,6 +3,7 @@ import { PROTECTING_SIGNALS } from "@pochimail/cleanup/policies/labels";
 import type { ReviewFilter } from "@pochimail/cleanup/policies/review-filters";
 import type { ConfidenceTotals } from "@pochimail/cleanup/ports/section-reads";
 import { AccountId, type AccountId as AccountIdType } from "@pochimail/kernel/ids";
+import { unwrap } from "@pochimail/kernel/result";
 import {
   REVIEW_PAGE_SIZE,
   SENDER_MESSAGES_MAX,
@@ -10,7 +11,6 @@ import {
 } from "#shared/ipc/review-contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import { PROTECTED_CATEGORIES } from "#worker/common/apply-procedure.ts";
-import { unwrapOrThrow } from "#worker/common/unwrap-or-throw.ts";
 import type { ReviewProcedureDeps } from "./review-deps.ts";
 import { createReviewIndexProcedure } from "./review-index-procedure.ts";
 
@@ -33,14 +33,14 @@ async function totalOf(
   review: ReviewFilter | undefined,
 ): Promise<number> {
   if (review !== undefined)
-    return unwrapOrThrow(
+    return unwrap(
       await uow.reads.mailboxFacts.emailsMatching(workspaceId, ids, {
         category: type,
         protectingSignals: PROTECTING_SIGNALS,
         filter: review,
       }),
     ).emails;
-  const counted = unwrapOrThrow(await uow.reads.messages.countByType(workspaceId, ids));
+  const counted = unwrap(await uow.reads.messages.countByType(workspaceId, ids));
   return counted.classified[type] ?? 0;
 }
 
@@ -93,7 +93,7 @@ export function createReviewProcedures(
       if (accountId === undefined) return { total, items: [], nextCursor: null, asOf };
 
       const offset = offsetOf(inner);
-      const found = unwrapOrThrow(
+      const found = unwrap(
         await uow.reads.mailboxFacts.senderGroups(workspaceId, accountId, {
           category: type,
           protectingSignals: PROTECTING_SIGNALS,
@@ -140,7 +140,7 @@ export function createReviewProcedures(
       };
     },
     "review.section": async ({ accountIds, type, except = [] }) => {
-      const totals = unwrapOrThrow(
+      const totals = unwrap(
         await uow.reads.mailboxFacts.confidenceTotals(workspaceId, accountIdsOf(accountIds), {
           category: type,
           protectingSignals: PROTECTING_SIGNALS,
@@ -165,23 +165,19 @@ export function createReviewProcedures(
     },
     "review.senderVolume": async ({ accountId, type, senderKey }) => ({
       weeks: [
-        ...unwrapOrThrow(
-          await uow.reads.mailboxFacts.weeklyVolume(
-            workspaceId,
-            unwrapOrThrow(AccountId(accountId)),
-            {
-              category: type,
-              key: senderKey,
-              weeks: SENDER_VOLUME_WEEKS,
-              now: deps.clock.now(),
-            },
-          ),
+        ...unwrap(
+          await uow.reads.mailboxFacts.weeklyVolume(workspaceId, unwrap(AccountId(accountId)), {
+            category: type,
+            key: senderKey,
+            weeks: SENDER_VOLUME_WEEKS,
+            now: deps.clock.now(),
+          }),
         ),
       ],
     }),
     "review.senderMessages": async (input) => {
-      const account = unwrapOrThrow(AccountId(input.accountId));
-      const found = unwrapOrThrow(
+      const account = unwrap(AccountId(input.accountId));
+      const found = unwrap(
         "confidence" in input
           ? await uow.reads.mailboxFacts.messageIdsOfConfidence(workspaceId, account, {
               category: input.type,
@@ -211,8 +207,8 @@ export function createReviewProcedures(
       };
     },
     "review.senderNames": async ({ accountId, messageIds }) => {
-      const account = unwrapOrThrow(
-        await uow.reads.accounts.get(workspaceId, unwrapOrThrow(AccountId(accountId))),
+      const account = unwrap(
+        await uow.reads.accounts.get(workspaceId, unwrap(AccountId(accountId))),
       );
       const reader = deps.displayFor?.(account);
       if (reader === undefined) return { status: "offline" as const };

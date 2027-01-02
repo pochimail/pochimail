@@ -1,6 +1,6 @@
 import { MessageId, type WorkspaceId } from "@pochimail/kernel/ids";
+import { unwrap } from "@pochimail/kernel/result";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
-import { unwrapOrThrow } from "./unwrap-or-throw.ts";
 
 export interface ActionSender {
   readonly accountId: string;
@@ -19,7 +19,7 @@ export async function sendersOf(
     const id = MessageId(raw);
     return id.ok ? [id.value] : [];
   });
-  const found = unwrapOrThrow(await uow.reads.messages.listSenderKeys(workspaceId, ids));
+  const found = unwrap(await uow.reads.messages.listSenderKeys(workspaceId, ids));
   return new Map(
     found.map(({ id, accountId, senderHash }) => [id, { accountId, senderKey: senderHash }]),
   );

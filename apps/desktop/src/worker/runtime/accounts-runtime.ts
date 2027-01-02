@@ -21,6 +21,7 @@ import type { PowerMonitor } from "@pochimail/pipeline/power-monitor";
 import type { WindowActivity } from "@pochimail/pipeline/window-activity";
 import { offered } from "@pochimail/providers/registry";
 import { createMailAdapters } from "#providers/adapters.ts";
+import { causeFields, causeName } from "#shared/cause-name.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import type { NotifyMessage } from "#shared/notifications.ts";
 import type { OsScopeMessage } from "#shared/os-scope.ts";
@@ -76,7 +77,9 @@ export const createAccountsRuntime = (
     .then((pruned) => {
       if (!pruned.ok) throw pruned.error;
     })
-    .catch(() => options.logger.error("old queue rows not pruned", { code: "storage.failed" }));
+    .catch((cause: unknown) =>
+      options.logger.error(`old queue rows not pruned (${causeName(cause)})`, causeFields(cause)),
+    );
   const { uow: stored, outboxStore } = createSqliteUnitOfWork(storage.value, clock);
   const uow = onlyRegistered(stored);
   const { oauthConfigOf, oauthFetch, httpOf } = createProviderNetwork(options.network, clock);

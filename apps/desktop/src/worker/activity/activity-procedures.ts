@@ -1,11 +1,11 @@
 import type { ActionLog } from "@pochimail/actions/model/action";
 import { InvalidStateError } from "@pochimail/kernel/errors";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
+import { unwrap } from "@pochimail/kernel/result";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import { ACTIVITY_PAGE_SIZE, ROW_SENDERS } from "#shared/ipc/cleanup-contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import { accountsOfEntries } from "#worker/common/account-of-entry.ts";
-import { unwrapOrThrow } from "#worker/common/unwrap-or-throw.ts";
 import {
   type ActionEntry,
   countsOf,
@@ -117,7 +117,7 @@ async function rowsByAction(uow: Uow, workspaceId: WorkspaceId): Promise<ActionL
   const byAction = new Map<string, ActionLog[]>();
   let next: string | undefined;
   do {
-    const page = unwrapOrThrow(
+    const page = unwrap(
       await uow.reads.actionLog.list(workspaceId, {
         limit: 500,
         ...(next === undefined ? {} : { cursor: next }),
@@ -144,7 +144,7 @@ async function undoState(
 ): Promise<Entry["undo"]> {
   const unsent =
     entry.outcome === "pending" &&
-    unwrapOrThrow(await uow.reads.actionLog.isUnsent(workspaceId, first.idempotencyKey));
+    unwrap(await uow.reads.actionLog.isUnsent(workspaceId, first.idempotencyKey));
   if (unsent) return "cancellable";
   return reachable ? entry.undo : "unavailable";
 }
@@ -182,7 +182,7 @@ async function allActions(
 const started =
   (deps: { readonly workspaceId: WorkspaceId; readonly uow: Uow }) =>
   async ({ accountIds }: { accountIds?: string[] | undefined }) => ({
-    started: unwrapOrThrow(await deps.uow.reads.actionLog.hasApplied(deps.workspaceId, accountIds)),
+    started: unwrap(await deps.uow.reads.actionLog.hasApplied(deps.workspaceId, accountIds)),
   });
 
 const keyOf = (row: { readonly batchId?: string | undefined; readonly actionId: string }) =>

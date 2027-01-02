@@ -2,7 +2,7 @@ import type { IndexAttachments } from "@pochimail/documents/use-cases/index-atta
 import type { AccountId, WorkspaceId } from "@pochimail/kernel/ids";
 import type { Logger } from "@pochimail/logger/logger";
 import type { DomainEventOf } from "@pochimail/workflows/events";
-import { causeName } from "#shared/cause-name.ts";
+import { causeFields, causeName } from "#shared/cause-name.ts";
 
 const MAX_BATCHES_PER_SCAN = 3;
 
@@ -34,7 +34,7 @@ export function indexAfterScan(options: {
         if (!done.value.more) return;
       }
     } catch (cause) {
-      logger.error(`attachments not indexed (${causeName(cause)})`, { code: "storage.failed" });
+      logger.error(`attachments not indexed (${causeName(cause)})`, causeFields(cause));
     } finally {
       running.delete(accountId);
     }

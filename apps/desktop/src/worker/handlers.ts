@@ -8,6 +8,7 @@ import type { GetLastCheck } from "@pochimail/cleanup/use-cases/get-last-check";
 import type { GetOverview } from "@pochimail/cleanup/use-cases/get-overview";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
 import { AccountId } from "@pochimail/kernel/ids";
+import { unwrap } from "@pochimail/kernel/result";
 import type { EventBus } from "@pochimail/pipeline/event-bus";
 import type { DomainEvent } from "@pochimail/workflows/events";
 import type { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
@@ -15,7 +16,6 @@ import type { SyncResult, SyncRunner } from "@pochimail/workflows/use-cases/sync
 import type { EventOf, OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
 import type { ManageSettings } from "./common/manage-settings.ts";
-import { unwrapOrThrow } from "./common/unwrap-or-throw.ts";
 
 interface HandlerDeps {
   readonly workspaceId: WorkspaceId;
@@ -89,7 +89,7 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
   deps.events.subscribe("AccountStateChanged", async (event) => {
     if (event.payload.state !== "needs_reauth") return;
     const { accountId } = event.payload;
-    const accounts = unwrapOrThrow(await deps.listAccounts.execute(workspaceId));
+    const accounts = unwrap(await deps.listAccounts.execute(workspaceId));
     const account = accounts.find((item) => item.id === accountId);
     if (account === undefined) return;
     emitAppEvent({ type: "NeedsReauth", ...reauthEntry(account, nameOf(account)) });
@@ -98,7 +98,7 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
     emitAppEvent,
     procedures: {
       "app.state": async () => {
-        const accounts = unwrapOrThrow(await deps.listAccounts.execute(workspaceId));
+        const accounts = unwrap(await deps.listAccounts.execute(workspaceId));
         return {
           status: "ready",
           hasConnectedAccount: accounts.length > 0,
@@ -110,62 +110,62 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
         };
       },
       "accounts.list": async () =>
-        unwrapOrThrow(await deps.listAccounts.execute(workspaceId)).map((account) => ({
+        unwrap(await deps.listAccounts.execute(workspaceId)).map((account) => ({
           id: account.id,
           provider: deps.registrationIdOf(account),
           displayName: account.address,
         })),
       "overview.get": async (input) => {
-        const overview = unwrapOrThrow(
+        const overview = unwrap(
           await deps.getOverview.execute(
             workspaceId,
-            input.accountId === undefined ? undefined : unwrapOrThrow(AccountId(input.accountId)),
+            input.accountId === undefined ? undefined : unwrap(AccountId(input.accountId)),
           ),
         );
         return overview;
       },
       "mailbox.types": async ({ accountIds }) => {
-        return unwrapOrThrow(
+        return unwrap(
           await deps.types.execute(
             workspaceId,
-            accountIds.map((id) => unwrapOrThrow(AccountId(id))),
+            accountIds.map((id) => unwrap(AccountId(id))),
           ),
         );
       },
       "mailbox.unclassified": async ({ accountIds }) =>
-        unwrapOrThrow(
+        unwrap(
           await deps.unclassified.execute(
             workspaceId,
-            accountIds.map((id) => unwrapOrThrow(AccountId(id))),
+            accountIds.map((id) => unwrap(AccountId(id))),
           ),
         ),
       "mailbox.topics": async ({ accountIds }) =>
-        unwrapOrThrow(
+        unwrap(
           await deps.topics.execute(
             workspaceId,
-            accountIds.map((id) => unwrapOrThrow(AccountId(id))),
+            accountIds.map((id) => unwrap(AccountId(id))),
           ),
         ).map((topic) => ({ ...topic })),
       "scan.status": ({ accountIds }) =>
-        deps.scans.live(accountIds.map((id) => unwrapOrThrow(AccountId(id)))),
+        deps.scans.live(accountIds.map((id) => unwrap(AccountId(id)))),
       "digest.get": async ({ accountId }) => {
-        const id = accountId === undefined ? undefined : unwrapOrThrow(AccountId(accountId));
+        const id = accountId === undefined ? undefined : unwrap(AccountId(accountId));
         const ids =
           id === undefined
-            ? unwrapOrThrow(await deps.listAccounts.execute(workspaceId)).map((a) => a.id)
+            ? unwrap(await deps.listAccounts.execute(workspaceId)).map((a) => a.id)
             : [id];
-        const checkedAt = unwrapOrThrow(await deps.lastCheck.execute(workspaceId, ids));
+        const checkedAt = unwrap(await deps.lastCheck.execute(workspaceId, ids));
         return {
           ...deps.digestStatus.execute(id),
           ...(checkedAt === null ? {} : { generatedAt: checkedAt }),
         };
       },
-      "settings.get": async () => unwrapOrThrow(await deps.settings.get(workspaceId)),
+      "settings.get": async () => unwrap(await deps.settings.get(workspaceId)),
       "settings.update": async (patch) => {
-        unwrapOrThrow(await deps.settings.update(workspaceId, patch));
+        unwrap(await deps.settings.update(workspaceId, patch));
       },
       "sync.status": ({ accountIds }) =>
-        deps.syncs.status(accountIds.map((id) => unwrapOrThrow(AccountId(id)))).map((entry) => ({
+        deps.syncs.status(accountIds.map((id) => unwrap(AccountId(id)))).map((entry) => ({
           accountId: entry.accountId,
           running: entry.running,
           flagsUnread: entry.flagsUnread,
@@ -176,7 +176,7 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
         })),
       "sync.now": async ({ accountId }) => {
         const results = await deps.syncs.now(
-          accountId === undefined ? undefined : unwrapOrThrow(AccountId(accountId)),
+          accountId === undefined ? undefined : unwrap(AccountId(accountId)),
         );
         return {
           results: results.map((entry) => ({
@@ -186,14 +186,14 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
         };
       },
       "scan.start": async ({ accountId }) => {
-        const id = unwrapOrThrow(AccountId(accountId));
-        return unwrapOrThrow(await deps.scans.start(id, { after: deps.syncs.settled(id) }));
+        const id = unwrap(AccountId(accountId));
+        return unwrap(await deps.scans.start(id, { after: deps.syncs.settled(id) }));
       },
       "scan.pause": ({ jobId }) => {
-        unwrapOrThrow(deps.scans.pause(jobId));
+        unwrap(deps.scans.pause(jobId));
       },
       "scan.resume": ({ jobId }) => {
-        unwrapOrThrow(deps.scans.resume(jobId));
+        unwrap(deps.scans.resume(jobId));
       },
     },
     subscriptions: {

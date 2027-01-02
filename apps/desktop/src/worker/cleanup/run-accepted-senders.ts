@@ -13,13 +13,13 @@ import type { EventBus } from "@pochimail/pipeline/event-bus";
 import { createTimerScheduler } from "@pochimail/pipeline/timer-scheduler";
 import type { DomainEvent } from "@pochimail/workflows/events";
 import type { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
+import { causeFields, causeName } from "#shared/cause-name.ts";
 import { senderKey } from "#shared/settings.ts";
 import {
   type ApplyProcedureDeps,
   createApplyProcedure,
   PROTECTED_CATEGORIES,
 } from "#worker/common/apply-procedure.ts";
-import { errorName } from "#worker/common/error-name.ts";
 import type { ManageSettings } from "#worker/common/manage-settings.ts";
 
 const DAY_MS = 86_400_000;
@@ -46,7 +46,7 @@ export function wireAcceptedSenders(
     unwrap(await deps.settings.get(workspaceId)).senders;
 
   const failed = (cause: unknown) =>
-    logger.error(`accepted senders not archived (${errorName(cause)})`, { code: "storage.failed" });
+    logger.error(`accepted senders not archived (${causeName(cause)})`, causeFields(cause));
 
   const refreshed = async (wanted: ReadonlySet<string>): Promise<ReadonlySet<string>> => {
     const ready = new Set<string>();

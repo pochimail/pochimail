@@ -8,10 +8,10 @@ import {
   MessageId,
   type WorkspaceId,
 } from "@pochimail/kernel/ids";
+import { unwrap } from "@pochimail/kernel/result";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import { PROTECTED_CATEGORIES } from "#worker/common/apply-procedure.ts";
-import { unwrapOrThrow } from "#worker/common/unwrap-or-throw.ts";
 
 export function createRetypeProcedure(deps: {
   readonly workspaceId: WorkspaceId;
@@ -36,7 +36,7 @@ export function createRetypeProcedure(deps: {
       )
         mine.push(message.value.id);
     }
-    const signals = unwrapOrThrow(
+    const signals = unwrap(
       await uow.reads.mailboxFacts.signals(workspaceId, accountId, mine, deps.clock.now()),
     );
     const guarded = new Set(
@@ -45,7 +45,7 @@ export function createRetypeProcedure(deps: {
     return mine.filter((id) => !guarded.has(id));
   };
   return async (input: InputOf<"cleanup.retype">): Promise<OutputOf<"cleanup.retype">> => {
-    const accountId = unwrapOrThrow(AccountId(input.accountId));
+    const accountId = unwrap(AccountId(input.accountId));
     const movable = await vet(accountId, input.messageIds);
     const groups = new Map<EmailType, string[]>();
     let moved = 0;
