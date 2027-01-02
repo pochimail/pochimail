@@ -50,10 +50,7 @@ else {
         out: write(process.stdout),
         fail: write(process.stderr),
         person: {
-          ask: createAsk(
-            () => terminalInput(process.platform, process.env, process.stdin),
-            process.stderr,
-          ),
+          ask: createAsk(() => terminalInput(process.platform, process.stdin), process.stderr),
           say: write(process.stderr),
           onInterrupt: (stop) => {
             process.once("SIGINT", stop);

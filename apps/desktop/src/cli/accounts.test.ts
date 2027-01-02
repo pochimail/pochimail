@@ -7,7 +7,7 @@ import { createRpcClient } from "#shared/ipc/client.ts";
 import { type Handlers, serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 import { silentLogger } from "#test-support/silent-logger.ts";
-import { createAsk, terminalInput, WINDOWS_SHIM } from "./prompt.ts";
+import { createAsk, terminalInput } from "./prompt.ts";
 import { runCli } from "./run.ts";
 
 const SECRET = "app-password-0000";
@@ -125,6 +125,25 @@ describe("pochi accounts", () => {
     expect(calls).toEqual([["cancel", undefined]]);
   });
 
+  it("cancels a sign-in again on Ctrl-C", async () => {
+    const handlers = app({ "accounts.reconnect": () => ({ status: "cancelled" }) });
+    const done = await run("accounts reconnect 1", ["y"], { handlers, interrupt: true });
+    expect(done.code).toBe(4);
+    expect(calls).toEqual([["cancel", undefined]]);
+  });
+
+  it("stops waiting when the app does not answer the cancel", async () => {
+    const handlers = app({
+      "accounts.connect": () => new Promise(() => undefined),
+      "accounts.cancelConnect": () => {
+        throw new Error("busy");
+      },
+    });
+    const done = await run("accounts add gmail", ["y"], { handlers, interrupt: true });
+    expect(done.code).toBe(1);
+    expect(done.out).toContain("did not answer the cancel");
+  });
+
   it("takes an app password unseen, and never shows it", async () => {
     const done = await run("accounts add yahoo", [ADDRESS, "y", "n", SECRET]);
     expect(done.code).toBe(0);
@@ -184,6 +203,12 @@ describe("help", () => {
     },
   );
 
+  it("gives a usage error as JSON with --json", async () => {
+    const done = await run("accounts remove --json");
+    expect(done.code).toBe(2);
+    expect(JSON.parse(done.out)).toMatchObject({ error: { code: "usage" } });
+  });
+
   it.each(["accounts remove", "accounts add one two", "status now", "--yes accounts"])(
     "refuses %s",
     async (command) => {
@@ -228,14 +253,11 @@ describe("typed answers", () => {
     expect(await ask("Sure? ")).toBeUndefined();
   });
 
-  it("reads only a real terminal, and on Windows only through pochi.cmd", () => {
+  it("reads only a real terminal, and nothing yet on Windows", () => {
     const terminal = { isTTY: true } as NodeJS.ReadStream;
     const pipe = { isTTY: false } as NodeJS.ReadStream;
-    expect(terminalInput("darwin", {}, terminal)).toBe(terminal);
-    expect(terminalInput("linux", {}, pipe)).toBeUndefined();
-    expect(terminalInput("win32", {}, terminal)).toBeUndefined();
-    // No console here to open.
-    if (process.platform !== "win32")
-      expect(terminalInput("win32", { [WINDOWS_SHIM]: "1" }, terminal)).toBeUndefined();
+    expect(terminalInput("darwin", terminal)).toBe(terminal);
+    expect(terminalInput("linux", pipe)).toBeUndefined();
+    expect(terminalInput("win32", terminal)).toBeUndefined();
   });
 });

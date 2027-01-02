@@ -41,9 +41,19 @@ const cancelled = (): Stop => new Stop("not-confirmed", "Sign-in was cancelled. 
 /** Ctrl-C stops the wait, in the app too. */
 const inBrowser = async <T>(client: RpcClient, person: Person, signIn: () => Promise<T>) => {
   person.say("Waiting for you to sign in in your browser. Press Ctrl-C to cancel.");
-  const done = person.onInterrupt(() => void client.call("accounts.cancelConnect"));
+  let giveUp: (stop: Stop) => void = () => undefined;
+  const unanswered = new Promise<never>((_resolve, reject) => {
+    giveUp = reject;
+  });
+  const done = person.onInterrupt(() => {
+    client.call("accounts.cancelConnect").catch(() => {
+      giveUp(
+        new Stop("failed", "Pochimail did not answer the cancel. Quit it to stop the sign-in."),
+      );
+    });
+  });
   try {
-    return await signIn();
+    return await Promise.race([signIn(), unanswered]);
   } finally {
     done();
   }

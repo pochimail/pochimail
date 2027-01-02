@@ -1,27 +1,12 @@
-import { openSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
-import { ReadStream } from "node:tty";
 import type { Person } from "./command.ts";
 
-/** Set by `pochi.cmd`: without it the Windows shell reads what is typed, passwords included. */
-export const WINDOWS_SHIM = "POCHIMAIL_CLI_SHIM";
-
-/** Where answers are typed, if somebody is there to type them. */
+/** Where answers are typed, if somebody is there to type them. On Windows the shell reads them too. */
 export const terminalInput = (
   platform: NodeJS.Platform,
-  env: Readonly<Record<string, string | undefined>>,
   stdin: NodeJS.ReadStream,
-): NodeJS.ReadableStream | undefined => {
-  if (platform !== "win32") return stdin.isTTY ? stdin : undefined;
-  if (env[WINDOWS_SHIM] === undefined) return undefined;
-  try {
-    return new ReadStream(openSync("\\\\.\\CONIN$", "r+"));
-  } catch {
-    // No console, as in a scheduled task.
-    return undefined;
-  }
-};
+): NodeJS.ReadableStream | undefined => (platform !== "win32" && stdin.isTTY ? stdin : undefined);
 
 export const createAsk =
   (input: () => NodeJS.ReadableStream | undefined, output: NodeJS.WritableStream): Person["ask"] =>
