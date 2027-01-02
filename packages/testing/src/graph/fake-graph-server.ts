@@ -290,7 +290,11 @@ export function createFakeGraphServer(
         ...(opts.retryAfter === undefined ? {} : { retryAfter: opts.retryAfter }),
       };
     },
-    refuseMessage: (id: string, status: number) => void refused.set(id, status),
+    /** Without a status, the message is handed over again. */
+    refuseMessage(id: string, status?: number) {
+      if (status === undefined) refused.delete(id);
+      else refused.set(id, status);
+    },
     acceptOnly(value: string) {
       token = value;
     },

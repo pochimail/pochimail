@@ -94,6 +94,17 @@ describe("Outlook in the app", () => {
     },
   );
 
+  it("does not connect an account whose mail access was left out", async () => {
+    const { client, oauth } = await startRuntimeHarness({ outlook: mailbox() });
+    oauth.grantOnly(["openid", "offline_access", "User.Read"]);
+    oauth.signInAs("owner@example.com");
+    expect(await client.call("accounts.connect", { provider: "graph" })).toEqual({
+      status: "failed",
+      reason: "mail-access",
+    });
+    expect(await client.call("accounts.list")).toEqual([]);
+  });
+
   it("offers no Outlook without a Microsoft client id", async () => {
     const { client } = await startRuntimeHarness();
     expect(await client.call("accounts.providers")).toEqual({

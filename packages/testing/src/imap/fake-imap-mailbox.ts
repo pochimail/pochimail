@@ -6,11 +6,17 @@ export interface FakeImapFolder {
   messages: FakeImapMessage[];
 }
 
-export const inSet = (set: string, uid: number, highest: number): boolean =>
-  set.split(",").some((range) => {
+/** Whether a UID is in a sequence set, read once for the thousands of messages tried against it. */
+export function inSet(set: string, highest: number): (uid: number) => boolean {
+  const single = new Set<number>();
+  const ranges: (readonly [number, number])[] = [];
+  for (const range of set.split(",")) {
     const [from = 0, to = from] = range.split(":").map((n) => (n === "*" ? highest : Number(n)));
-    return uid >= Math.min(from, to) && uid <= Math.max(from, to);
-  });
+    if (from === to) single.add(from);
+    else ranges.push([Math.min(from, to), Math.max(from, to)]);
+  }
+  return (uid) => single.has(uid) || ranges.some(([from, to]) => uid >= from && uid <= to);
+}
 
 /** Quoted or bare arguments, as far as the tests' folder names need. */
 export const words = (line: string): string[] =>
@@ -22,8 +28,10 @@ export function append(folder: FakeImapFolder, message: FakeImapMessage) {
   folder.messages.push({ ...message, flags: new Set(message.flags), uid: folder.uidNext++ });
 }
 
-const selected = (folder: FakeImapFolder, set: string) =>
-  folder.messages.filter((m) => inSet(set, m.uid, folder.uidNext - 1));
+const selected = (folder: FakeImapFolder, set: string) => {
+  const chosen = inSet(set, folder.uidNext - 1);
+  return folder.messages.filter((m) => chosen(m.uid));
+};
 
 /** Removes what `matches` and returns the untagged EXPUNGE lines a server sends for it. */
 function remove(folder: FakeImapFolder, matches: (message: FakeImapMessage) => boolean): string[] {

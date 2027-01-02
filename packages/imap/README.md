@@ -11,6 +11,7 @@ IMAP adapter for mailbox, actions and documents ports.
 - Commands only move or tag; needs MOVE or UIDPLUS. Creates missing Archive, Trash. Sent mail leaves Sent only for Trash.
 - Without keywords, labels are `Pochimail/` folders, once allowed or enabled in Settings; only Inbox and Archive mail moves.
 - `trash` inverses hold hashed origins, never names.
+- A refused `FETCH` is split until the bad message is alone and left out; a transient code keeps the position.
 - Password (`SecretStore`) or XOAUTH2.
 - Presets: bundled ISPDB snapshot (MPL-2.0, `NOTICE`).
 

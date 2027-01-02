@@ -3,6 +3,7 @@ import { ProviderFailed } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
+import { readFailed } from "@pochimail/mailbox/policies/unreadable-mail";
 import type { SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { ImapConnection } from "@pochimail/net/egress/imap-connection";
 import { changed, countsOf, folderStatuses, mailLeft } from "./counts.ts";
@@ -18,11 +19,15 @@ import {
 import { byUid, type Folders, locate, readFolders, storedFolders } from "./folders.ts";
 import type { UidHints } from "./hints.ts";
 import { type Identity, imapId, SYNC_HEADERS, toIncoming } from "./mapping.ts";
+import { fetchReadable } from "./readable.ts";
 
 export interface ImapSyncOptions {
   readonly pageSize?: number;
   readonly onSkipped?: (count: number) => void;
 }
+
+/** Past the first page of a walk, a page refused whole is left out, or it would never move on. */
+type PageOptions = ImapSyncOptions & { readonly pastFirstPage?: boolean };
 
 const DEFAULT_PAGE_SIZE = 500;
 
@@ -72,23 +77,20 @@ export async function read(
   connection: ImapConnection,
   uids: number[],
   identity: Identity,
-  options: ImapSyncOptions,
+  options: PageOptions,
   seen?: (id: MessageId, uid: number) => void,
 ): Promise<IncomingMessage[]> {
   if (uids.length === 0) return [];
-  const fetched = await connection.fetchAll(
-    uids,
-    {
-      uid: true,
-      flags: true,
-      internalDate: true,
-      size: true,
-      envelope: true,
-      bodyStructure: true,
-      headers: SYNC_HEADERS,
-    },
-    { uid: true },
-  );
+  const { fetched, refused } = await fetchReadable(connection, uids, {
+    uid: true,
+    flags: true,
+    internalDate: true,
+    size: true,
+    envelope: true,
+    bodyStructure: true,
+    headers: SYNC_HEADERS,
+  });
+  if (!options.pastFirstPage && readFailed(fetched.length, refused.length)) throw refused[0];
   const messages: IncomingMessage[] = [];
   for (const raw of fetched.sort((a, b) => b.uid - a.uid)) {
     const message = toIncoming(raw, identity);
@@ -96,7 +98,8 @@ export async function read(
     messages.push(message);
     seen?.(message.id, raw.uid);
   }
-  if (messages.length < fetched.length) options.onSkipped?.(fetched.length - messages.length);
+  const skipped = fetched.length - messages.length + refused.length;
+  if (skipped > 0) options.onSkipped?.(skipped);
   return messages;
 }
 
@@ -146,8 +149,9 @@ async function folderPage(
   const page = left.slice(-(options.pageSize ?? DEFAULT_PAGE_SIZE));
   const hasMore = page.length < left.length;
 
+  const pageOptions = { ...options, pastFirstPage: stored !== undefined };
   return ok({
-    messages: await read(connection, page, identity, options, (id, uid) =>
+    messages: await read(connection, page, identity, pageOptions, (id, uid) =>
       hints.remember(path, id, uid),
     ),
     position: hasMore

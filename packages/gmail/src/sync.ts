@@ -4,7 +4,7 @@ import { ProviderFailed } from "@pochimail/kernel/errors";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import { messageIdSchema } from "@pochimail/kernel/schemas";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
-import { readFailed } from "@pochimail/mailbox/policies/unreadable-mail";
+import { RefusedForGood, readFailed } from "@pochimail/mailbox/policies/unreadable-mail";
 import type { MailMatches, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import {
   attachmentMessageSchema,
@@ -86,6 +86,7 @@ export class GmailSync {
     const messages = await this.metadata(
       listed.value.messages.map((m) => m.id),
       signal,
+      page !== null,
     );
     if (!messages.ok) return messages;
     return ok({ messages: messages.value, next: listed.value.nextPageToken ?? null });
@@ -120,6 +121,7 @@ export class GmailSync {
     const messages = await this.metadata(
       listed.value.messages.map((m) => m.id),
       signal,
+      position.pageToken !== "",
     );
     if (!messages.ok) return messages;
     const next = listed.value.nextPageToken;
@@ -164,6 +166,7 @@ export class GmailSync {
     const messages = await this.metadata(
       [...changed].filter((id) => !deleted.has(id)),
       signal,
+      true,
     );
     if (!messages.ok) return messages;
     const next = parsed.data.nextPageToken;
@@ -221,28 +224,34 @@ export class GmailSync {
     return ok(attachmentMessageSchema.safeParse(reply.value.json).data?.payload);
   }
 
+  /** Past the first page of a walk, a page refused whole is left out, or it would never move on. */
   async metadata(
     ids: readonly string[],
     signal: CancelSignal,
+    pastFirstPage = false,
   ): AsyncResult<IncomingMessage[], MailProviderError> {
     const replies: Reply[] = [];
     for (let i = 0; i < ids.length; i += this.concurrency) {
       const chunk = ids.slice(i, i + this.concurrency);
       const messages = await Promise.all(chunk.map((id) => this.message(id, signal)));
-      const stopped = messages.find((m) => !m.ok && !(m.error instanceof ProviderFailed));
+      const stopped = messages.find((m) => !m.ok && !(m.error instanceof RefusedForGood));
       if (stopped?.ok === false) return stopped;
       replies.push(...messages);
     }
-    return this.keep(replies);
+    return this.keep(replies, pastFirstPage);
   }
 
-  private keep(replies: readonly Reply[]): Result<IncomingMessage[], MailProviderError> {
+  private keep(
+    replies: readonly Reply[],
+    pastFirstPage: boolean,
+  ): Result<IncomingMessage[], MailProviderError> {
     const out = replies.flatMap((r) =>
       r.ok && r.value !== null && r.value !== "gone" ? [r.value] : [],
     );
     const refused = replies.flatMap((r) => (r.ok ? [] : [r.error]));
     const [first] = refused;
-    if (first !== undefined && readFailed(out.length, refused.length)) return err(first);
+    if (first !== undefined && !pastFirstPage && readFailed(out.length, refused.length))
+      return err(first);
     const skipped = refused.length + replies.filter((r) => r.ok && r.value === null).length;
     if (skipped > 0) this.onSkipped?.(skipped);
     return ok(out);

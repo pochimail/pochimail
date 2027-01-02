@@ -1,6 +1,7 @@
 import { createServer, type TLSSocket } from "node:tls";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import { createTestCertificate } from "./fake-imap-certificate.ts";
+import { createFakeImapFaults, type Fault } from "./fake-imap-faults.ts";
 import {
   append,
   expunge,
@@ -16,8 +17,6 @@ import { type FakeImapFile, type FakeImapMessage, fetchReply } from "./fake-imap
 export const FAKE_IMAP_USER = "owner@example.com";
 export const FAKE_IMAP_PASSWORD = "app-password";
 export const FAKE_IMAP_TOKEN = "access-2";
-
-type Fault = "drop" | "throttle" | "unavailable" | "refuse" | "lose-reply";
 
 export interface FakeImapOptions {
   /** The address that signs in; `FAKE_IMAP_USER` unless given. */
@@ -47,7 +46,12 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
   const folders = new Map<string, FakeImapFolder>([["INBOX", inbox]]);
   for (const [name, use] of Object.entries(options.folders ?? { Trash: "\\Trash" }))
     folders.set(name, newFolder(use));
-  let faults: { readonly command: string; readonly fault: Fault; skip: number }[] = [];
+  const faults = createFakeImapFaults(
+    options.user ?? FAKE_IMAP_USER,
+    FAKE_IMAP_PASSWORD,
+    FAKE_IMAP_TOKEN,
+  );
+  let disabled = false;
   const commands: string[] = [];
   const sockets = new Set<TLSSocket>();
 
@@ -73,17 +77,10 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
           return subjects.some((word) => m.source.subject.toLowerCase().includes(word));
         if (criteria.includes("FLAGGED"))
           return m.flags.has("\\Flagged") || m.flags.has("$Important");
-        if (key === "UID") return inSet(value, m.uid, folder.uidNext - 1);
+        if (key === "UID") return inSet(value, folder.uidNext - 1)(m.uid);
         return key === "MODSEQ" ? m.modseq >= Number(value) : true;
       })
       .map((m) => m.uid);
-  };
-
-  const credentialsOk = (mechanism: string, response: string): boolean => {
-    const decoded = Buffer.from(response, "base64").toString("utf8");
-    return mechanism === "PLAIN"
-      ? decoded.endsWith(`\0${options.user ?? FAKE_IMAP_USER}\0${FAKE_IMAP_PASSWORD}`)
-      : decoded.includes(`Bearer ${FAKE_IMAP_TOKEN}\x01`);
   };
 
   const serve = (socket: TLSSocket) => {
@@ -95,16 +92,16 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
       if (login) {
         const { tag, mechanism } = login;
         login = undefined;
-        if (credentialsOk(mechanism, line)) return send(`${tag} OK done`);
+        if (disabled) return send(`${tag} NO [ALERT] IMAP access is turned off`);
+        if (faults.signsIn(mechanism, line)) return send(`${tag} OK done`);
         return send(`${tag} NO [AUTHENTICATIONFAILED] wrong credentials`);
       }
       const [, tag = "", uid, name = "", rest = ""] = /^(\S+) (UID )?(\S+) ?(.*)$/.exec(line) ?? [];
       const command = name.toUpperCase();
       commands.push(`${uid ?? ""}${command} ${command === "AUTHENTICATE" ? "" : rest}`.trim());
-      const due = faults.find((f) => f.command === command);
-      const fault = due && due.skip-- === 0 ? due.fault : undefined;
-      if (fault) faults = faults.filter((f) => f !== due);
+      const fault = faults.next(command);
       if (fault && fault !== "lose-reply") {
+        if (fault === "hang") return;
         if (fault === "drop") return socket.destroy();
         if (fault === "refuse") return send(`${tag} NO refused`);
         if (fault === "unavailable") return send(`${tag} NO [UNAVAILABLE] try later`);
@@ -153,9 +150,12 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
           return send(`* SEARCH ${search(open, rest).join(" ")}`.trim(), `${tag} OK done`);
         case "FETCH": {
           const [set = "", ...items] = rest.split(" ");
+          const no = faults.refusal(open.messages, set, items.join(" "));
+          if (no) return send(`${tag} ${no}`);
           const highest = uid ? open.uidNext - 1 : open.messages.length;
+          const wanted = inSet(set, highest);
           const found = open.messages.flatMap((m, i) =>
-            inSet(set, uid ? m.uid : i + 1, highest) ? [fetchReply(m, i + 1, items.join(" "))] : [],
+            wanted(uid ? m.uid : i + 1) ? [fetchReply(m, i + 1, items.join(" "))] : [],
           );
           return send(...found, `${tag} OK done`);
         }
@@ -278,7 +278,14 @@ export async function startFakeImapServer(options: FakeImapOptions = {}) {
       fault: Fault,
       after = 0,
     ) {
-      faults.push({ command, fault, skip: after });
+      faults.add(command, fault, after);
+    },
+    refuseMessage: faults.refuseMessage,
+    forgive: faults.forgive,
+    changePassword: faults.changePassword,
+    /** As a provider does when IMAP is switched off. The reply's words are assumed, not documented. */
+    disableImap() {
+      disabled = true;
     },
     close() {
       for (const socket of sockets) socket.destroy();
