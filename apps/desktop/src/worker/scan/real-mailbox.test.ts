@@ -127,6 +127,22 @@ it(
   TIMEOUT_MS,
 );
 
+it("does not ask for a new sign-in when the provider's API is off", async () => {
+  const h = await start();
+  h.mailbox(ADDRESS).refuseWhen(() => ({ status: 403, reason: "accessNotConfigured" }));
+
+  await h.connect(ADDRESS);
+
+  await eventually(() =>
+    expect(h.events).toContainEqual(
+      expect.objectContaining({ type: "ScanFailed", reason: "provider-failed" }),
+    ),
+  );
+  await h.idle();
+  expect(h.events.some((e) => e.type === "NeedsReauth")).toBe(false);
+  expect((await h.client.call("app.state")).needsReauth).toEqual([]);
+});
+
 it("does not connect an account whose mail access was left out, and takes the sign-in back", async () => {
   const h = await start();
   h.oauth.grantOnly(SIGN_IN_ONLY);
@@ -151,15 +167,13 @@ it("asks an account connected without mail access to sign in again, and says why
   );
 
   const { needsReauth } = await h.client.call("app.state");
-  expect(needsReauth).toEqual([
-    { accountId, provider: gmail.accountName, mailAccessMissing: true },
-  ]);
+  expect(needsReauth).toEqual([{ accountId, provider: gmail.accountName, reason: "mail-access" }]);
 
   h.mailbox(ADDRESS).refuseWhen(() => ({ status: 403, reason: "insufficientPermissions" }));
   await h.client.call("scan.start", { accountId });
   await eventually(() =>
     expect(h.events).toContainEqual(
-      expect.objectContaining({ type: "NeedsReauth", mailAccessMissing: true }),
+      expect.objectContaining({ type: "NeedsReauth", reason: "mail-access" }),
     ),
   );
 

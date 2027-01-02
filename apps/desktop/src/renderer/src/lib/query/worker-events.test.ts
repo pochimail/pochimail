@@ -169,7 +169,7 @@ describe("app event routing", () => {
       { type: "ScanCompleted", accountId: "x", processed: 1 },
       { type: "ScanFailed", accountId: "x", reason: "model-unavailable" },
       { type: "DigestReady", itemCount: 1 },
-      { type: "NeedsReauth", accountId: "x", provider: "Gmail" },
+      { type: "NeedsReauth", accountId: "x", provider: "Gmail", reason: "auth-expired" },
       { type: "Reconnected", accountId: "x" },
       { type: "AccountRemoved", accountId: "x" },
       { type: "SyncChanged", accountId: "x", running: false },

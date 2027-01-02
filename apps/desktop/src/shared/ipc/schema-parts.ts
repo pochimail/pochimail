@@ -11,12 +11,12 @@ export const senderDomain = z
 export const accountId = z.string().min(1).max(200);
 export const count = z.number().int().nonnegative();
 
-/** An account whose sign-in no longer opens its mail. */
+export const SIGN_IN_LOSSES = ["auth-expired", "mail-access"] as const;
+
 export const lostSignIn = {
   accountId,
   provider: z.string().min(1).max(320),
-  /** Signed in without the permission to read mail. */
-  mailAccessMissing: z.literal(true).optional(),
+  reason: z.enum(SIGN_IN_LOSSES),
 };
 
 export const SCAN_FAILURES = [

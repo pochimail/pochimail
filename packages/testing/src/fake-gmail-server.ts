@@ -56,7 +56,6 @@ export interface FakeGmailServer {
   purge(id: string): void;
   failNext(status: number, options?: { times?: number; skip?: number; retryAfter?: string }): void;
   expireHistory(): void;
-  /** Refuses the requests the rule names, each time, with Google's reason code. */
   refuseWhen(rule: ((request: RecordedRequest) => Refusal | undefined) | undefined): void;
   acceptOnly(token: string): void;
   requests(): readonly RecordedRequest[];

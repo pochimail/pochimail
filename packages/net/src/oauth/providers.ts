@@ -13,7 +13,6 @@ export interface OAuthProviderConfig {
   readonly revokeUrl: string | null;
   readonly authorizationParams: Readonly<Record<string, string>>;
   readonly scopes: Readonly<Record<ScopeTier, readonly string[]>>;
-  /** The scope no mail can be read without, where consent lets a person leave it out. */
   readonly mailScope?: string;
 }
 
@@ -40,11 +39,16 @@ export const clientCredentialsFrom = (
     : { client_id: clientId, client_secret: secret };
 };
 
-/** True when the person signed in and left the mail permission out. No scopes recorded says nothing. */
+const names = (granted: string, scope: string): boolean => {
+  const [given, wanted] = [granted.toLowerCase(), scope.toLowerCase()];
+  return given === wanted || given.endsWith(`/${wanted}`) || given.endsWith(`%2f${wanted}`);
+};
+
 export const lacksMailAccess = (
   config: OAuthProviderConfig,
   grantedScopes: readonly string[],
-): boolean =>
-  config.mailScope !== undefined &&
-  grantedScopes.length > 0 &&
-  !grantedScopes.includes(config.mailScope);
+): boolean => {
+  const { mailScope } = config;
+  if (mailScope === undefined || grantedScopes.length === 0) return false;
+  return !grantedScopes.some((granted) => names(granted, mailScope));
+};

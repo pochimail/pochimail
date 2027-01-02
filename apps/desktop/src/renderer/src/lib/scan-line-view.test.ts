@@ -13,7 +13,7 @@ const view = (input: Partial<Omit<Input, "scan">> & { scan?: Partial<Scan> } = {
     checking: false,
     now: NOW,
     canStart: true,
-    canReconnect: false,
+    lost: undefined,
     ...input,
     scan: { ...idle, ...input.scan },
   });
@@ -63,8 +63,14 @@ describe("scanLineView", () => {
       status: "error",
       action: "retry",
     });
-    expect(view({ failure: failure("auth-expired"), canReconnect: true }).action).toBe("reconnect");
-    expect(view({ failure: failure("auth-expired"), canReconnect: false }).action).toBeNull();
+    expect(view({ failure: failure("auth-expired"), lost: "auth-expired" }).action).toBe(
+      "reconnect",
+    );
+    expect(view({ failure: failure("auth-expired"), lost: undefined }).action).toBeNull();
+    expect(view({ failure: failure("auth-expired"), lost: "mail-access" }).words).toEqual({
+      kind: "failed",
+      reason: "mail-access",
+    });
   });
 
   // Guards: a Check now or Retry that shows nothing until the worker answers.

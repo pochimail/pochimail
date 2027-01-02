@@ -221,6 +221,27 @@ describe("the check the app runs at launch", () => {
     );
   });
 
+  it("takes up a rate-limited first read again after a relaunch", async () => {
+    // Guards: the wait being forgotten with the app, leaving a mailbox unread and nothing said.
+    const kit = await unread();
+    kit.gmails[0]?.failNext(429, { retryAfter: "120" });
+    await kit.connect("one@example.test", { waitForScan: false });
+    await vi.waitFor(() => expect(kit.events.some((e) => e.type === "ScanFailed")).toBe(true));
+    await kit.restart();
+    kit.events.length = 0;
+    kit.gmails[0]?.failNext(429, { retryAfter: "120" });
+
+    await kit.call("sync.now", {});
+    await vi.waitFor(() =>
+      expect(kit.events).toContainEqual(
+        expect.objectContaining({ type: "ScanFailed", reason: "rate-limited" }),
+      ),
+    );
+    await kit.advance(180_000);
+
+    await vi.waitFor(() => expect(kit.events.some((e) => e.type === "ScanCompleted")).toBe(true));
+  });
+
   it("says when a rate limit on the first read ends", async () => {
     // Guards: a rate limit reported with no resume time, so the screen cannot say when.
     const kit = await unread();

@@ -122,7 +122,6 @@ function reasonsOf(body: string): string[] {
 
 function refusal(status: number, body: string): MailProviderError {
   const reasons = reasonsOf(body);
-  // Signed in without the right to read mail: only signing in again can grant it.
   if (status === 403 && reasons.some((reason) => MISSING_SCOPE.has(reason)))
     return new AuthExpired();
   return new ProviderFailed(["Gmail answered", status, ...reasons.slice(0, 1)].join(" "));

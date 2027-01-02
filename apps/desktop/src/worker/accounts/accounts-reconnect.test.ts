@@ -42,7 +42,7 @@ describe("token expiry and reconnect over the real worker", () => {
     await h.idle();
 
     expect(h.events.filter((event) => event.type === "NeedsReauth")).toEqual([
-      { type: "NeedsReauth", accountId, provider: "Gmail" },
+      { type: "NeedsReauth", accountId, provider: "Gmail", reason: "auth-expired" },
     ]);
     expect(h.events).toContainEqual({ type: "ScanFailed", accountId, reason: "auth-expired" });
     expect(h.oauth.refreshRequests()).toBeGreaterThanOrEqual(2);
@@ -184,7 +184,7 @@ describe("token expiry and reconnect over the real worker", () => {
   it("the worker keeps who needs a reconnect for a screen that reloads, until reconnected or removed (guards a reload that hides the Reconnect gate)", async () => {
     const { h, accountId } = await expiredMidScan();
     expect((await h.client.call("app.state")).needsReauth).toEqual([
-      { accountId, provider: "Gmail" },
+      { accountId, provider: "Gmail", reason: "auth-expired" },
     ]);
 
     h.refuseGmail(FIRST, undefined);

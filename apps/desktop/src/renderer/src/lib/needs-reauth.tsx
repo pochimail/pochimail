@@ -3,6 +3,7 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { type QueryClient, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
+import { MAIL_ACCESS_KEY } from "#renderer/lib/failure-words.ts";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
@@ -18,14 +19,7 @@ export const recordAccountEvent = (queryClient: QueryClient, event: AccountEvent
   queryClient.setQueryData<NeedsReauthAccounts>(queryKeys.needsReauth(), (current = NONE) => {
     const others = current.filter((account) => account.accountId !== event.accountId);
     return event.type === "NeedsReauth"
-      ? [
-          ...others,
-          {
-            accountId: event.accountId,
-            provider: event.provider,
-            ...(event.mailAccessMissing ? { mailAccessMissing: true as const } : {}),
-          },
-        ]
+      ? [...others, { accountId: event.accountId, provider: event.provider, reason: event.reason }]
       : others;
   });
 };
@@ -50,7 +44,7 @@ export const useSignedOut = (accountIds: readonly string[]): readonly string[] =
 type ReconnectFailure = Extract<OutputOf<"accounts.reconnect">, { status: "failed" }>["reason"];
 
 const reconnectProblem = (reason: ReconnectFailure) => {
-  if (reason === "mail-access") return "connect.mailAccess";
+  if (reason === "mail-access") return MAIL_ACCESS_KEY;
   if (reason === "wrong-account") return "reconnect.wrongAccount";
   if (reason === "admin-approval") return "connect.adminApproval";
   return "reconnect.failed";

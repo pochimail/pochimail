@@ -1,5 +1,6 @@
 import type { PochiState } from "@pochimail/ui/components/pochi-presence";
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { failureSentence } from "./failure-words.ts";
 import type { Reading } from "./moves.ts";
 
 export interface PochiWords {
@@ -8,16 +9,13 @@ export interface PochiWords {
   readonly detail?: string;
 }
 
-const stoppedWords = (reason: Extract<Reading, { state: "stopped" }>["reason"], t: T) =>
-  reason === "offline" ? t("scan.line.offline") : t(`scan.line.reason.${reason}`);
-
 export function readingWords(reading: Reading, t: T): PochiWords {
   switch (reading.state) {
     case "stopped":
       return {
         pose: reading.reason === "offline" ? "offline" : "idle",
         title: t("cleanup.stopped.title"),
-        detail: `${stoppedWords(reading.reason, t)} ${t("cleanup.stopped.detail")}`,
+        detail: `${failureSentence(reading.reason, t)} ${t("cleanup.stopped.detail")}`,
       };
     case "paused":
       return {

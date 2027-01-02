@@ -34,7 +34,7 @@ export const accountsMessages = {
       params: [],
     },
     "connect.mailAccess": {
-      text: "Access to your email wasn’t allowed. Sign in again and tick the box for your email.",
+      text: "No email access. Tick the box when you sign in.",
       params: [],
     },
     "reconnect.wrongAccount": {
@@ -92,7 +92,7 @@ export const accountsMessages = {
       params: [],
     },
     "connect.mailAccess": {
-      text: "L’accès à vos e-mails n’a pas été autorisé. Reconnectez-vous et cochez la case de vos e-mails.",
+      text: "Pas d’accès aux e-mails. Cochez la case à la connexion.",
       params: [],
     },
     "reconnect.wrongAccount": {
@@ -153,7 +153,7 @@ export const accountsMessages = {
       params: [],
     },
     "connect.mailAccess": {
-      text: "メールへのアクセスが許可されませんでした。もう一度サインインして、メールのチェックボックスをオンにしてください。",
+      text: "メールへのアクセスがありません。サインイン時にチェックを入れてください。",
       params: [],
     },
     "reconnect.wrongAccount": {

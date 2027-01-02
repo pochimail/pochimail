@@ -229,7 +229,6 @@ export class GmailSync {
     for (let i = 0; i < ids.length; i += this.concurrency) {
       const chunk = ids.slice(i, i + this.concurrency);
       const messages = await Promise.all(chunk.map((id) => this.message(id, signal)));
-      // Anything but a refusal of this one message stops the page, read again from its cursor.
       const stopped = messages.find((m) => !m.ok && !(m.error instanceof ProviderFailed));
       if (stopped?.ok === false) return stopped;
       replies.push(...messages);

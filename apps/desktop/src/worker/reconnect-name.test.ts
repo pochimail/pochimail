@@ -30,6 +30,6 @@ it.each([
   } as unknown as Deps);
   await signOut?.({ payload: { accountId: "a1", state: "needs_reauth" } });
   expect(await handlers.procedures["app.state"]?.(undefined)).toMatchObject({
-    needsReauth: [{ accountId: "a1", provider: name }],
+    needsReauth: [{ accountId: "a1", provider: name, reason: "auth-expired" }],
   });
 });

@@ -224,7 +224,12 @@ describe("Settings › Accounts", () => {
     const section = await accountsSection();
     expect(section.queryByRole("button", { name: /Reconnect/ })).toBeNull();
 
-    await app.emit({ type: "NeedsReauth", accountId: "a2", provider: "Outlook" });
+    await app.emit({
+      type: "NeedsReauth",
+      accountId: "a2",
+      provider: "Outlook",
+      reason: "auth-expired",
+    });
 
     expect(
       await section.findByRole("button", { name: "Reconnect: bob@example.test" }),
@@ -238,7 +243,12 @@ describe("Settings › Accounts", () => {
     const section = await accountsSection();
     await section.findByText("bob@example.test");
 
-    await app.emit({ type: "NeedsReauth", accountId: "a2", provider: "Outlook" });
+    await app.emit({
+      type: "NeedsReauth",
+      accountId: "a2",
+      provider: "Outlook",
+      reason: "auth-expired",
+    });
 
     const row = (
       await section.findByRole("button", { name: "Reconnect: bob@example.test" })

@@ -13,7 +13,6 @@ export const GMAIL_BASE = "https://gmail.googleapis.com/gmail/v1/users/me";
 export const EXTRA_QUOTA_UNITS = { profile: 1, trash: 5, labels: 1, attachment: 5 } as const;
 
 const reasonSchema = z.object({ reason: z.string() });
-/** Only Google's reason codes: the rest of an error body is never read. */
 export const errorSchema = z.object({
   error: z.object({
     errors: z.array(reasonSchema).default([]),

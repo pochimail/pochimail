@@ -134,7 +134,11 @@ export function createDemoAccounts(deps: {
         demo: true,
         ...(expired === undefined
           ? {}
-          : { needsReauth: [{ accountId: expired.id, provider: expired.provider }] }),
+          : {
+              needsReauth: [
+                { accountId: expired.id, provider: expired.provider, reason: "auth-expired" },
+              ],
+            }),
       };
     },
     "accounts.reconnect": async (input) => {

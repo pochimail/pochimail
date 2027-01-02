@@ -17,6 +17,12 @@ it("a sign-in without the mail scope is told apart (guards connecting a mailbox 
   const example = { ...config("example"), mailScope: "mail.write" };
   expect(lacksMailAccess(example, ["openid"])).toBe(true);
   expect(lacksMailAccess(example, ["openid", "mail.write"])).toBe(false);
+  for (const form of [
+    "Mail.Write",
+    "https://api.example/mail.write",
+    "https%3A%2F%2Fapi.example%2Fmail.write",
+  ])
+    expect(lacksMailAccess(example, [form])).toBe(false);
   // An account stored with no scopes says nothing either way.
   expect(lacksMailAccess(example, [])).toBe(false);
   expect(lacksMailAccess(config("example"), ["openid"])).toBe(false);

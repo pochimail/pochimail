@@ -16,7 +16,6 @@ export interface FakeOAuthServer {
   issueRefreshToken(): string;
   revokeRefreshToken(token: string): void;
   signInAs(address: string): void;
-  /** The scopes every later token answer reports, as when a person leaves one out. */
   grantOnly(scopes: readonly string[] | undefined): void;
   /** `description` is what the provider adds to its refusal. */
   denyNextConsent(description?: string): void;

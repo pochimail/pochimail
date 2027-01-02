@@ -28,7 +28,7 @@ const noCounts = {
 const setup = (
   path: string,
   accounts = ACCOUNTS,
-  lost: { accountId: string; provider: string }[] = [],
+  lost: { accountId: string; provider: string; reason: "auth-expired" }[] = [],
 ) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -98,7 +98,12 @@ describe("the reconnect gate", () => {
   it("replaces a screen whose only account lost access, reconnects from it and returns when reconnected (guards an app that silently shows a dead account)", async () => {
     const app = setup("/overview", ACCOUNTS.slice(0, 1));
     await screen.findByRole("heading", { level: 1, name: "Overview" });
-    await app.emit({ type: "NeedsReauth", accountId: "a1", provider: "Gmail" });
+    await app.emit({
+      type: "NeedsReauth",
+      accountId: "a1",
+      provider: "Gmail",
+      reason: "auth-expired",
+    });
 
     await userEvent.click(await screen.findByRole("button", { name: "Reconnect" }));
     await waitFor(() => expect(app.reconnect).toHaveBeenCalledWith({ accountId: "a1" }));
@@ -112,7 +117,12 @@ describe("the reconnect gate", () => {
   it("keeps the screen while another account in the selection still syncs, and gates the lost one alone (guards one dead account blocking the rest)", async () => {
     const app = setup("/overview");
     await screen.findByRole("heading", { level: 1, name: "Overview" });
-    await app.emit({ type: "NeedsReauth", accountId: "a1", provider: "Gmail" });
+    await app.emit({
+      type: "NeedsReauth",
+      accountId: "a1",
+      provider: "Gmail",
+      reason: "auth-expired",
+    });
 
     await userEvent.click(await screen.findByRole("button", { name: /Account: All accounts/ }));
     await userEvent.click(await screen.findByRole("menuitemradio", { name: "ann@example.test" }));
@@ -124,7 +134,9 @@ describe("the reconnect gate", () => {
   });
 
   it("shows the gate after a reload from what the worker already knows, with no event (guards a reloaded screen that hides the Reconnect gate)", async () => {
-    setup("/overview", ACCOUNTS.slice(0, 1), [{ accountId: "a1", provider: "Gmail" }]);
+    setup("/overview", ACCOUNTS.slice(0, 1), [
+      { accountId: "a1", provider: "Gmail", reason: "auth-expired" },
+    ]);
 
     expect(await screen.findByText(lostAccess)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Reconnect" })).toBeTruthy();

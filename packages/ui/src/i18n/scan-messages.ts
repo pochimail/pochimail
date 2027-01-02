@@ -6,7 +6,7 @@ export const scanMessages = {
     "scan.line.queued": { text: "Waiting to read", params: [] },
     "scan.line.checking": { text: "Checking…", params: [] },
     "scan.line.waiting": {
-      text: "Your provider asked me to slow down. I’ll go on by myself after {time}.",
+      text: "Slowing down. I’ll continue after {time}.",
       params: ["time"],
     },
     "scan.stopped.title": { text: "I couldn’t check your mail.", params: [] },
@@ -38,11 +38,11 @@ export const scanMessages = {
       params: [],
     },
     "scan.line.reason.provider-failed": {
-      text: "Your email provider refused the request. Nothing was changed.",
+      text: "Your email provider refused the request.",
       params: [],
     },
     "scan.line.reason.unknown": {
-      text: "Something interrupted the check. Nothing was changed.",
+      text: "Something interrupted the check.",
       params: [],
     },
   },
@@ -53,7 +53,7 @@ export const scanMessages = {
     "scan.line.queued": { text: "Lecture en attente", params: [] },
     "scan.line.checking": { text: "Analyse en cours…", params: [] },
     "scan.line.waiting": {
-      text: "Votre fournisseur me demande de ralentir. Je reprendrai après {time}.",
+      text: "Je ralentis. Je reprendrai après {time}.",
       params: ["time"],
     },
     "scan.stopped.title": { text: "Je n’ai pas pu analyser vos e-mails.", params: [] },
@@ -88,11 +88,11 @@ export const scanMessages = {
       params: [],
     },
     "scan.line.reason.provider-failed": {
-      text: "Votre messagerie a refusé la demande. Rien n’a été modifié.",
+      text: "Votre messagerie a refusé la demande.",
       params: [],
     },
     "scan.line.reason.unknown": {
-      text: "L’analyse a été interrompue. Rien n’a été modifié.",
+      text: "L’analyse a été interrompue.",
       params: [],
     },
   },
@@ -103,7 +103,7 @@ export const scanMessages = {
     "scan.line.queued": { text: "読み取り待ち", params: [] },
     "scan.line.checking": { text: "確認中…", params: [] },
     "scan.line.waiting": {
-      text: "プロバイダーから速度を落とすよう求められました。{time}以降に自動で再開します。",
+      text: "混み合っています。{time}以降に自動で再開します。",
       params: ["time"],
     },
     "scan.stopped.title": { text: "メールを確認できませんでした。", params: [] },
@@ -138,11 +138,11 @@ export const scanMessages = {
       params: [],
     },
     "scan.line.reason.provider-failed": {
-      text: "メールプロバイダーにリクエストを拒否されました。何も変更されていません。",
+      text: "メールプロバイダーにリクエストを拒否されました。",
       params: [],
     },
     "scan.line.reason.unknown": {
-      text: "確認が中断されました。何も変更されていません。",
+      text: "確認が中断されました。",
       params: [],
     },
   },

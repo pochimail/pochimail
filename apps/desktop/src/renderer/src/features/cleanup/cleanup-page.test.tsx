@@ -80,7 +80,11 @@ function setup(
       "app.state": () => ({
         status: "ready" as const,
         hasConnectedAccount: true,
-        needsReauth: lost.map((accountId) => ({ accountId, provider: "gmail" })),
+        needsReauth: lost.map((accountId) => ({
+          accountId,
+          provider: "gmail",
+          reason: "auth-expired" as const,
+        })),
       }),
       "digest.get": async ({ accountId }: InputOf<"digest.get">) => {
         if (digest === "pending") await new Promise(() => undefined);
@@ -211,9 +215,7 @@ describe("Clean up page", () => {
     setup("/cleanup", { read: [] });
     expect(await screen.findByText("Reading stopped")).toBeTruthy();
     expect(
-      screen.getByText(
-        "Something interrupted the check. Nothing was changed. Moves only cover what I read.",
-      ),
+      screen.getByText("Something interrupted the check. Moves only cover what I read."),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Try again/ })).toBeTruthy();
     const moves = screen.getByRole("region", { name: "Moves" });

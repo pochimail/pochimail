@@ -187,7 +187,7 @@ const setup = (
     failMailbox: initial.failMailbox ?? false,
     sections: initial.sections,
     noAccounts,
-    needsReauth: [] as { accountId: string; provider: string }[],
+    needsReauth: [] as { accountId: string; provider: string; reason: "auth-expired" }[],
     reconnected: [] as string[],
     resumed: [] as string[],
     stopped: 0,
@@ -1157,7 +1157,7 @@ describe("the v5 Overview", () => {
   it("says which account signed out and signs that one in again", async () => {
     const user = userEvent.setup();
     const state = setup({ overviews: { all: { ...sorted, waiting: 0 } } });
-    state.needsReauth = [{ accountId: "a2", provider: "graph" }];
+    state.needsReauth = [{ accountId: "a2", provider: "graph", reason: "auth-expired" }];
     await screen.findByRole("heading", { name: "Waiting on you" });
     expect(
       await voice().findByText("ann@work.example.test signed out, so I can’t read it."),

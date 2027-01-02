@@ -4,6 +4,7 @@ import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
+import { MAIL_ACCESS_KEY } from "./failure-words.ts";
 
 type Outcome = OutputOf<"accounts.connect">;
 type ConnectInput = InputOf<"accounts.connect">;
@@ -33,7 +34,7 @@ const problemKey = (outcome: Outcome | undefined, threw: boolean): ProblemKey | 
   if (outcome?.status !== "failed") return undefined;
   if (outcome.reason === "not-configured") return "connect.notConfigured";
   if (outcome.reason === "no-address") return "connect.noAddress";
-  if (outcome.reason === "mail-access") return "connect.mailAccess";
+  if (outcome.reason === "mail-access") return MAIL_ACCESS_KEY;
   if (outcome.reason === "provider-failed") return "connect.providerFailed";
   if (outcome.reason === "admin-approval") return "connect.adminApproval";
   if (outcome.reason === "storage-unavailable") return "connect.storageUnavailable";

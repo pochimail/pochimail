@@ -206,11 +206,9 @@ export class GraphSync {
   }
 }
 
-/** The messages Graph handed over, and how many it would not or that cannot be read. */
 function readable(
   replies: Awaited<ReturnType<ReturnType<typeof createMessageReader>>>,
 ): Result<{ read: GraphMessage[]; skipped: number }, MailProviderError> {
-  // Anything but a refusal of one message stops the page, which is read again from its cursor.
   const stopped = replies.find((r) => !r.ok && !(r.error instanceof ProviderFailed));
   if (stopped?.ok === false) return stopped;
   const read: GraphMessage[] = [];

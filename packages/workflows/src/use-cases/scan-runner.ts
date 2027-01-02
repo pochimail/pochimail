@@ -54,7 +54,6 @@ export class ScanRunner {
     Promise<Result<{ jobId: string }, StorageError | NotFound>>
   >();
   private readonly running = new Set<Promise<void>>();
-  /** Scans waiting out a provider's limit. */
   private readonly retries = new Map<AccountId, () => void>();
 
   constructor(private readonly deps: ScanRunnerDeps) {}
@@ -127,7 +126,6 @@ export class ScanRunner {
       this.startAgainAfter(job.accountId, outcome.error.retryAfterMs ?? RATE_LIMIT_WAIT_MS);
   }
 
-  /** Drops the scans still waiting to start again. */
   dispose(): void {
     for (const accountId of [...this.retries.keys()]) this.forgetRetry(accountId);
   }

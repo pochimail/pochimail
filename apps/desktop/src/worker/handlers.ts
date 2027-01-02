@@ -78,7 +78,7 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
   const reauthEntry = (account: Account, accountId: string, provider: string) => ({
     accountId,
     provider,
-    ...(deps.lacksMailAccess(account) ? { mailAccessMissing: true as const } : {}),
+    reason: deps.lacksMailAccess(account) ? ("mail-access" as const) : ("auth-expired" as const),
   });
   const emitAppEvent = (event: EventOf<"app.events">) => {
     if (event.type === "NeedsReauth") needsReauth.set(event.accountId, event.provider);
