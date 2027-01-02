@@ -5,7 +5,12 @@ import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import { messageIdSchema } from "@pochimail/kernel/schemas";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
-import { readFailed } from "@pochimail/mailbox/policies/unreadable-mail";
+import {
+  RefusedForGood,
+  readFailed,
+  ServerFailed,
+  serverFailureHolds,
+} from "@pochimail/mailbox/policies/unreadable-mail";
 import type { FlaggedIds, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import {
   deltaSchema,
@@ -65,11 +70,12 @@ export class GraphSync {
 
   search(terms: readonly string[], page: string | null, signal: CancelSignal) {
     const clauses = terms.map((term) => `subject:${term}`);
-    return searchPage(this.client, (ids) => this.messages(ids, signal), clauses, page, signal);
+    const read = (ids: readonly string[]) => this.messages(ids, signal, page !== null);
+    return searchPage(this.client, read, clauses, page, signal);
   }
 
   searchSender(domain: string, page: string | null, signal: CancelSignal) {
-    const read = (ids: readonly string[]) => this.messages(ids, signal);
+    const read = (ids: readonly string[]) => this.messages(ids, signal, page !== null);
     return searchPage(this.client, read, [`from:${domain}`], page, signal);
   }
 
@@ -145,7 +151,8 @@ export class GraphSync {
     if (next === undefined && delta === undefined)
       return err(new ProviderFailed("Graph delta has no link to continue from"));
     const changed = parsed.data.value.filter((m) => m["@removed"] === undefined).map((m) => m.id);
-    const messages = await this.messages([...new Set(changed)], signal);
+    const pastFirstPage = position.next !== null || Object.keys(position.links).length > 0;
+    const messages = await this.messages([...new Set(changed)], signal, pastFirstPage);
     if (!messages.ok) return messages;
     // A removal is a delete or a move. A move to a synced folder shows up there; the others do not.
     const left = parsed.data.value.filter((m) => m["@removed"] !== undefined).map((m) => m.id);
@@ -180,11 +187,13 @@ export class GraphSync {
     return folders.ok ? goneIds(this.client, ids, folders.value, signal) : folders;
   }
 
+  /** Past the first page of a walk, a page refused whole is left out, or it would never move on. */
   async messages(
     ids: readonly string[],
     signal: CancelSignal,
+    pastFirstPage = false,
   ): AsyncResult<IncomingMessage[], MailProviderError> {
-    const answered = readable(await this.read(ids, signal));
+    const answered = readable(await this.read(ids, signal), pastFirstPage);
     if (!answered.ok) return answered;
     const { read } = answered.value;
     let { skipped } = answered.value;
@@ -208,8 +217,11 @@ export class GraphSync {
 
 function readable(
   replies: Awaited<ReturnType<ReturnType<typeof createMessageReader>>>,
+  pastFirstPage: boolean,
 ): Result<{ read: GraphMessage[]; skipped: number }, MailProviderError> {
-  const stopped = replies.find((r) => !r.ok && !(r.error instanceof ProviderFailed));
+  const stopped = replies.find(
+    (r) => !r.ok && !(r.error instanceof RefusedForGood || r.error instanceof ServerFailed),
+  );
   if (stopped?.ok === false) return stopped;
   const read: GraphMessage[] = [];
   const refused: MailProviderError[] = [];
@@ -222,8 +234,13 @@ function readable(
       else skipped += 1;
     }
   }
+  const failing = refused.filter((error) => error instanceof ServerFailed);
+  const [failure] = failing;
+  if (failure && serverFailureHolds(replies.length - refused.length, failing.length))
+    return err(failure);
   const [first] = refused;
-  if (first !== undefined && readFailed(read.length, refused.length)) return err(first);
+  if (first !== undefined && !pastFirstPage && readFailed(read.length, refused.length))
+    return err(first);
   return ok({ read, skipped: skipped + refused.length });
 }
 

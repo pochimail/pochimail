@@ -53,6 +53,8 @@ export interface RuntimeHarness {
   setGmailOffline(offline: boolean): void;
   pickFolder(folder: string | null): void;
   idle(): Promise<void>;
+  /** Quits the app and starts it again on the same data; `client` and `events` are the new run's. */
+  restart(): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -178,93 +180,102 @@ export const startRuntimeHarness = async (
     return mailbox(address).fetch(url, init);
   };
 
-  const runtime = createAccountsRuntime(
-    {
-      databasePath,
-      appVersion: "1.2.0",
-      databaseKey: Buffer.from(key),
-      secrets: Object.assign(secrets, {
-        protection: async () => ({ level: "os-keychain" as const, backend: "test" }),
-      }),
-      chooseFolder: async () => pickedFolder,
-      emailApps: {
-        hasMailApp: async () => options.mailApp ?? false,
-        open: async (target) => {
-          emails.push(target);
-          return true;
-        },
-      },
-      openBrowser: async (url) => {
-        // Only the fake sign-in server is visited; any other page is just noted.
-        if (!url.startsWith(oauth.authorizeUrl)) {
-          opened.push(url);
-          return;
-        }
-        const held = consent;
-        const answer = async () => {
-          await held?.wait();
-          const page = await fetch(url, { redirect: "manual" });
-          const location = page.headers.get("location");
-          if (location !== null) void fetch(location).catch(() => undefined);
-        };
-        if (held === undefined) await answer();
-        else void answer().catch(() => undefined);
-      },
-    },
-    {
-      env: {
-        POCHIMAIL_GOOGLE_CLIENT_ID: "test-client",
-        ...(options.outlook === undefined ? {} : { POCHIMAIL_MICROSOFT_CLIENT_ID: "test-client" }),
-      },
-      activity: ALWAYS_VISIBLE,
-      timer: {
-        set: (fn, ms) => {
-          const handle = setTimeout(fn, ms);
-          return () => clearTimeout(handle);
-        },
-      },
-      logger: createLogger({ sink: { write: (record) => void logs.push(JSON.stringify(record)) } }),
-      classifier: options.classifier ?? createFakeClassifier(),
-      postOsScope: (message) => void scopes.push(message),
-      network: {
-        oauthConfigs: {
-          [gmail.id]: {
-            ...gmail.oauth,
-            authorizeUrl: oauth.authorizeUrl,
-            tokenUrl: oauth.tokenUrl,
-            revokeUrl: oauth.revokeUrl,
+  const events: AppEvent[] = [];
+  const open = () => {
+    const created = createAccountsRuntime(
+      {
+        databasePath,
+        appVersion: "1.2.0",
+        databaseKey: Buffer.from(key),
+        secrets: Object.assign(secrets, {
+          protection: async () => ({ level: "os-keychain" as const, backend: "test" }),
+        }),
+        chooseFolder: async () => pickedFolder,
+        emailApps: {
+          hasMailApp: async () => options.mailApp ?? false,
+          open: async (target) => {
+            emails.push(target);
+            return true;
           },
+        },
+        openBrowser: async (url) => {
+          // Only the fake sign-in server is visited; any other page is just noted.
+          if (!url.startsWith(oauth.authorizeUrl)) {
+            opened.push(url);
+            return;
+          }
+          const held = consent;
+          const answer = async () => {
+            await held?.wait();
+            const page = await fetch(url, { redirect: "manual" });
+            const location = page.headers.get("location");
+            if (location !== null) void fetch(location).catch(() => undefined);
+          };
+          if (held === undefined) await answer();
+          else void answer().catch(() => undefined);
+        },
+      },
+      {
+        env: {
+          POCHIMAIL_GOOGLE_CLIENT_ID: "test-client",
           ...(options.outlook === undefined
             ? {}
-            : {
-                [graph.id]: {
-                  ...graph.oauth,
-                  authorizeUrl: oauth.authorizeUrl,
-                  tokenUrl: oauth.tokenUrl,
-                },
-              }),
+            : { POCHIMAIL_MICROSOFT_CLIENT_ID: "test-client" }),
         },
-        oauthFetch,
-        fetch: (url, init) =>
-          options.outlook !== undefined && graph.hosts.some((host) => host === new URL(url).host)
-            ? outlookFetch(url, init)
-            : gmailFetch(url, init),
-        ...(options.mailCa === undefined ? {} : { mailCa: options.mailCa }),
+        activity: ALWAYS_VISIBLE,
+        timer: {
+          set: (fn, ms) => {
+            const handle = setTimeout(fn, ms);
+            return () => clearTimeout(handle);
+          },
+        },
+        logger: createLogger({
+          sink: { write: (record) => void logs.push(JSON.stringify(record)) },
+        }),
+        classifier: options.classifier ?? createFakeClassifier(),
+        postOsScope: (message) => void scopes.push(message),
+        network: {
+          oauthConfigs: {
+            [gmail.id]: {
+              ...gmail.oauth,
+              authorizeUrl: oauth.authorizeUrl,
+              tokenUrl: oauth.tokenUrl,
+              revokeUrl: oauth.revokeUrl,
+            },
+            ...(options.outlook === undefined
+              ? {}
+              : {
+                  [graph.id]: {
+                    ...graph.oauth,
+                    authorizeUrl: oauth.authorizeUrl,
+                    tokenUrl: oauth.tokenUrl,
+                  },
+                }),
+          },
+          oauthFetch,
+          fetch: (url, init) =>
+            options.outlook !== undefined && graph.hosts.some((host) => host === new URL(url).host)
+              ? outlookFetch(url, init)
+              : gmailFetch(url, init),
+          ...(options.mailCa === undefined ? {} : { mailCa: options.mailCa }),
+        },
       },
-    },
-  );
-  if (runtime === undefined) throw new Error("the runtime did not open");
-
-  const { port1, port2 } = new MessageChannel();
-  port1.start();
-  port2.start();
-  serveRpc(fromDomPort(port2), silentLogger, runtime.handlers);
-  const client = createRpcClient(fromDomPort(port1));
-  const events: AppEvent[] = [];
-  client.subscribe("app.events", undefined, (event) => events.push(event));
+    );
+    if (created === undefined) throw new Error("the runtime did not open");
+    const { port1, port2 } = new MessageChannel();
+    port1.start();
+    port2.start();
+    serveRpc(fromDomPort(port2), silentLogger, created.handlers);
+    const client = createRpcClient(fromDomPort(port1));
+    client.subscribe("app.events", undefined, (event) => events.push(event));
+    return { runtime: created, client };
+  };
+  let app = open();
 
   const harness: RuntimeHarness = {
-    client,
+    get client() {
+      return app.client;
+    },
     scopes,
     events,
     oauth,
@@ -290,7 +301,7 @@ export const startRuntimeHarness = async (
     },
     connect: async (address) => {
       oauth.signInAs(address);
-      const outcome = await client.call("accounts.connect", { provider: "gmail" });
+      const outcome = await app.client.call("accounts.connect", { provider: "gmail" });
       if (outcome.status !== "connected" && outcome.status !== "already-connected")
         throw new Error(`connect answered ${outcome.status}`);
       return outcome.accountId;
@@ -349,9 +360,14 @@ export const startRuntimeHarness = async (
     pickFolder: (folder) => {
       pickedFolder = folder;
     },
-    idle: () => runtime.idle(),
+    idle: () => app.runtime.idle(),
+    restart: async () => {
+      await app.runtime.close();
+      events.length = 0;
+      app = open();
+    },
     close: async () => {
-      await runtime.close();
+      await app.runtime.close();
       rmSync(dir, { recursive: true, force: true });
     },
   };

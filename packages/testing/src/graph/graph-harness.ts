@@ -62,7 +62,11 @@ export function createGraphHarness(
     }),
     clock,
     random: () => 0,
-    sleep: async () => true,
+    // A wait for quota passes on the fake clock, or a large read would run out of it.
+    sleep: async (ms) => {
+      clock.advance(ms);
+      return true;
+    },
   });
   const unsubscribed: string[] = [];
   const waits: number[] = [];
@@ -90,6 +94,9 @@ export function createGraphHarness(
     clock,
     unplug: () => {
       unplugged = true;
+    },
+    plugIn: () => {
+      unplugged = false;
     },
     unsubscribed,
     waits,

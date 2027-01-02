@@ -10,6 +10,7 @@ import {
 } from "@pochimail/kernel/errors";
 import type { AccountId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
+import { refusedByStatus } from "@pochimail/mailbox/policies/unreadable-mail";
 import {
   type HttpClientError,
   type HttpResponse,
@@ -124,7 +125,7 @@ function refusal(status: number, body: string): MailProviderError {
   const reasons = reasonsOf(body);
   if (status === 403 && reasons.some((reason) => MISSING_SCOPE.has(reason)))
     return new AuthExpired();
-  return new ProviderFailed(["Gmail answered", status, ...reasons.slice(0, 1)].join(" "));
+  return refusedByStatus(status, ["Gmail answered", status, ...reasons.slice(0, 1)].join(" "));
 }
 
 function answer({ status, body }: HttpResponse): Result<GmailReply, MailProviderError> {

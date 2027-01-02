@@ -73,7 +73,8 @@ export async function searchPage(
     const following = kept[at + 1];
     let next = following === undefined ? null : `${imapId(following)}:`;
     if (uids.length < left.length) next = `${imapId(path)}:${uids[0]}`;
-    return ok({ messages: await read(connection, uids, identity, options), next });
+    const pageOptions = { ...options, pastFirstPage: page !== null };
+    return ok({ messages: await read(connection, uids, identity, pageOptions), next });
   }
   return ok({ messages: [], next: null });
 }

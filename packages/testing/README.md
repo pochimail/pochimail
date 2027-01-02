@@ -6,6 +6,7 @@ Shared test data that never ships: the seeded fixture mailbox (also the eval set
 
 ## Owns
 - The fixture mailbox generator and the eval harness (precision/recall gates).
+- Provider cases on fake servers; `POCHIMAIL_SCALE=100000` runs the large read by hand.
 - Recorded HTTP fixtures and the scrub check; a fake OAuth server.
 
 ## May import

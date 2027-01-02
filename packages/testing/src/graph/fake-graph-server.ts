@@ -149,7 +149,6 @@ export function createFakeGraphServer(
 
   const folderId = (name: string) => (name.startsWith("id-") ? name : `id-${name}`);
 
-  /** False where the folder does not exist. */
   const move = (id: string, folder: string): boolean => {
     const s = stored(id);
     if (!folders.some((f) => f.id === folderId(folder))) return false;
@@ -290,7 +289,8 @@ export function createFakeGraphServer(
         ...(opts.retryAfter === undefined ? {} : { retryAfter: opts.retryAfter }),
       };
     },
-    refuseMessage: (id: string, status: number) => void refused.set(id, status),
+    refuseMessage: (id: string, status?: number) =>
+      void (status ? refused.set(id, status) : refused.delete(id)),
     acceptOnly(value: string) {
       token = value;
     },

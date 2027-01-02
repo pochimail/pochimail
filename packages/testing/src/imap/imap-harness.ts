@@ -24,6 +24,7 @@ export async function createImapHarness(
     Pick<ImapProviderDeps, "unsubscribe"> & {
       allowFolders?: boolean;
       pageSize?: number;
+      onSkipped?: (count: number) => void;
       password?: string;
       accountId?: AccountId;
     } = {},
@@ -39,7 +40,10 @@ export async function createImapHarness(
     auth: { kind: "password", secrets, key: "imap-password" },
     allowFolders: async () => options.allowFolders ?? false,
     ...(options.unsubscribe === undefined ? {} : { unsubscribe: options.unsubscribe }),
-    ...(options.pageSize === undefined ? {} : { sync: { pageSize: options.pageSize } }),
+    sync: {
+      ...(options.pageSize === undefined ? {} : { pageSize: options.pageSize }),
+      ...(options.onSkipped === undefined ? {} : { onSkipped: options.onSkipped }),
+    },
   };
   return { server, deps };
 }

@@ -10,6 +10,7 @@ import {
 } from "@pochimail/kernel/errors";
 import type { AccountId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
+import { RefusedForGood, refusedByStatus } from "@pochimail/mailbox/policies/unreadable-mail";
 import {
   type HttpClientError,
   type HttpResponse,
@@ -62,7 +63,7 @@ function parsed(body: string): unknown {
 }
 
 /** Graph will never accept this request, so asking again is no use. */
-export class BadRequest extends ProviderFailed {}
+export class BadRequest extends RefusedForGood {}
 
 function answer({ status, body }: HttpResponse): Result<GraphReply, MailProviderError> {
   if (status >= 200 && status < 300) return ok({ status, json: parsed(body) });
@@ -70,7 +71,7 @@ function answer({ status, body }: HttpResponse): Result<GraphReply, MailProvider
   if (status === 410 || code === EXPIRED_STATE) return ok({ status: 410, json: null });
   if (status === 401 || status === 404) return ok({ status, json: null });
   const message = `Graph answered ${status}`;
-  return err(status === 400 ? new BadRequest(message) : new ProviderFailed(message));
+  return err(status === 400 ? new BadRequest(message) : refusedByStatus(status, message));
 }
 
 export class GraphClient {
