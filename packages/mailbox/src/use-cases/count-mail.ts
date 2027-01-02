@@ -45,6 +45,9 @@ export class CountMail<E extends Error> {
     const read = cursor === null ? null : { since: history.sinceOf(cursor) };
     const now = this.deps.clock.now();
     const dates = READ_DEPTHS.map((depth) => sinceOfDepth(depth, now));
+    // Read to the beginning, no depth adds anything: there is nothing to ask the provider.
+    if (read !== null && read.since === null)
+      return ok({ read, depths: nothingMore(dates), done: true });
     const since = read?.since ? [...dates, read.since] : dates;
     const asked = JSON.stringify(since);
 
@@ -61,22 +64,30 @@ export class CountMail<E extends Error> {
   }
 }
 
+const nothingMore = (dates: readonly ReadSince[]): DepthCount[] =>
+  READ_DEPTHS.map((depth, i) => ({
+    depth,
+    since: dates[i] ?? null,
+    count: 0,
+    final: true,
+    minutes: 0,
+  }));
+
 function depthsOf(
   { depths, perMinute }: MailCountPage,
   dates: readonly ReadSince[],
   read: MailCount["read"],
 ): DepthCount[] {
-  // The date already read is asked last; read to the beginning, no depth adds anything.
+  // The date already read is asked last.
   const had = read?.since ? depths[dates.length] : undefined;
-  const everything = read !== null && read.since === null;
   return READ_DEPTHS.map((depth, i) => {
     const { found = 0, final = false } = depths[i] ?? {};
-    const count = everything ? 0 : Math.max(found - (had?.found ?? 0), 0);
+    const count = Math.max(found - (had?.found ?? 0), 0);
     return {
       depth,
       since: dates[i] ?? null,
       count,
-      final: everything || (final && (had?.final ?? true)),
+      final: final && (had?.final ?? true),
       minutes: Math.ceil(count / perMinute),
     };
   });

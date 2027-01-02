@@ -6,7 +6,8 @@ import type { MailHistory, ReadSince } from "../ports/mail-history.ts";
 import type { MailReader, SyncCursor } from "../ports/mail-reader.ts";
 
 const positionSchema = z.object({
-  since: z.string().nullable(),
+  // Absent from a position saved before a date could be chosen.
+  since: z.string().nullable().default(null),
   read: z.array(messageIdSchema),
 });
 
@@ -71,6 +72,7 @@ export function createInMemoryHistory(pageSize = 2) {
 
   return {
     provider,
+    legacyCursor: { scope: "inbox", token: JSON.stringify({ read: [] }) },
     deliver: (...messages: IncomingMessage[]) => void mailbox.push(...messages),
     countRequests: () => requests,
   };

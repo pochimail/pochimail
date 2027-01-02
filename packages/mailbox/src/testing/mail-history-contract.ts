@@ -10,6 +10,8 @@ import { makeIncoming } from "./mailbox-repository-contract.ts";
 export interface MailHistoryHarness {
   readonly provider: MailHistory & Pick<MailReader, "sync">;
   deliver(...messages: IncomingMessage[]): void | Promise<void>;
+  /** A position in the shape saved before a date could be chosen, with nothing read yet. */
+  readonly legacyCursor: SyncCursor;
 }
 
 const live = () => createCancelSource().signal;
@@ -82,12 +84,15 @@ const historyChecks: readonly Check<MailHistoryHarness>[] = [
     },
   ),
   check(
-    "a position that names no date reads everything (guards an update that forgets old mail)",
-    async ({ provider, deliver }) => {
+    "a position saved before dates could be chosen reads everything (guards an update that forgets old mail)",
+    async ({ provider, deliver, legacyCursor }) => {
       expect(provider.sinceOf(null)).toBeNull();
-      await deliver(mail(1), mail(2));
-      const saved = (await read(provider, null)).cursor;
-      expect(provider.sinceOf(saved)).toBeNull();
+      expect(provider.sinceOf(legacyCursor)).toBeNull();
+      await deliver(mail(1), mail(2), mail(3));
+      expect((await read(provider, legacyCursor)).ids).toEqual(ids(1, 2, 3));
+      const asked = provider.readingFrom(legacyCursor, day(2));
+      expect(provider.sinceOf(asked)).toBeNull();
+      expect((await read(provider, asked)).ids).toEqual(ids(1, 2, 3));
     },
   ),
 ];

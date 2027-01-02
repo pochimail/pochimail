@@ -1,7 +1,8 @@
 // Guards: a wrong number or time at the choice of how far back to read, or a count paid for twice.
 import { createCancelSource } from "@pochimail/kernel/common";
+import { Offline } from "@pochimail/kernel/errors";
 import type { AccountId } from "@pochimail/kernel/ids";
-import { unwrap } from "@pochimail/kernel/result";
+import { err, unwrap } from "@pochimail/kernel/result";
 import { describe, expect, it } from "vitest";
 import { sinceOfDepth } from "./policies/read-depth.ts";
 import { createInMemoryHistory } from "./testing/in-memory-history.ts";
@@ -87,10 +88,31 @@ describe("CountMail", () => {
     expect(answer.depths.map((d) => d.count)).toEqual([0, 1, 1, 2, 2, 3]);
   });
 
-  it("has nothing left to add once everything is read", async () => {
+  it("asks the provider nothing once everything is read", async () => {
     const { ask, history } = setup();
     const answer = await ask(history.provider.readingFrom(null, null));
+    expect(answer.done).toBe(true);
     expect(answer.depths.every((d) => d.count === 0 && d.final)).toBe(true);
+    expect(history.countRequests()).toBe(0);
+  });
+
+  it("returns the provider's error and keeps nothing of it", async () => {
+    const history = createInMemoryHistory();
+    history.deliver(makeIncoming(1));
+    let down = true;
+    const counting = new CountMail<Offline>({
+      historyOf: () => ({
+        ...history.provider,
+        countSince: async (since, page, signal) =>
+          down ? err(new Offline()) : history.provider.countSince(since, page, signal),
+      }),
+      clock: { now: () => new Date("2026-01-02T00:00:00.000Z") },
+    });
+    const ask = () => counting.execute({ accountId: ACCOUNT, cursor: null }, live());
+    const failed = await ask();
+    expect(failed.ok ? null : failed.error).toBeInstanceOf(Offline);
+    down = false;
+    expect(unwrap(await ask()).depths.at(-1)).toMatchObject({ count: 1, final: true });
   });
 });
 
