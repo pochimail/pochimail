@@ -1,21 +1,12 @@
 import type { OAuthTokenSource } from "@pochimail/accounts/ports/oauth";
 import type { MailProviderError } from "@pochimail/actions/ports/mail-commands";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
-import {
-  AuthExpired,
-  Cancelled,
-  Offline,
-  ProviderFailed,
-  RateLimited,
-} from "@pochimail/kernel/errors";
+import { AuthExpired, ProviderFailed } from "@pochimail/kernel/errors";
 import type { AccountId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import { refusedByStatus } from "@pochimail/mailbox/policies/unreadable-mail";
-import {
-  type HttpClientError,
-  type HttpResponse,
-  RequestFailedError,
-} from "@pochimail/net/egress/http-client";
+import { createBearerSender } from "@pochimail/net/egress/bearer-request";
+import type { HttpResponse } from "@pochimail/net/egress/http-client";
 import type { RateLimitedClient } from "@pochimail/net/egress/rate-limit";
 import { errorSchema, GMAIL_BASE } from "./api.ts";
 
@@ -49,59 +40,26 @@ function urlOf(call: GmailCall): string {
   return url.toString();
 }
 
-function transportError(error: HttpClientError | RateLimited): MailProviderError {
-  if (error instanceof RateLimited) return error;
-  if (error.kind === "cancelled") return new Cancelled();
-  if (error.kind === "blocked") return new ProviderFailed("Gmail host is not allowed");
-  return new Offline(error instanceof RequestFailedError && error.unsent);
-}
-
 export class GmailClient {
-  constructor(private readonly deps: GmailClientDeps) {}
+  private readonly send: ReturnType<typeof createBearerSender>;
 
-  async call(call: GmailCall): AsyncResult<GmailReply, MailProviderError> {
-    if (call.signal.aborted) return err(new Cancelled());
-    const first = await this.once(call, false);
-    if (!first.ok || first.value.status !== 401) return first;
-    const second = await this.once(call, true);
-    if (second.ok && second.value.status === 401) return err(new AuthExpired());
-    return second;
+  constructor(deps: GmailClientDeps) {
+    this.send = createBearerSender({ ...deps, blockedMessage: "Gmail host is not allowed" });
   }
 
-  private async accessToken(
-    call: GmailCall,
-    refresh: boolean,
-  ): AsyncResult<string, MailProviderError> {
-    const { tokens } = this.deps;
-    const token = refresh ? await tokens.refresh(call.signal) : await tokens.token(call.signal);
-    if (token.ok) return ok(token.value.token);
-    const error = token.error;
-    // Without a token the request is never made.
-    if (error instanceof Offline) return err(new Offline(true));
-    if (error instanceof AuthExpired) return err(error);
-    return err(new ProviderFailed("Could not get an access token"));
-  }
-
-  private async once(
-    call: GmailCall,
-    refresh: boolean,
-  ): AsyncResult<GmailReply, MailProviderError> {
-    const token = await this.accessToken(call, refresh);
-    if (!token.ok) return token;
-    const response = await this.deps.http.request({
-      url: urlOf(call),
-      method: call.method ?? "GET",
-      headers: {
-        authorization: `Bearer ${token.value}`,
-        ...(call.body === undefined ? {} : { "content-type": "application/json" }),
+  call(call: GmailCall): AsyncResult<GmailReply, MailProviderError> {
+    return this.send(
+      {
+        url: urlOf(call),
+        method: call.method ?? "GET",
+        ...(call.body === undefined
+          ? {}
+          : { headers: { "content-type": "application/json" }, body: JSON.stringify(call.body) }),
+        signal: call.signal,
+        cost: call.cost,
       },
-      ...(call.body === undefined ? {} : { body: JSON.stringify(call.body) }),
-      signal: call.signal as AbortSignal,
-      cost: call.cost,
-      account: this.deps.account,
-    });
-    if (!response.ok) return err(transportError(response.error));
-    return answer(response.value);
+      answer,
+    );
   }
 }
 
