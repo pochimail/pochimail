@@ -5,7 +5,6 @@
   "file-too-long|packages/testing/src/logger-contract.ts": 69,
   "file-too-long|packages/testing/src/repositories-contract.ts": 21,
   "file-too-long|packages/testing/src/sync-contract.ts": 6,
-  "boolean-prop|apps/desktop/src/renderer/src/features/activity/activity-sheet.tsx": 6,
   "boolean-prop|apps/desktop/src/renderer/src/features/cleanup-section/plan-bar.tsx": 1,
   "boolean-prop|apps/desktop/src/renderer/src/features/cleanup-section/section-groups.tsx": 1,
   "boolean-prop|apps/desktop/src/renderer/src/features/cleanup-section/section-nothing.tsx": 2,

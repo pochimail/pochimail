@@ -4,7 +4,7 @@ import { ScanProgress } from "@pochimail/ui/components/scan-progress";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { ActivityObject } from "@pochimail/ui/illustrations/activity-objects";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
-import { useId } from "react";
+import { createContext, type ReactNode, useContext, useId } from "react";
 import { type ActivityEntry, drawingOf, needsLook, notesOf, titleOf } from "./activity-words.ts";
 
 const ROW = "relative -mx-2 flex min-h-13 items-center gap-3 rounded-md px-2 py-1.5 @tablet:gap-4";
@@ -12,19 +12,22 @@ const ART = "h-9 w-11 shrink-0 @tablet:h-10 @tablet:w-13";
 const FIGURE = "shrink-0 text-right font-display text-title-sm leading-none tabular-nums";
 const END = "flex w-24 shrink-0 justify-center text-center @tablet:w-30";
 
-function End({
+/** The row's title, which its end control is described by. */
+const TitleId = createContext<string | undefined>(undefined);
+
+/** What can still be done about a row: cancel, undo, or a word on why not. */
+export function RowEnd({
   entry,
-  busy,
-  describedBy,
+  disabled,
   onUndo,
   onCancel,
 }: {
   readonly entry: ActivityEntry;
-  readonly busy: boolean;
-  readonly describedBy: string;
+  readonly disabled: boolean;
   readonly onUndo: () => void;
   readonly onCancel: () => void;
 }) {
+  const describedBy = useContext(TitleId);
   const t = useT();
   const quiet = "text-caption text-muted-foreground";
   const button = "relative z-10 h-auto min-h-8 w-full whitespace-normal";
@@ -35,7 +38,7 @@ function End({
         size="sm"
         className={button}
         aria-describedby={describedBy}
-        disabled={busy}
+        disabled={disabled}
         onClick={onCancel}
       >
         {t("activity.cancel")}
@@ -55,7 +58,7 @@ function End({
       size="sm"
       className={button}
       aria-describedby={describedBy}
-      disabled={busy}
+      disabled={disabled}
       onClick={onUndo}
     >
       {t(
@@ -68,18 +71,15 @@ function End({
 export function ActivityRow({
   entry,
   names,
-  busy,
   onOpen,
-  onUndo,
-  onCancel,
+  children,
 }: {
   readonly entry: ActivityEntry;
   /** The senders of the row in a few words; empty when none is known. */
   readonly names: string;
-  readonly busy: boolean;
   readonly onOpen: () => void;
-  readonly onUndo: () => void;
-  readonly onCancel: () => void;
+  /** A `RowEnd`. */
+  readonly children: ReactNode;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -128,7 +128,7 @@ export function ActivityRow({
         </span>
       )}
       <div className={END}>
-        <End entry={entry} busy={busy} describedBy={titleId} onUndo={onUndo} onCancel={onCancel} />
+        <TitleId value={titleId}>{children}</TitleId>
       </div>
       <Icon name="chev" className="size-4 shrink-0 text-muted-foreground" />
     </li>

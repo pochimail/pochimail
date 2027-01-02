@@ -12,7 +12,7 @@ import type * as React from "react";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { UnreadState } from "#renderer/lib/unread-state.tsx";
 import { ActivityEmpty } from "./activity-empty.tsx";
-import { ActivityRow, UndoingRow } from "./activity-row.tsx";
+import { ActivityRow, RowEnd, UndoingRow } from "./activity-row.tsx";
 import { ActivityTiles } from "./activity-tiles.tsx";
 import type { ActivityEntry } from "./activity-words.ts";
 
@@ -111,11 +111,15 @@ function Page({
                       key={row.actionId}
                       entry={row}
                       names={row.outcome === "failed" ? "" : "Status Monitor, Build Alerts +3"}
-                      busy={undoing !== undefined}
                       onOpen={() => undefined}
-                      onUndo={() => undefined}
-                      onCancel={() => undefined}
-                    />
+                    >
+                      <RowEnd
+                        entry={row}
+                        disabled={undoing !== undefined}
+                        onUndo={() => undefined}
+                        onCancel={() => undefined}
+                      />
+                    </ActivityRow>
                   ),
                 )}
               </ul>
