@@ -13,11 +13,25 @@ export type Person = {
   readonly onInterrupt: (stop: () => void) => () => void;
 };
 
+/** The options a command may take. */
+export type Flags = {
+  readonly account?: string | undefined;
+  readonly all: boolean;
+  /** One line of a command that goes on printing. */
+  readonly emit?: (data: unknown, text: string) => void;
+};
+
 export type Command = {
   /** What follows the name, as the help shows it: `<needed>` or `[optional]`. */
   readonly params?: string;
   readonly summary: string;
-  readonly run: (client: RpcClient, args: readonly string[], person: Person) => Promise<Report>;
+  readonly options?: readonly ("account" | "all")[];
+  readonly run: (
+    client: RpcClient,
+    args: readonly string[],
+    person: Person,
+    flags: Flags,
+  ) => Promise<Report>;
 };
 
 export const EXIT = { failed: 1, usage: 2, unreachable: 3, "not-confirmed": 4 } as const;

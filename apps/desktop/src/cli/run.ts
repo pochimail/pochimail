@@ -5,8 +5,12 @@ import type { RpcClient } from "#shared/ipc/client.ts";
 import { ACCOUNT_COMMANDS } from "./accounts.ts";
 import { type Command, EXIT, type Person, type Report, Stop } from "./command.ts";
 import type { ConnectError, Connection } from "./connect.ts";
+import { OVERVIEW_COMMANDS } from "./overview.ts";
+import { RECORD_COMMANDS } from "./records.ts";
+import { SENDER_COMMANDS } from "./senders.ts";
 import { SIGN_IN_COMMANDS } from "./sign-in.ts";
 import { checkText, scanText, statusText } from "./text.ts";
+import { WATCH_COMMANDS } from "./watch.ts";
 
 const accountIds = async (client: RpcClient) =>
   (await client.call("accounts.list")).map((account) => account.id);
@@ -73,6 +77,10 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map([
   ...STATUS_COMMANDS,
   ...ACCOUNT_COMMANDS,
   ...SIGN_IN_COMMANDS,
+  ...OVERVIEW_COMMANDS,
+  ...SENDER_COMMANDS,
+  ...RECORD_COMMANDS,
+  ...WATCH_COMMANDS,
 ]);
 
 const FAILURES: Record<ConnectError, string> = {
@@ -81,6 +89,8 @@ const FAILURES: Record<ConnectError, string> = {
   "not-answering":
     "Pochimail did not answer. Quit it, open it again, then retry. It may have been updated.",
 };
+
+const OPTIONS = { account: "[--account <account>]", all: "[--all]" } as const;
 
 const usageOf = (name: string, { params }: Command): string =>
   params === undefined ? `pochi ${name}` : `pochi ${name} ${params}`;
@@ -92,7 +102,14 @@ const help = (): string => {
     "Usage: pochi <command> [--json]",
     "",
     ...rows.map(([usage = "", summary]) => `  ${usage.padEnd(width)}  ${summary}`),
+    "",
+    "--account reads one account (its number or address); --all goes past the first page.",
   ].join("\n");
+};
+
+const helpOf = (name: string, command: Command): string => {
+  const options = command.options?.map((each) => ` ${OPTIONS[each]}`).join("") ?? "";
+  return `${usageOf(name, command)}${options}\n${command.summary}`;
 };
 
 type Request = {
@@ -100,13 +117,20 @@ type Request = {
   readonly help: boolean;
   readonly name: string;
   readonly args: readonly string[];
+  readonly account: string | undefined;
+  readonly all: boolean;
 };
 
 const parse = (argv: readonly string[]): Request => {
   const { values, positionals } = parseArgs({
     args: [...argv],
     allowPositionals: true,
-    options: { json: { type: "boolean" }, help: { type: "boolean", short: "h" } },
+    options: {
+      json: { type: "boolean" },
+      help: { type: "boolean", short: "h" },
+      account: { type: "string" },
+      all: { type: "boolean" },
+    },
   });
   const words = positionals[0] === "help" ? positionals.slice(1) : positionals;
   const length = COMMANDS.has(words.slice(0, 2).join(" ")) ? 2 : 1;
@@ -115,14 +139,32 @@ const parse = (argv: readonly string[]): Request => {
     help: values.help === true || positionals[0] === "help" || positionals.length === 0,
     name: words.slice(0, length).join(" "),
     args: words.slice(length),
+    account: values.account,
+    all: values.all === true,
   };
 };
 
-const takes = ({ params }: Command, args: readonly string[]): boolean => {
+const takes = ({ params, options = [] }: Command, request: Request): boolean => {
   const all = params?.split(" ") ?? [];
   const needed = all.filter((param) => param.startsWith("<"));
-  return args.length >= needed.length && args.length <= all.length;
+  const { length } = request.args;
+  return (
+    length >= needed.length &&
+    length <= all.length &&
+    (request.account === undefined || options.includes("account")) &&
+    (!request.all || options.includes("all"))
+  );
 };
+
+// Terminals obey control and direction characters, and mail can carry them.
+const UNSAFE = /(?!\n)[\p{Cc}\p{Bidi_Control}\u2028\u2029]/gu;
+const printable = (text: string): string => text.replace(UNSAFE, "");
+/** The same characters as JSON escapes, so a script still reads them. */
+const asJson = (data: unknown, indent?: number): string =>
+  JSON.stringify(data, null, indent).replace(
+    UNSAFE,
+    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
 
 /** Runs one command: its result on `out`, as text or JSON, a sentence on `fail`, and the exit code. */
 export const runCli = async (
@@ -148,17 +190,19 @@ export const runCli = async (
   const command = COMMANDS.get(request.name);
   if (request.help) {
     if (request.name !== "" && command === undefined) return failed("usage", help());
-    io.out(
-      command === undefined ? help() : `${usageOf(request.name, command)}\n${command.summary}`,
-    );
+    io.out(command === undefined ? help() : helpOf(request.name, command));
     return 0;
   }
-  if (command === undefined || !takes(command, request.args)) return failed("usage", help());
+  if (command === undefined || !takes(command, request)) return failed("usage", help());
   const connection = await io.connect();
   if (!connection.ok) return failed("unreachable", FAILURES[connection.error]);
   try {
-    const report: Report = await command.run(connection.value.client, request.args, io.person);
-    io.out(request.json ? JSON.stringify(report.data, null, 2) : report.text);
+    const report: Report = await command.run(connection.value.client, request.args, io.person, {
+      account: request.account,
+      all: request.all,
+      emit: (data, text) => io.out(request.json ? asJson(data) : printable(text)),
+    });
+    io.out(request.json ? asJson(report.data, 2) : printable(report.text));
     return 0;
   } catch (cause) {
     if (cause instanceof Stop) return failed(cause.code, cause.message);
