@@ -2,6 +2,7 @@ import type { EmailType } from "@pochimail/classification/model/email-type";
 import { PROTECTING_SIGNALS } from "@pochimail/cleanup/policies/labels";
 import type { ReviewFilter } from "@pochimail/cleanup/policies/review-filters";
 import type { ConfidenceTotals } from "@pochimail/cleanup/ports/section-reads";
+import type { DomainError } from "@pochimail/kernel/errors";
 import { AccountId, type AccountId as AccountIdType } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
 import {
@@ -59,6 +60,9 @@ const accountIdsOf = (raw: readonly string[]): AccountIdType[] =>
     const parsed = AccountId(id);
     return parsed.ok ? [parsed.value] : [];
   });
+
+const namesFailureOf = (error: DomainError) =>
+  ({ status: error.code === "provider.offline" ? "offline" : "failed" }) as const;
 
 export function createReviewProcedures(
   deps: ReviewProcedureDeps,
@@ -213,8 +217,7 @@ export function createReviewProcedures(
       const reader = deps.displayFor?.(account);
       if (reader === undefined) return { status: "offline" as const };
       const fields = await reader.fetchDisplayFields(messageIds, new AbortController().signal);
-      if (!fields.ok)
-        return { status: fields.error.code === "provider.offline" ? "offline" : "failed" } as const;
+      if (!fields.ok) return namesFailureOf(fields.error);
       return {
         status: "ok" as const,
         names: fields.value.map((f) => ({ messageId: f.id, name: f.sender })),

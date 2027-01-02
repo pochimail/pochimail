@@ -6,6 +6,7 @@ import type { CountUnclassified } from "@pochimail/classification/use-cases/coun
 import type { GetDigestStatus } from "@pochimail/cleanup/use-cases/get-digest-status";
 import type { GetLastCheck } from "@pochimail/cleanup/use-cases/get-last-check";
 import type { GetOverview } from "@pochimail/cleanup/use-cases/get-overview";
+import type { ErrorCode } from "@pochimail/kernel/errors";
 import type { WorkspaceId } from "@pochimail/kernel/ids";
 import { AccountId } from "@pochimail/kernel/ids";
 import { unwrap } from "@pochimail/kernel/result";
@@ -41,7 +42,7 @@ type FailureReason = Extract<EventOf<"app.events">, { type: "ActionFailed" }>["r
 
 type ScanFailureReason = Extract<EventOf<"app.events">, { type: "ScanFailed" }>["reason"];
 
-const scanFailureReason = (code: string): ScanFailureReason => {
+const scanFailureReason = (code: ErrorCode): ScanFailureReason => {
   if (code === "provider.offline") return "offline";
   if (code === "provider.rate_limited") return "rate-limited";
   if (code === "provider.auth_expired") return "auth-expired";
@@ -57,7 +58,7 @@ const syncView = (result: SyncResult): SyncResultView =>
     ? { status: "rate-limited", resumeAt: Date.parse(result.resumeAt) }
     : result;
 
-const failureReason = (code: string): FailureReason => {
+const failureReason = (code: ErrorCode): FailureReason => {
   if (code === "storage.not_found") return "not-found";
   if (code === "provider.conflict") return "conflict";
   if (code === "operation.cancelled") return "cancelled";

@@ -17,7 +17,12 @@ import {
 } from "@pochimail/documents/use-cases/save-unsaved-documents";
 import { ShowHiddenPictures } from "@pochimail/documents/use-cases/show-hidden-pictures";
 import type { Clock } from "@pochimail/kernel/clock";
-import type { InvalidIdError } from "@pochimail/kernel/errors";
+import type {
+  Cancelled,
+  InvalidIdError,
+  InvalidStateError,
+  StorageError,
+} from "@pochimail/kernel/errors";
 import { AccountId, MessageId, type WorkspaceId } from "@pochimail/kernel/ids";
 import { ok, type Result } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
@@ -60,6 +65,13 @@ const cursorOf = (raw: {
   return ok({ ...raw, accountId: owner.value, messageId: message.value });
 };
 
+const saveFailureOf = (error: StorageError | Cancelled | InvalidStateError) => {
+  if (error instanceof SaveInProgress) return { status: "busy" as const };
+  return error.code === "domain.invalid_state"
+    ? { status: "no-folder" as const }
+    : { status: "failed" as const };
+};
+
 type LibraryProcedures = ReturnType<typeof createDocumentLibraryProcedures>;
 type Procedures = Pick<
   Handlers["procedures"],
@@ -88,10 +100,7 @@ const createDocumentProcedures = (deps: DocumentProcedureDeps): Procedures => {
         live(),
       );
       if (outcome.ok) return { status: "done" as const, ...outcome.value };
-      if (outcome.error instanceof SaveInProgress) return { status: "busy" as const };
-      return outcome.error.code === "domain.invalid_state"
-        ? { status: "no-folder" as const }
-        : { status: "failed" as const };
+      return saveFailureOf(outcome.error);
     },
   };
 };
