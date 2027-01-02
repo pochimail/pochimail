@@ -463,7 +463,12 @@ describe("archiving for accepted senders", () => {
     await runner.idle();
     w.handlers.get("ScanCompleted")?.();
     await runner.idle();
-    expect(w.records.map((record) => record.level)).toEqual(["error", "error"]);
+    const failure = {
+      level: "error",
+      message: "accepted senders not archived (Error)",
+      fields: {},
+    };
+    expect(w.records).toEqual([failure, failure]);
     await runner.stop();
   });
 

@@ -15,7 +15,6 @@ import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import type { ManageSettings } from "./manage-settings.ts";
-import { unwrapOrThrow } from "./unwrap-or-throw.ts";
 
 export interface ApplyProcedureDeps {
   readonly workspaceId: WorkspaceId;
@@ -43,7 +42,7 @@ async function idempotencyKey(
     .digest("hex");
   for (let round = 0; ; round += 1) {
     const key = `cleanup:${accountId}:${kind}:${digest}:${round}`;
-    const entries = unwrapOrThrow(await deps.uow.reads.actionLog.listForKey(deps.workspaceId, key));
+    const entries = unwrap(await deps.uow.reads.actionLog.listForKey(deps.workspaceId, key));
     if (!entries.some((entry) => entry.outcome === "undone")) return key;
   }
 }
@@ -76,7 +75,7 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
 
   const isKept = async (accountId: AccountId, senderHash: string): Promise<boolean> =>
     senderHash !== "" &&
-    unwrapOrThrow(await uow.reads.keepRules.list(workspaceId, accountId, senderHash)).length > 0;
+    unwrap(await uow.reads.keepRules.list(workspaceId, accountId, senderHash)).length > 0;
 
   const vet = async (
     accountId: AccountId,
@@ -109,7 +108,7 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
     received.sort();
     const vetted = { categories: [...categories], received, senderHashes: [...senderHashes] };
     if (includeProtected === true) return { ...vetted, allowed: ids, refused };
-    const signals = unwrapOrThrow(
+    const signals = unwrap(
       await uow.reads.mailboxFacts.signals(workspaceId, accountId, ids, deps.clock.now()),
     );
     const guarded = new Set(
@@ -135,7 +134,7 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
         };
 
   const appliedBeforeFailure = async (key: string): Promise<number> => {
-    const entries = unwrapOrThrow(await uow.reads.actionLog.listForKey(workspaceId, key));
+    const entries = unwrap(await uow.reads.actionLog.listForKey(workspaceId, key));
     return entries
       .filter((entry) => entry.outcome === "applied")
       .reduce((sum, entry) => sum + entry.command.messageIds.length, 0);
@@ -147,7 +146,7 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
     kind: ApplyInput["kind"],
   ): Promise<"ask" | "off" | undefined> => {
     if (kind !== "label") return undefined;
-    const answer = unwrapOrThrow(await deps.settings.get(workspaceId)).labelFolders[account.id];
+    const answer = unwrap(await deps.settings.get(workspaceId)).labelFolders[account.id];
     if (answer !== undefined) return answer ? undefined : "off";
     const needed = await deps
       .providerFor(account)
@@ -174,7 +173,7 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
     const batchId = input.batchId ?? `batch_${crypto.randomUUID()}`;
     if (allowed.length === 0) return { batchId, applied: 0, queued: 0, refused, failed: 0 };
 
-    const decisions = unwrapOrThrow(await uow.reads.mailboxFacts.decisions(workspaceId, allowed));
+    const decisions = unwrap(await uow.reads.mailboxFacts.decisions(workspaceId, allowed));
     const confidence =
       decisions.length < allowed.length ? 0 : Math.min(...decisions.map((d) => d.confidence));
     const action: Action = {
@@ -208,7 +207,7 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
       deps.onQueued();
       return { batchId, applied: 0, queued: allowed.length, refused, failed: 0 };
     }
-    const first = unwrapOrThrow(await uow.reads.actionLog.get(workspaceId, outcome.logId));
+    const first = unwrap(await uow.reads.actionLog.get(workspaceId, outcome.logId));
     return {
       batchId: first.batchId ?? batchId,
       applied: allowed.length,
@@ -222,8 +221,8 @@ export function createApplyProcedure(deps: ApplyProcedureDeps) {
     input: ApplyInput,
     accepted?: AcceptedSender,
   ): Promise<OutputOf<"cleanup.apply">> => {
-    const accountId = unwrapOrThrow(AccountId(input.accountId));
-    const account = unwrapOrThrow(await uow.reads.accounts.get(workspaceId, accountId));
+    const accountId = unwrap(AccountId(input.accountId));
+    const account = unwrap(await uow.reads.accounts.get(workspaceId, accountId));
     return (await heldBack(account, input)) ?? applyTo(account, input, accepted);
   };
 }

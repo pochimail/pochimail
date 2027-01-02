@@ -12,6 +12,7 @@ import { UnkeepSender } from "@pochimail/cleanup/use-cases/unkeep-sender";
 import type { Clock } from "@pochimail/kernel/clock";
 import type { IdGenerator } from "@pochimail/kernel/id-generator";
 import { AccountId, MessageId, type WorkspaceId } from "@pochimail/kernel/ids";
+import { unwrap } from "@pochimail/kernel/result";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import type { InputOf, OutputOf } from "#shared/ipc/contract.ts";
@@ -19,7 +20,6 @@ import type { Handlers } from "#shared/ipc/server.ts";
 import { accountsOfEntries } from "#worker/common/account-of-entry.ts";
 import { senderId, sendersOf } from "#worker/common/action-senders.ts";
 import { type ApplyProcedureDeps, createApplyProcedure } from "#worker/common/apply-procedure.ts";
-import { unwrapOrThrow } from "#worker/common/unwrap-or-throw.ts";
 import { createRetypeProcedure as retype } from "./retype-procedure.ts";
 
 export interface CleanupProcedureDeps {
@@ -79,13 +79,10 @@ export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures 
       ids: deps.ids,
     });
   const logsOf = async (input: InputOf<"cleanup.undo">) =>
-    unwrapOrThrow(
+    unwrap(
       "batchId" in input
         ? await uow.reads.actionLog.listForBatch(workspaceId, input.batchId)
-        : await uow.reads.actionLog.listForAction(
-            workspaceId,
-            unwrapOrThrow(ActionId(input.actionId)),
-          ),
+        : await uow.reads.actionLog.listForAction(workspaceId, unwrap(ActionId(input.actionId))),
     );
   const idsFrom = async (
     senders: NonNullable<InputOf<"cleanup.undo">["senders"]>,
@@ -109,7 +106,7 @@ export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures 
       { workspaceId, actionId, ...(messageIds === undefined ? {} : { messageIds }) },
       new AbortController().signal,
     );
-    return unwrapOrThrow(done).outcomes.map((outcome) => outcome.status);
+    return unwrap(done).outcomes.map((outcome) => outcome.status);
   };
   const undoEach = async (
     input: InputOf<"cleanup.undo">,
@@ -158,7 +155,7 @@ export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures 
       }
     },
     "cleanup.keep": async ({ accountId, messageIds }) => {
-      const account = unwrapOrThrow(AccountId(accountId));
+      const account = unwrap(AccountId(accountId));
       const hashes = new Set<string>();
       for (const raw of new Set(messageIds)) {
         const id = MessageId(raw);
@@ -174,12 +171,12 @@ export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures 
         }
       }
       const keep = new KeepSender({ uow, clock: deps.clock });
-      for (const hash of hashes) unwrapOrThrow(await keep.execute(workspaceId, account, hash));
+      for (const hash of hashes) unwrap(await keep.execute(workspaceId, account, hash));
       return { kept: hashes.size };
     },
     "cleanup.unkeep": async ({ accountId, senderKey }) => {
-      const account = unwrapOrThrow(AccountId(accountId));
-      unwrapOrThrow(await new UnkeepSender({ uow }).execute(workspaceId, account, senderKey));
+      const account = unwrap(AccountId(accountId));
+      unwrap(await new UnkeepSender({ uow }).execute(workspaceId, account, senderKey));
     },
     "cleanup.retype": async (input) => {
       if (deps.move === undefined) throw new Error("Moving to another type is not available");
@@ -189,8 +186,8 @@ export function createCleanupProcedures(deps: CleanupProcedureDeps): Procedures 
       const target =
         "batchId" in input
           ? { workspaceId, batchId: input.batchId }
-          : { workspaceId, actionId: unwrapOrThrow(ActionId(input.actionId)) };
-      const report = unwrapOrThrow(await canceller.execute(target));
+          : { workspaceId, actionId: unwrap(ActionId(input.actionId)) };
+      const report = unwrap(await canceller.execute(target));
       await deps.flush();
       return report;
     },

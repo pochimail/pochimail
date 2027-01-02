@@ -4,12 +4,12 @@ import { ListAccounts } from "@pochimail/accounts/use-cases/list-accounts";
 import type { MailProviderError } from "@pochimail/actions/ports/mail-commands";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { type MessageId, MessageId as messageIdOf, type WorkspaceId } from "@pochimail/kernel/ids";
+import { unwrap } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import type { MessageLink } from "@pochimail/mailbox/ports/mail-reader";
 import { serviceNamed } from "@pochimail/providers/registry";
 import type { EmailApps } from "#shared/ipc/open-browser.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
-import { unwrapOrThrow } from "#worker/common/unwrap-or-throw.ts";
 
 export interface WebPageProcedureDeps {
   readonly openBrowser: (url: string) => Promise<void>;
@@ -54,7 +54,7 @@ export const createWebPageProcedures = (
     "accounts.openEmail": async ({ accountId, messageId }) => {
       const account = (await accounts()).find(({ id }) => id === accountId);
       if (account === undefined) return { opened: false };
-      const id = unwrapOrThrow(messageIdOf(messageId));
+      const id = unwrap(messageIdOf(messageId));
       const link = await deps.messageLink(account, id, new AbortController().signal);
       // The link and the id name the message, so neither is logged.
       if (!link.ok) {

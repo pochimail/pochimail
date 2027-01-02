@@ -4,8 +4,8 @@ import { GetMailboxProfile } from "@pochimail/cleanup/use-cases/get-mailbox-prof
 import { GetWeek } from "@pochimail/cleanup/use-cases/get-week";
 import type { Clock } from "@pochimail/kernel/clock";
 import { AccountId, type WorkspaceId } from "@pochimail/kernel/ids";
+import { unwrap } from "@pochimail/kernel/result";
 import type { Handlers } from "#shared/ipc/server.ts";
-import { unwrapOrThrow } from "#worker/common/unwrap-or-throw.ts";
 
 export function createOverviewProcedures(deps: {
   readonly workspaceId: WorkspaceId;
@@ -15,12 +15,12 @@ export function createOverviewProcedures(deps: {
   const profile = new GetMailboxProfile({ uow: deps.uow, clock: deps.clock });
   const week = new GetWeek({ uow: deps.uow, clock: deps.clock });
   const accountOf = (accountId: string | undefined) =>
-    accountId === undefined ? undefined : unwrapOrThrow(AccountId(accountId));
+    accountId === undefined ? undefined : unwrap(AccountId(accountId));
   return {
     "overview.week": async (input) =>
-      unwrapOrThrow(await week.execute(deps.workspaceId, accountOf(input.accountId))),
+      unwrap(await week.execute(deps.workspaceId, accountOf(input.accountId))),
     "overview.mailbox": async (input) => {
-      const { months, categories, accounts } = unwrapOrThrow(
+      const { months, categories, accounts } = unwrap(
         await profile.execute(deps.workspaceId, accountOf(input.accountId)),
       );
       return {

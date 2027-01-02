@@ -27,8 +27,8 @@ export function createInMemoryEventBus<E extends EventEnvelope>(
   const timeoutMs = options.handlerTimeoutMs ?? DEFAULT_HANDLER_TIMEOUT_MS;
   const subscribers = new Set<Subscriber>();
 
-  function reportSafely(code: "event.handler_failed" | "event.handler_timeout"): void {
-    callIsolated(() => options.logger.error("event handler did not complete", { code }));
+  function reportSafely(code: "event.handler_failed" | "event.handler_timeout", thrown = ""): void {
+    callIsolated(() => options.logger.error(`event handler did not complete${thrown}`, { code }));
   }
 
   async function deliver(subscriber: Subscriber, event: EventEnvelope): Promise<void> {
@@ -42,8 +42,9 @@ export function createInMemoryEventBus<E extends EventEnvelope>(
       run.catch(() => {});
       const outcome = await Promise.race([run, timeout]);
       if (outcome === TIMED_OUT) reportSafely("event.handler_timeout");
-    } catch {
-      reportSafely("event.handler_failed");
+    } catch (cause) {
+      const name = cause instanceof Error ? cause.name : "unknown";
+      reportSafely("event.handler_failed", ` (${name})`);
     } finally {
       cancel();
     }

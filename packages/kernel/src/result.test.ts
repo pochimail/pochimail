@@ -13,8 +13,9 @@ it("narrows exhaustively and carries typed errors without throwing", () => {
   void result.value;
 });
 
-// Guards: a test helper that hands back garbage for an Err instead of failing the test that unwrapped it.
-it("unwrap returns an Ok value and throws for an Err", () => {
+// Guards: an unwrapped failure losing its own error, so nothing downstream can tell why it failed.
+it("unwrap returns an Ok value and throws the error of an Err", () => {
   expect(unwrap(ok(3))).toBe(3);
-  expect(() => unwrap(err(new StorageError()))).toThrow();
+  const failure = new StorageError("disk full");
+  expect(() => unwrap(err(failure))).toThrow(failure);
 });

@@ -10,9 +10,9 @@ import { err, ok } from "@pochimail/kernel/result";
 import type { Logger } from "@pochimail/logger/logger";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
+import { causeFields, causeName } from "#shared/cause-name.ts";
 import { senderKey } from "#shared/settings.ts";
 import { accountsOfEntries } from "#worker/common/account-of-entry.ts";
-import { errorName } from "#worker/common/error-name.ts";
 import type { ManageSettings } from "#worker/common/manage-settings.ts";
 
 export interface PendingActionsDeps {
@@ -76,9 +76,7 @@ export async function replayPendingActions(
     if (report.ok) return report.value;
     adapters.logger.error("pending actions not resolved", { code: report.error.code });
   } catch (cause) {
-    adapters.logger.error(`pending actions not resolved (${errorName(cause)})`, {
-      code: "storage.failed",
-    });
+    adapters.logger.error(`pending actions not resolved (${causeName(cause)})`, causeFields(cause));
   }
   return undefined;
 }

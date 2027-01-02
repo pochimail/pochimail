@@ -10,7 +10,7 @@ import type { DomainEvent } from "@pochimail/workflows/events";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import { RecordReplies } from "@pochimail/workflows/use-cases/record-replies";
 import type { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
-import { errorName } from "#worker/common/error-name.ts";
+import { causeFields, causeName } from "#shared/cause-name.ts";
 import { yieldToEventLoop } from "#worker/common/yield-to-event-loop.ts";
 
 const DAY_MS = 86_400_000;
@@ -53,7 +53,7 @@ export function wireSignals(options: {
           logger.error("signals not refreshed", { code: done.error.code });
         return done.ok;
       } catch (cause) {
-        logger.error(`signals not refreshed (${errorName(cause)})`, { code: "storage.failed" });
+        logger.error(`signals not refreshed (${causeName(cause)})`, causeFields(cause));
         return false;
       }
     })().finally(() => running.delete(accountId));
