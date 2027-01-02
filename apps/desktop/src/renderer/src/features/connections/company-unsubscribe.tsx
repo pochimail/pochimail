@@ -88,23 +88,20 @@ export function useCompanyUnsubscribe(domain: string, accountIds: readonly strin
     offer: senders.data && offerOf(senders.data),
     busy,
     run: move.mutate,
-    running: move.isPending,
-    outcome: move.data,
+    outcome: move.isPending ? ("working" as const) : move.data,
     undone: undo.data,
     undo: (batchIds: readonly string[]) => undo.mutate(batchIds),
   };
 }
 
 export function CompanyNewsletters({
-  running,
   outcome,
   undone,
   onUndo,
   found,
   children,
 }: {
-  readonly running: boolean;
-  readonly outcome: Outcome | undefined;
+  readonly outcome: "working" | Outcome | undefined;
   readonly undone: UndoCounts | undefined;
   readonly onUndo: (batchIds: readonly string[]) => void;
   /** What a move would reach, or the newsletters never opened when nothing can be left. */
@@ -113,8 +110,9 @@ export function CompanyNewsletters({
   readonly children: ReactNode;
 }) {
   const t = useT();
-  const stillOn = useNotUnsubscribed(outcome?.stillOn ?? []);
-  if (running) {
+  const done = outcome === "working" ? undefined : outcome;
+  const stillOn = useNotUnsubscribed(done?.stillOn ?? []);
+  if (outcome === "working") {
     return (
       <p role="status" className="m-0 text-body">
         {t("section.pochi.working")}

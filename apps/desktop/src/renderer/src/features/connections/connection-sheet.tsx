@@ -102,7 +102,6 @@ export function ConnectionSheet({
           {/* Counts would be short while mail is still being read, and so would the move. */}
           {summary !== undefined && (
             <CompanyNewsletters
-              running={newsletters.running}
               outcome={outcome}
               undone={newsletters.undone}
               onUndo={newsletters.undo}
