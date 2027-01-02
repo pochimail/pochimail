@@ -1,7 +1,14 @@
 import { inSet } from "./fake-imap-mailbox.ts";
 import type { FakeImapMessage } from "./fake-imap-replies.ts";
 
-export type Fault = "drop" | "hang" | "throttle" | "unavailable" | "refuse" | "lose-reply";
+export type Fault =
+  | "drop"
+  | "hang"
+  | "throttle"
+  | "unavailable"
+  | "refuse"
+  | "server-bug"
+  | "lose-reply";
 
 /** What the server answers instead of doing as asked. */
 export function createFakeImapFaults(user: string, initial: string, token: string) {

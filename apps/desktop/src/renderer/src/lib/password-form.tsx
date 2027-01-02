@@ -17,6 +17,7 @@ const TLS_PORT = "993";
 const PROBLEMS: Partial<Record<string, MessageKey>> = {
   unreachable: "connect.password.unreachable",
   "storage-unavailable": "connect.storageUnavailable",
+  "provider-failed": "connect.providerFailed",
 };
 
 /** A picked service's server is bundled, so not reaching it means being offline. */
@@ -62,6 +63,7 @@ export function PasswordForm({
   const { connect, cancel } = useConnectPassword(onConnected);
   const service = serviceNamed(choice);
   const manual = service === undefined;
+  const vendor = manual ? host.trim() : service.name;
   const words = brandOf(choice).wording?.[useLocale()];
   const passwordLabel =
     words?.passwordLabel ??
@@ -148,7 +150,7 @@ export function PasswordForm({
       )}
       {failure !== undefined && (
         <p role="alert" className="m-0 text-ui">
-          {t(problemOf(failure, manual))}
+          {t(problemOf(failure, manual), { vendor })}
         </p>
       )}
       <DialogFooter>

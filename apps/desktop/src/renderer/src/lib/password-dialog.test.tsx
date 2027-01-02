@@ -117,3 +117,37 @@ it("points no other address anywhere", async () => {
   await waitFor(() => expect(queries.getQueryData(queryKeys.providers())).toBeDefined());
   expect(screen.queryByRole("status")).toBeNull();
 });
+
+// Guards: a server that refused or throttled a sign-in being told as one that was not reached.
+it("names the provider that could not finish a password sign-in", async () => {
+  const { port1, port2 } = new MessageChannel();
+  port1.start();
+  port2.start();
+  serveRpc(fromDomPort(port2), silentLogger, {
+    procedures: {
+      "accounts.connect": () => ({ status: "failed", reason: "provider-failed" }),
+      "accounts.cancelConnect": () => undefined,
+    },
+    subscriptions: {},
+  });
+  render(
+    <I18nProvider locale="en">
+      <QueryClientProvider client={new QueryClient()}>
+        <WorkerClientProvider client={createRpcClient(fromDomPort(port1))}>
+          <Dialog open>
+            <DialogContent aria-describedby={undefined}>
+              <PasswordSignIn choice="yahoo" onBack={() => {}} onConnected={async () => {}} />
+            </DialogContent>
+          </Dialog>
+        </WorkerClientProvider>
+      </QueryClientProvider>
+    </I18nProvider>,
+  );
+  const user = userEvent.setup();
+  await user.type(await screen.findByLabelText("Email address"), "owner@yahoo.com");
+  await user.type(screen.getByLabelText("App password"), "made-up");
+  await user.click(screen.getByRole("button", { name: "Connect" }));
+  expect((await screen.findByRole("alert")).textContent).toContain(
+    "I couldn’t finish signing in with Yahoo Mail.",
+  );
+});
