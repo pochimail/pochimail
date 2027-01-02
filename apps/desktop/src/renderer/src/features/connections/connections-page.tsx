@@ -140,7 +140,7 @@ export function ConnectionsPage({
     <main className="@container flex w-full flex-col">
       <ConnectionsMasthead words={words} />
       <PageBody page="connections">
-        {noAccount && <EmptyCategoryState onAction={() => void navigate({ to: "/overview" })} />}
+        {noAccount && <EmptyCategoryState />}
         {pages.isError && (
           <EmptyState role="alert" object="key">
             <EmptyStateTitle>{t("connections.error")}</EmptyStateTitle>

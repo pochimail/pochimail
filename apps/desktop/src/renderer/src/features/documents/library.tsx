@@ -6,6 +6,7 @@ import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { ReactNode } from "react";
 import { FolderText } from "#renderer/lib/folder-control.tsx";
 import { LoadMore } from "#renderer/lib/load-more.tsx";
+import { RetryButton, RetryLine } from "#renderer/lib/retry-line.tsx";
 import { DocumentRows, RowsLoading } from "./document-rows.tsx";
 import { destinationText } from "./documents-copy.ts";
 import type { DocumentRow, Kinds } from "./documents-view.ts";
@@ -87,12 +88,10 @@ export function Library({
         </p>
         {children}
         {query.isError && (
-          <p role="alert" className="m-0 flex flex-wrap items-center gap-3 text-ui">
+          <RetryLine>
             {t("documents.error.title")}
-            <Button variant="secondary" size="sm" onClick={() => void query.refetch()}>
-              {t("documents.retry")}
-            </Button>
-          </p>
+            <RetryButton onClick={() => void query.refetch()} />
+          </RetryLine>
         )}
         {query.isPending && (
           <div role="status" aria-label={t("documents.loading")}>

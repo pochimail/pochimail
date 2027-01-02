@@ -25,7 +25,6 @@
   "boolean-prop|apps/desktop/src/renderer/src/features/documents/save-dialog.tsx": 1,
   "boolean-prop|apps/desktop/src/renderer/src/features/documents/small-pictures.tsx": 1,
   "boolean-prop|apps/desktop/src/renderer/src/features/overview/overview-content.tsx": 1,
-  "boolean-prop|apps/desktop/src/renderer/src/features/overview/read-slot.tsx": 1,
   "boolean-prop|apps/desktop/src/renderer/src/features/overview/sender-question.tsx": 2,
   "boolean-prop|apps/desktop/src/renderer/src/features/overview/waiting-person.tsx": 1,
   "boolean-prop|apps/desktop/src/renderer/src/features/overview/waiting-sheet.tsx": 2,

@@ -13,7 +13,7 @@ import { useEffect, useId, useRef } from "react";
 import { LoadMore } from "#renderer/lib/load-more.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import type { AttentionFilter } from "./plan-view.ts";
-import { ReadSlot } from "./read-slot.tsx";
+import { ReadFailed } from "./read-failed.tsx";
 import { useWaitingSenders } from "./use-waiting-senders.ts";
 import {
   type AgeGroup,
@@ -173,31 +173,26 @@ export function WaitingSheet({
           </SheetHeader>
         )}
         <div ref={list} hidden={person !== null} className="contents [&[hidden]]:hidden">
-          <ReadSlot
-            ready={
-              rows &&
-              (asOf === undefined || rows.length === 0 ? (
-                <EmptyState object="tray">
-                  <EmptyStateTitle>{t("waiting.empty.title")}</EmptyStateTitle>
-                </EmptyState>
-              ) : (
-                <div className="flex min-w-0 flex-col gap-4">
-                  <SenderGroups
-                    rows={rows}
-                    accounts={accounts}
-                    showAccount={accountIds.length > 1}
-                    now={Date.parse(asOf)}
-                    onOpen={onPerson}
-                  />
-                  <LoadMore pages={pages} variant="secondary">
-                    {t("review.list.more")}
-                  </LoadMore>
-                </div>
-              ))
-            }
-            failed={pages.isError}
-            retry={() => void pages.refetch()}
-          />
+          {(rows &&
+            (asOf === undefined || rows.length === 0 ? (
+              <EmptyState object="tray">
+                <EmptyStateTitle>{t("waiting.empty.title")}</EmptyStateTitle>
+              </EmptyState>
+            ) : (
+              <div className="flex min-w-0 flex-col gap-4">
+                <SenderGroups
+                  rows={rows}
+                  accounts={accounts}
+                  showAccount={accountIds.length > 1}
+                  now={Date.parse(asOf)}
+                  onOpen={onPerson}
+                />
+                <LoadMore pages={pages} variant="secondary">
+                  {t("review.list.more")}
+                </LoadMore>
+              </div>
+            ))) ??
+            (pages.isError && <ReadFailed onRetry={() => void pages.refetch()} />)}
         </div>
       </SheetContent>
     </Sheet>

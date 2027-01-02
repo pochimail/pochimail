@@ -8,6 +8,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
 import { NeedsReconnectState } from "./required-states.tsx";
 
+const navigate = vi.fn();
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
+
 afterEach(() => {
   cleanup();
   setLocale("en");
@@ -29,13 +32,6 @@ const cases: Case[] = [
     title: "Reconnect Gmail",
     primary: "Reconnect",
     secondary: "Remove account",
-  },
-  {
-    name: "empty category",
-    ui: (a) => <EmptyCategoryState onAction={a} />,
-    role: "status",
-    title: "Nothing to clean here",
-    primary: "Back to overview",
   },
 ];
 
@@ -66,13 +62,20 @@ describe("required states (brief §6)", () => {
     });
   }
 
+  it("empty category: is a named status whose one action leads to the overview (guards a dead end)", async () => {
+    render(<EmptyCategoryState />);
+    expect(screen.getByRole("status", { name: "Nothing to clean here" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Back to overview" }));
+    expect(navigate).toHaveBeenCalledWith({ to: "/overview" });
+  });
+
   it("renders French and Japanese copy from the catalog (guards a hard-coded English state)", () => {
     setLocale("fr");
-    render(<EmptyCategoryState onAction={() => {}} />);
+    render(<EmptyCategoryState />);
     expect(screen.getByRole("status", { name: "Rien à nettoyer ici" })).toBeTruthy();
     cleanup();
     setLocale("ja");
-    render(<EmptyCategoryState onAction={() => {}} />);
+    render(<EmptyCategoryState />);
     expect(screen.getByRole("button", { name: "概要に戻る" })).toBeTruthy();
   });
 });

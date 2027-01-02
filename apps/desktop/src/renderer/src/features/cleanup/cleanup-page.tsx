@@ -1,14 +1,9 @@
-import { Button } from "@pochimail/ui/components/button";
-import {
-  EmptyState,
-  EmptyStateActions,
-  EmptyStateTitle,
-} from "@pochimail/ui/components/empty-state";
 import { MastheadTitle } from "@pochimail/ui/components/masthead";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useSearch } from "@tanstack/react-router";
+import { CleanupError } from "#renderer/lib/cleanup-error.tsx";
 import { CleanupMasthead } from "#renderer/lib/cleanup-masthead.tsx";
 import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
 import { type Cleanup, holdsMoves, type Reading } from "#renderer/lib/moves.ts";
@@ -91,7 +86,6 @@ function wordsOf(
 
 export function CleanupPage() {
   const t = useT();
-  const navigate = useNavigate();
   const moves = useCleanupMoves();
   const { reading } = moves;
   const held = holdsMoves(reading) ? reading : null;
@@ -109,17 +103,8 @@ export function CleanupPage() {
           <MastheadTitle>{t("nav.cleanUp")}</MastheadTitle>
         </CleanupMasthead>
         <PageBody page="cleanup">
-          {moves.status === "noAccount" && (
-            <EmptyCategoryState onAction={() => void navigate({ to: "/overview" })} />
-          )}
-          {moves.status === "error" && (
-            <EmptyState role="alert" object="pigeonholes">
-              <EmptyStateTitle>{t("cleanup.error")}</EmptyStateTitle>
-              <EmptyStateActions>
-                <Button onClick={moves.retry}>{t("overview.retry")}</Button>
-              </EmptyStateActions>
-            </EmptyState>
-          )}
+          {moves.status === "noAccount" && <EmptyCategoryState />}
+          {moves.status === "error" && <CleanupError onRetry={moves.retry} />}
           {moves.status === "pending" && (
             <div aria-hidden className="flex flex-col gap-6.5">
               <Skeleton className="h-10" />

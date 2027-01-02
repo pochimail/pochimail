@@ -6,7 +6,6 @@ import {
 } from "@pochimail/ui/components/empty-state";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { useNavigate } from "@tanstack/react-router";
 import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
 import { holdsMoves, type Reading } from "#renderer/lib/moves.ts";
 import { readingWords } from "#renderer/lib/reading-copy.ts";
@@ -34,8 +33,6 @@ export function SectionNothing({
   onRetry: () => void;
 }) {
   const t = useT();
-  const navigate = useNavigate();
-  const toOverview = () => void navigate({ to: "/overview" });
   const loading = holdsMoves(reading) ? readingWords(reading, t) : { title: t("section.loading") };
   if (state === "failed")
     return (
@@ -47,7 +44,7 @@ export function SectionNothing({
       </EmptyState>
     );
   if (state === "empty") {
-    return <EmptyCategoryState onAction={toOverview} />;
+    return <EmptyCategoryState />;
   }
   return (
     <>

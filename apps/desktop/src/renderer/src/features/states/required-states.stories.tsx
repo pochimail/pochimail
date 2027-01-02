@@ -19,7 +19,7 @@ export default {
 export const NeedsReconnecting = {
   render: () => <NeedsReconnectState provider="Gmail" onAction={noop} onSecondary={noop} />,
 };
-export const EmptyCategory = { render: () => <EmptyCategoryState onAction={noop} /> };
+export const EmptyCategory = { render: () => <EmptyCategoryState /> };
 
 const dark = [darkDecorator];
 export const NeedsReconnectingDark = { ...NeedsReconnecting, decorators: dark };
