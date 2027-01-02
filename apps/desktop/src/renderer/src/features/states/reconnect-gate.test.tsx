@@ -28,7 +28,8 @@ const noCounts = {
 const setup = (
   path: string,
   accounts = ACCOUNTS,
-  lost: { accountId: string; provider: string; reason: "auth-expired" }[] = [],
+  lost: { accountId: string; provider: string; reason: "auth-expired" | "mail-access" }[] = [],
+  sessionSignIn = false,
 ) => {
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -43,6 +44,7 @@ const setup = (
         status: "ready" as const,
         hasConnectedAccount: true,
         needsReauth: lost,
+        sessionSignIn,
       }),
       "accounts.list": () => accounts,
       "accounts.reconnect": reconnect,
@@ -140,5 +142,13 @@ describe("the reconnect gate", () => {
 
     expect(await screen.findByText(lostAccess)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Reconnect" })).toBeTruthy();
+  });
+
+  it("says one thing under the title, the missing mail access first (guards two stacked sentences)", async () => {
+    const lost = [{ accountId: "a1", provider: "Gmail", reason: "mail-access" as const }];
+    setup("/overview", ACCOUNTS.slice(0, 1), lost, true);
+
+    expect(await screen.findByText(/No email access/)).toBeTruthy();
+    expect(screen.queryByText(/each time you open/)).toBeNull();
   });
 });

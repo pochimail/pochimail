@@ -75,8 +75,8 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
     deps.accountNameOf(deps.registrationIdOf(account)) ?? account.address;
   const appEventEmitters = new Set<(event: EventOf<"app.events">) => void>();
   const needsReauth = new Map<string, string>();
-  const reauthEntry = (account: Account, accountId: string, provider: string) => ({
-    accountId,
+  const reauthEntry = (account: Account, provider: string) => ({
+    accountId: account.id,
     provider,
     reason: deps.lacksMailAccess(account) ? ("mail-access" as const) : ("auth-expired" as const),
   });
@@ -92,7 +92,7 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
     const accounts = unwrapOrThrow(await deps.listAccounts.execute(workspaceId));
     const account = accounts.find((item) => item.id === accountId);
     if (account === undefined) return;
-    emitAppEvent({ type: "NeedsReauth", ...reauthEntry(account, accountId, nameOf(account)) });
+    emitAppEvent({ type: "NeedsReauth", ...reauthEntry(account, nameOf(account)) });
   });
   return {
     emitAppEvent,
@@ -105,7 +105,7 @@ export function createHandlers(deps: HandlerDeps): WorkerHandlers {
           needsReauth: accounts.flatMap((account) => {
             const lost = needsReauth.get(account.id);
             if (lost === undefined && !deps.lacksMailAccess(account)) return [];
-            return [reauthEntry(account, account.id, lost ?? nameOf(account))];
+            return [reauthEntry(account, lost ?? nameOf(account))];
           }),
         };
       },

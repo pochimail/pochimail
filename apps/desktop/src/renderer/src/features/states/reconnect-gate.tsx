@@ -31,7 +31,8 @@ export function ReconnectGate({ children }: { readonly children: ReactNode }) {
         {children}
       </>
     );
-  const note = reconnectNote(first.reason, t);
+  const note =
+    reconnectNote(first.reason, t) ?? (state?.sessionSignIn ? t("signIn.eachLaunch") : undefined);
   return (
     <NeedsReconnectState
       provider={first.provider}
@@ -39,9 +40,6 @@ export function ReconnectGate({ children }: { readonly children: ReactNode }) {
       onSecondary={() => void navigate({ to: "/settings", search: (prev) => prev })}
     >
       {note !== undefined && <EmptyStateDescription>{note}</EmptyStateDescription>}
-      {state?.sessionSignIn && (
-        <EmptyStateDescription>{t("signIn.eachLaunch")}</EmptyStateDescription>
-      )}
     </NeedsReconnectState>
   );
 }
