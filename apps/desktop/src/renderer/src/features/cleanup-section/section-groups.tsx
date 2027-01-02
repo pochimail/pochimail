@@ -4,13 +4,12 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { LoadMore } from "#renderer/lib/load-more.tsx";
 import { SectionHeader, SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import type { SectionTotals } from "./section-plan.ts";
-import { type RowControls, SenderRows } from "./sender-list.tsx";
+import { SenderRows } from "./sender-list.tsx";
 import { GROUP_ORDER, type SectionGroupPages, type Unfolded } from "./use-section-groups.ts";
 
 export function SectionGroups({
   groups,
   totals,
-  controls,
   allSure,
   onPickSure,
   unfolded,
@@ -18,7 +17,6 @@ export function SectionGroups({
 }: {
   readonly groups: SectionGroupPages;
   readonly totals: SectionTotals;
-  readonly controls: RowControls;
   readonly allSure: boolean;
   readonly onPickSure: (sure: boolean) => void;
   readonly unfolded: Unfolded;
@@ -61,7 +59,7 @@ export function SectionGroups({
             </SectionHeader>
             {unfolded.has(confidence) && (
               <>
-                <SenderRows rows={rows} controls={controls} />
+                <SenderRows rows={rows} />
                 <LoadMore pages={pages} variant="secondary">
                   {t("review.list.more")}
                 </LoadMore>

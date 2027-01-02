@@ -1,4 +1,4 @@
-import { EMAIL_TYPES, type EmailType } from "@pochimail/classification/model/email-type";
+import { EMAIL_TYPES } from "@pochimail/classification/model/email-type";
 import { Button } from "@pochimail/ui/components/button";
 import {
   DropdownMenu,
@@ -13,19 +13,13 @@ import { useLabelFolders } from "#renderer/lib/use-label-folders.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useTopics } from "#renderer/lib/use-topics.ts";
 import { LabelFoldersDialog } from "./label-folders-dialog.tsx";
+import { useSectionControls } from "./section-controls.ts";
 import type { SectionRow } from "./section-plan.ts";
 import { useSenderActions } from "./use-sender-actions.ts";
 
-export function SenderMore({
-  row,
-  type,
-  onLeft,
-}: {
-  readonly row: SectionRow;
-  readonly type: EmailType;
-  readonly onLeft: (row: SectionRow) => void;
-}) {
+export function SenderMore({ row }: { readonly row: SectionRow }) {
   const t = useT();
+  const { type, onLeft } = useSectionControls();
   const { accountIds } = useSelectedAccounts();
   const topics = useTopics(accountIds, accountIds.length > 0).data ?? [];
   const { move, label } = useSenderActions(type, onLeft);
