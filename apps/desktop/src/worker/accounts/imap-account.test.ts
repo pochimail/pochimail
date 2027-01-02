@@ -171,6 +171,10 @@ describe("an IMAP account in the app", () => {
       openable: 1,
       emails: [{ messageId: "<msg-1>", web: "https://mail.yahoo.com/" }],
     });
+    expect(await opening("jane.doe+tag@icloud.com", false)).toEqual({
+      openable: 1,
+      emails: [{ messageId: "<msg-1>", web: "https://www.icloud.com/mail/" }],
+    });
   });
 
   // Guards: a company's list with mail of another domain, or its subjects kept.
