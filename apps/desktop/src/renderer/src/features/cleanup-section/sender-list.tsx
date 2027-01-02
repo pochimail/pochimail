@@ -7,23 +7,9 @@ import { useEffect, useRef } from "react";
 import { ProtectedConfirm } from "#renderer/lib/protected-confirm.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { ActMenu } from "./act-menu.tsx";
-import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
+import { useSectionControls } from "./section-controls.ts";
+import { rowKey, type SectionRow } from "./section-plan.ts";
 import { useRowNames } from "./sender-names.ts";
-
-export interface RowControls {
-  readonly decisionOf: (row: SectionRow) => Decision | null;
-  readonly onPick: (row: SectionRow) => void;
-  readonly acts: (row: SectionRow) => readonly Decision[];
-  readonly onChoose: (row: SectionRow, decision: Decision) => void;
-  readonly actOpen: string | null;
-  readonly onActOpen: (key: string | null) => void;
-  readonly onOpen: (row: SectionRow) => void;
-  readonly focused: string | null;
-  readonly opened: string | null;
-  readonly confirming: string | null;
-  readonly onConfirm: (row: SectionRow) => void;
-  readonly onCancel: () => void;
-}
 
 const NamePending = () => (
   <span aria-hidden="true" className="inline-block h-4 w-32 align-middle" />
@@ -50,18 +36,17 @@ function details(row: SectionRow, t: T): string {
 function SenderRow({
   row,
   name,
-  controls,
   account,
 }: {
   readonly row: SectionRow;
   readonly name: string | undefined;
-  readonly controls: RowControls | undefined;
   readonly account: string | undefined;
 }) {
   const t = useT();
+  const controls = useSectionControls();
   const key = rowKey(row);
-  const decision = controls?.decisionOf(row) ?? null;
-  const focused = controls?.focused === key;
+  const decision = controls.decisionOf(row);
+  const focused = controls.focused === key;
   const item = useRef<HTMLLIElement>(null);
   useEffect(() => {
     if (focused) item.current?.scrollIntoView({ block: "nearest" });
@@ -73,55 +58,40 @@ function SenderRow({
       data-focused={focused ? "true" : undefined}
       className="border-b data-[focused=true]:bg-accent"
     >
-      <div
-        className={cn(
-          "relative flex min-w-0 items-center gap-3 px-2 py-3",
-          controls && "hover:bg-accent",
-        )}
-      >
-        {controls && (
-          <PickButton
-            pressed={decision !== null}
-            aria-label={t("section.row.pick", { name: name ?? row.senderKey })}
-            onClick={() => controls.onPick(row)}
-          />
-        )}
+      <div className="relative flex min-w-0 items-center gap-3 px-2 py-3 hover:bg-accent">
+        <PickButton
+          pressed={decision !== null}
+          aria-label={t("section.row.pick", { name: name ?? row.senderKey })}
+          onClick={() => controls.onPick(row)}
+        />
         <div className="flex min-w-0 flex-1 flex-col">
-          {controls ? (
-            <button
-              type="button"
-              aria-current={controls.opened === key ? "true" : undefined}
-              onClick={() => controls.onOpen(row)}
-              className={cn(
-                "min-w-0 text-left text-ui font-semibold aria-current:underline",
-                ROW_ACTION,
-              )}
-            >
-              <span className="block truncate">{name ?? <NamePending />}</span>
-            </button>
-          ) : (
-            <span className="min-w-0 truncate text-ui font-semibold">
-              {name ?? <NamePending />}
-            </span>
-          )}
+          <button
+            type="button"
+            aria-current={controls.opened === key ? "true" : undefined}
+            onClick={() => controls.onOpen(row)}
+            className={cn(
+              "min-w-0 text-left text-ui font-semibold aria-current:underline",
+              ROW_ACTION,
+            )}
+          >
+            <span className="block truncate">{name ?? <NamePending />}</span>
+          </button>
           {account !== undefined && (
             <span className="truncate text-caption text-muted-foreground">{account}</span>
           )}
           <span className="text-caption break-words text-muted-foreground">{details(row, t)}</span>
         </div>
-        {controls && (
-          <ActMenu
-            name={name ?? row.senderKey}
-            decision={decision}
-            acts={controls.acts(row)}
-            open={controls.actOpen === key}
-            onOpenChange={(open) => controls.onActOpen(open ? key : null)}
-            onChoose={(chosen) => controls.onChoose(row, chosen)}
-          />
-        )}
-        {controls && <Icon name="chev" className="size-4 text-muted-foreground" />}
+        <ActMenu
+          name={name ?? row.senderKey}
+          decision={decision}
+          acts={controls.acts(row)}
+          open={controls.actOpen === key}
+          onOpenChange={(open) => controls.onActOpen(open ? key : null)}
+          onChoose={(chosen) => controls.onChoose(row, chosen)}
+        />
+        <Icon name="chev" className="size-4 text-muted-foreground" />
       </div>
-      {controls?.confirming === key && (
+      {controls.confirming === key && (
         <ProtectedConfirm
           count={row.emails}
           onPick={() => controls.onConfirm(row)}
@@ -136,13 +106,7 @@ function SenderRow({
   );
 }
 
-export function SenderRows({
-  rows,
-  controls,
-}: {
-  readonly rows: readonly SectionRow[];
-  readonly controls?: RowControls | undefined;
-}) {
+export function SenderRows({ rows }: { readonly rows: readonly SectionRow[] }) {
   const t = useT();
   const { nameOf, settled } = useRowNames(rows);
   const { list, accountIds } = useSelectedAccounts();
@@ -155,7 +119,6 @@ export function SenderRows({
           key={rowKey(row)}
           row={row}
           name={nameOf(row) ?? (settled ? t("review.row.unknownSender") : undefined)}
-          controls={controls}
           account={accountOf(row)}
         />
       ))}
