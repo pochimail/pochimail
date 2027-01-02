@@ -1,4 +1,3 @@
-import { Button } from "@pochimail/ui/components/button";
 import { EmptyState, EmptyStateTitle } from "@pochimail/ui/components/empty-state";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
@@ -9,6 +8,7 @@ import { LoadMore } from "./load-more.tsx";
 import { dayLabel } from "./month-label.ts";
 import { PanelHead } from "./panel-head.tsx";
 import { senderMailQuery } from "./query/account-queries.ts";
+import { RetryButton, RetryLine } from "./retry-line.tsx";
 import { useOpenEmail } from "./use-open-email.ts";
 import { useSelectedAccounts } from "./use-selected-accounts.ts";
 import { useWorkerClient } from "./worker-context.tsx";
@@ -43,12 +43,10 @@ export function SenderMailList({
     void pages.fetchNextPage();
   };
   const problem = (retry: () => void) => (
-    <p role="alert" className="m-0 flex flex-wrap items-center gap-3 text-ui">
+    <RetryLine>
       {t("email.all.error")}
-      <Button variant="secondary" size="sm" onClick={retry}>
-        {t("overview.retry")}
-      </Button>
-    </p>
+      <RetryButton onClick={retry} />
+    </RetryLine>
   );
   const body = () => {
     if (pages.isPending) return <Skeleton aria-hidden className="h-48 shrink-0" />;

@@ -15,6 +15,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { LoadMore } from "#renderer/lib/load-more.tsx";
 import { activityDetailQuery, activityTarget } from "#renderer/lib/query/activity-query.ts";
+import { RetryButton, RetryLine } from "#renderer/lib/retry-line.tsx";
 import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
@@ -120,12 +121,10 @@ function DetailState({
   const t = useT();
   if (failed)
     return (
-      <div role="alert" className="flex flex-wrap items-center gap-3 text-ui">
+      <RetryLine>
         {t("activity.error.title")}
-        <Button variant="secondary" size="sm" onClick={retry}>
-          {t("overview.retry")}
-        </Button>
-      </div>
+        <RetryButton onClick={retry} />
+      </RetryLine>
     );
   if (!pending) return null;
   return (

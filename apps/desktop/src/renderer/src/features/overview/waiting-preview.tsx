@@ -3,7 +3,7 @@ import { EmptyState, EmptyStateTitle } from "@pochimail/ui/components/empty-stat
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { SectionHeader, SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
-import { ReadSlot } from "./read-slot.tsx";
+import { ReadFailed } from "./read-failed.tsx";
 import { useWaitingSenders } from "./use-waiting-senders.ts";
 import { type OpenedSender, senderId } from "./waiting-pages.ts";
 import { SenderRow } from "./waiting-sheet.tsx";
@@ -41,33 +41,26 @@ export function WaitingPreview({
           </Button>
         )}
       </SectionHeader>
-      {count === 0 ? (
-        <NobodyWaiting />
-      ) : (
-        <ReadSlot
-          ready={
-            rows &&
-            (asOf === undefined || rows.length === 0 ? (
-              <NobodyWaiting />
-            ) : (
-              <ul className="m-0 flex list-none flex-col divide-y p-0">
-                {rows.slice(0, SHOWN).map((row) => (
-                  <SenderRow
-                    key={senderId(row)}
-                    row={row}
-                    account={accounts.find((account) => account.id === row.accountId)}
-                    showAccount={accountIds.length > 1}
-                    now={Date.parse(asOf)}
-                    onOpen={() => onOpen({ row, now: Date.parse(asOf) })}
-                  />
-                ))}
-              </ul>
-            ))
-          }
-          failed={pages.isError}
-          retry={() => void pages.refetch()}
-        />
-      )}
+      {count === 0 && <NobodyWaiting />}
+      {count !== 0 &&
+        ((rows &&
+          (asOf === undefined || rows.length === 0 ? (
+            <NobodyWaiting />
+          ) : (
+            <ul className="m-0 flex list-none flex-col divide-y p-0">
+              {rows.slice(0, SHOWN).map((row) => (
+                <SenderRow
+                  key={senderId(row)}
+                  row={row}
+                  account={accounts.find((account) => account.id === row.accountId)}
+                  showAccount={accountIds.length > 1}
+                  now={Date.parse(asOf)}
+                  onOpen={() => onOpen({ row, now: Date.parse(asOf) })}
+                />
+              ))}
+            </ul>
+          ))) ??
+          (pages.isError && <ReadFailed onRetry={() => void pages.refetch()} />))}
     </section>
   );
 }

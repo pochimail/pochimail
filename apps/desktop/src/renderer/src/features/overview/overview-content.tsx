@@ -19,7 +19,7 @@ import type { Alongside } from "./masthead-view.ts";
 import type { OverviewData } from "./overview-state.ts";
 import { PlanList } from "./plan-list.tsx";
 import type { AttentionFilter, PlanItem, Today } from "./plan-view.ts";
-import { ReadSlot } from "./read-slot.tsx";
+import { ReadFailed } from "./read-failed.tsx";
 import { useMailboxQuery, useWeekQuery } from "./use-overview-queries.ts";
 import type { OpenedSender } from "./waiting-pages.ts";
 import { WaitingPreview } from "./waiting-preview.tsx";
@@ -91,6 +91,16 @@ function DocumentsFigure({ moves }: { readonly moves: CleanupMoves }) {
   );
 }
 
+function QuietWeek({ account }: { readonly account: string | undefined }) {
+  const week = useWeekQuery(account, true);
+  return (
+    <>
+      {week.data && <WeekLedger week={week.data} />}
+      {!week.data && week.isError && <ReadFailed onRetry={() => void week.refetch()} />}
+    </>
+  );
+}
+
 export function OverviewContent({
   today,
   data,
@@ -124,7 +134,6 @@ export function OverviewContent({
   const { news } = useWhatsNew();
   const quiet = today.line.kind === "quiet";
   const reading = READING.has(today.line.kind);
-  const week = useWeekQuery(account, quiet);
   const nothingFoundYet = reading && sorted === 0 && today.items.length === 0;
   const rows =
     mailbox.data === undefined || counts.data === undefined
@@ -158,11 +167,7 @@ export function OverviewContent({
             {today.items.length > 0 && <PlanList items={today.items} onOpen={onOpen} />}
             {quiet && (
               <>
-                <ReadSlot
-                  ready={week.data && <WeekLedger week={week.data} />}
-                  failed={week.isError}
-                  retry={() => void week.refetch()}
-                />
+                <QuietWeek account={account} />
                 <EmptyState size="panel" object="pigeonholes">
                   <EmptyStateTitle>{t("overview.plan.quiet.title")}</EmptyStateTitle>
                 </EmptyState>
@@ -183,22 +188,21 @@ export function OverviewContent({
             {alongside !== undefined && <AlongsideAccounts />}
           </div>
           <div className="flex min-w-0 flex-col gap-6.5 [grid-area:mail]">
-            <ReadSlot
-              ready={
-                rows && (
-                  <MailboxLedger
-                    figures={ledgerFigures(data, found)}
-                    rows={rows}
-                    fresh={news?.types ?? {}}
-                  />
-                )
-              }
-              failed={mailbox.isError || counts.isError}
-              retry={() => {
-                void mailbox.refetch();
-                void counts.refetch();
-              }}
-            />
+            {rows && (
+              <MailboxLedger
+                figures={ledgerFigures(data, found)}
+                rows={rows}
+                fresh={news?.types ?? {}}
+              />
+            )}
+            {!rows && (mailbox.isError || counts.isError) && (
+              <ReadFailed
+                onRetry={() => {
+                  void mailbox.refetch();
+                  void counts.refetch();
+                }}
+              />
+            )}
             <ConnectionsLedger account={account} />
           </div>
         </div>

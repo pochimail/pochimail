@@ -15,6 +15,7 @@ import { LinkRow } from "#renderer/lib/link-row.tsx";
 import { longMonthLabel } from "#renderer/lib/month-label.ts";
 import { AllEmailsButton, Facts, PANEL_FOOT } from "#renderer/lib/panel-parts.tsx";
 import { connectionHistoryQuery } from "#renderer/lib/query/overview-queries.ts";
+import { RetryButton, RetryLine } from "#renderer/lib/retry-line.tsx";
 import { useScanStatus } from "#renderer/lib/scan-status.tsx";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { SenderMailList } from "#renderer/lib/sender-mail-list.tsx";
@@ -110,12 +111,10 @@ export function ConnectionSheet({
           </SheetHeader>
           {history.isPending && <Skeleton aria-hidden className="h-36 shrink-0" />}
           {history.isError && (
-            <p role="alert" className="m-0 flex flex-wrap items-center gap-3 text-ui">
+            <RetryLine>
               {t("connections.history.error")}
-              <Button variant="secondary" size="sm" onClick={() => void history.refetch()}>
-                {t("overview.retry")}
-              </Button>
-            </p>
+              <RetryButton onClick={() => void history.refetch()} />
+            </RetryLine>
           )}
           {/* Counts would be short while mail is still being read, and so would the move. */}
           {summary !== undefined && (

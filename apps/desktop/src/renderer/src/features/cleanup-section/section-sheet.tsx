@@ -69,7 +69,7 @@ export function SectionSheet() {
       return (
         <>
           <PanelHead title={move === "all" ? t("cleanup.moves.title") : t(TYPE_LABELS[move])} />
-          <EmptyCategoryState onAction={() => void navigate({ to: "/overview" })} />
+          <EmptyCategoryState />
         </>
       );
     return move === "all" ? <AllMoves onClose={close} /> : <Section type={move} onClose={close} />;
