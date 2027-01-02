@@ -237,6 +237,24 @@ describe("IMAP failures", () => {
     });
   });
 
+  it("marks a change as never sent only when no connection was made", async () => {
+    // Guards: a clean-up made offline that can no longer be cancelled, or one that may have
+    // reached the server offered for cancelling.
+    const { server, provider } = await filled();
+    const [message] = (await walk(provider)).messages;
+    const apply = () =>
+      provider.applyCommands([{ kind: "archive", messageIds: [message?.id as never] }], live());
+    server.failNext("SELECT", "drop");
+    const cut = await apply();
+    expect(cut.ok ? null : cut.error).toMatchObject({ code: "provider.offline", unsent: false });
+    server.close();
+    const never = await apply();
+    expect(never.ok ? null : never.error).toMatchObject({
+      code: "provider.offline",
+      unsent: true,
+    });
+  });
+
   it("renews an expired access token once", async () => {
     // Guards: an XOAUTH2 account asking for sign-in every time its token ages out.
     const { deps } = await createImapHarness();

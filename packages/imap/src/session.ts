@@ -89,16 +89,21 @@ async function connectOnce<T>(
   const auth = await credentials(account, renew, signal);
   if (!auth.ok) return auth;
   let connection: ImapConnection | undefined;
+  // Nothing about mail is sent before this, so an earlier failure left the change unsent.
+  let connected = false;
   const abort = () => connection?.close();
   signal.addEventListener("abort", abort, { once: true });
   try {
     connection = createImapConnection(account.endpoint, auth.value);
     await connection.connect();
+    connected = true;
     const result = await run(connection);
     await connection.logout();
     return signal.aborted ? err(new Cancelled()) : result;
   } catch (cause) {
-    return err(signal.aborted ? new Cancelled() : toProviderError(cause));
+    if (signal.aborted) return err(new Cancelled());
+    const failure = toProviderError(cause);
+    return err(failure instanceof Offline && !connected ? new Offline(true) : failure);
   } finally {
     signal.removeEventListener("abort", abort);
     connection?.close();
