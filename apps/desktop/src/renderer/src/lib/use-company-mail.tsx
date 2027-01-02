@@ -6,6 +6,7 @@ export function useCompanyMail(
   domain: string | undefined,
   accountIds: readonly string[],
   backTo: string | undefined = domain,
+  title: string | undefined = domain,
 ) {
   const [listing, setListing] = useState(false);
   const list =
@@ -14,6 +15,7 @@ export function useCompanyMail(
         domain={domain}
         accountIds={accountIds}
         backTo={backTo ?? domain}
+        title={title ?? domain}
         onBack={() => setListing(false)}
       />
     ) : null;

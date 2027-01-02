@@ -74,7 +74,7 @@ export function ConnectionSheet({
   const [asking, setAsking] = useState((): "asking" | "cancelled" | undefined => undefined);
   const newsletters = useCompanyUnsubscribe(domain, accountIds);
   const { offer, outcome } = newsletters;
-  const mail = useCompanyMail(domain, accountIds, name);
+  const mail = useCompanyMail(domain, accountIds, name, name);
   const history = useQuery(connectionHistoryQuery(client, domain, selected ?? undefined));
   const scan = useScanStatus(accountIds);
   // Counts would be short while mail is still being read.

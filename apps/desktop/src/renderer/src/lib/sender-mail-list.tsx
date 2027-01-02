@@ -18,11 +18,13 @@ export function SenderMailList({
   domain,
   accountIds,
   backTo,
+  title,
   onBack,
 }: {
   readonly domain: string;
   readonly accountIds: readonly string[];
   readonly backTo: string;
+  readonly title: string;
   readonly onBack: () => void;
 }) {
   const t = useT();
@@ -90,7 +92,7 @@ export function SenderMailList({
   };
   return (
     <>
-      <PanelHead back={{ label: backTo, onBack }}>{domain}</PanelHead>
+      <PanelHead back={{ label: backTo, onBack }}>{title}</PanelHead>
       {body()}
     </>
   );

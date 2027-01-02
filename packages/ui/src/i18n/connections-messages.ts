@@ -5,15 +5,15 @@ export const connectionsMessages = {
     "connections.reading": { text: "I’m still reading your email.", params: [] },
     "connections.error": { text: "I couldn’t read your connections.", params: [] },
     "connections.say.accounts": {
-      text: "{count, plural, one {# account in your email.} other {# accounts in your email.}}",
+      text: "{count, plural, one {# account in your email} other {# accounts in your email}}",
       params: ["count"],
     },
     "connections.say.subscriptions": {
-      text: "{count, plural, one {# subscription in your email.} other {# subscriptions in your email.}}",
+      text: "{count, plural, one {# subscription in your email} other {# subscriptions in your email}}",
       params: ["count"],
     },
     "connections.say.orders": {
-      text: "{count, plural, one {# company you have ordered from.} other {# companies you have ordered from.}}",
+      text: "{count, plural, one {# company you have ordered from} other {# companies you have ordered from}}",
       params: ["count"],
     },
     "connections.kind.label": { text: "Kind of connection", params: [] },
@@ -90,15 +90,15 @@ export const connectionsMessages = {
     "connections.reading": { text: "Je lis encore vos e-mails.", params: [] },
     "connections.error": { text: "Je n’ai pas pu charger vos connexions.", params: [] },
     "connections.say.accounts": {
-      text: "{count, plural, one {# compte dans vos e-mails.} other {# comptes dans vos e-mails.}}",
+      text: "{count, plural, one {# compte dans vos e-mails} other {# comptes dans vos e-mails}}",
       params: ["count"],
     },
     "connections.say.subscriptions": {
-      text: "{count, plural, one {# abonnement dans vos e-mails.} other {# abonnements dans vos e-mails.}}",
+      text: "{count, plural, one {# abonnement dans vos e-mails} other {# abonnements dans vos e-mails}}",
       params: ["count"],
     },
     "connections.say.orders": {
-      text: "{count, plural, one {# entreprise où vous avez commandé.} other {# entreprises où vous avez commandé.}}",
+      text: "{count, plural, one {# entreprise où vous avez commandé} other {# entreprises où vous avez commandé}}",
       params: ["count"],
     },
     "connections.kind.label": { text: "Type de connexion", params: [] },
@@ -178,15 +178,15 @@ export const connectionsMessages = {
     "connections.reading": { text: "まだメールを読んでいます。", params: [] },
     "connections.error": { text: "つながりを読み込めませんでした。", params: [] },
     "connections.say.accounts": {
-      text: "メールにあるアカウントは{count, number}件です。",
+      text: "メールにあるアカウントは{count, number}件です",
       params: ["count"],
     },
     "connections.say.subscriptions": {
-      text: "メールにある定期購読は{count, number}件です。",
+      text: "メールにある定期購読は{count, number}件です",
       params: ["count"],
     },
     "connections.say.orders": {
-      text: "注文したことのある会社は{count, number}社です。",
+      text: "注文したことのある会社は{count, number}社です",
       params: ["count"],
     },
     "connections.kind.label": { text: "つながりの種類", params: [] },

@@ -37,7 +37,6 @@ export function SaveDialog({
     <Dialog open onOpenChange={(open) => (open ? undefined : onCancel())}>
       <DialogContent className="max-w-xl">
         <DialogHeader>
-          <span className="text-caption text-muted-foreground">{t("documents.confirm.from")}</span>
           <DialogTitle>{t("documents.confirm.title", { count, device })}</DialogTitle>
         </DialogHeader>
         <ul className="m-0 flex min-w-0 list-none flex-col divide-y divide-border border-y border-border p-0">

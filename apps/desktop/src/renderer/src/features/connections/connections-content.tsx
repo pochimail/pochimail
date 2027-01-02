@@ -73,9 +73,9 @@ export function ConnectionsContent({
       )}
       {connections === undefined && <Loading />}
       {first?.counts[kind] === 0 && (
-        <p role="status" className="m-0 py-6 text-center text-ui text-muted-foreground">
-          {t(`connections.none.${kind}`)}
-        </p>
+        <EmptyState role="status" object="key">
+          <EmptyStateTitle>{t(`connections.none.${kind}`)}</EmptyStateTitle>
+        </EmptyState>
       )}
       {unmatched && (
         <p role="status" className="m-0 py-6 text-center text-ui text-muted-foreground">
