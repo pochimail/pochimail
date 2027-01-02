@@ -61,3 +61,31 @@ it("names five senders still subscribed and counts the others", async () => {
   );
   expect(asked).toEqual(["m1", "m2", "m3", "m4", "m5"]);
 });
+
+// Guards: a Keep reported as a move of nothing, instead of the senders it kept.
+it("says the senders kept, and no move, when nothing moved", async () => {
+  const { port1 } = new MessageChannel();
+  const outcome = {
+    moved: 0,
+    waiting: 0,
+    unsubscribed: 0,
+    notUnsubscribed: [],
+    kept: 2,
+    left: 0,
+    batchIds: [],
+    done: [],
+    finalUnsubscribes: 0,
+    failed: false,
+  };
+  const { container } = render(
+    <I18nProvider locale="en">
+      <QueryClientProvider client={new QueryClient()}>
+        <WorkerClientProvider client={createRpcClient(fromDomPort(port1))}>
+          <DoneSentence outcome={outcome} undo={undefined} onUndo={() => {}} />
+        </WorkerClientProvider>
+      </QueryClientProvider>
+    </I18nProvider>,
+  );
+  await screen.findByText("2 senders kept. Their email stays where it is.");
+  expect(container.textContent).not.toContain("moved");
+});

@@ -1117,7 +1117,7 @@ describe("a cleanup section", () => {
     await user.click(screen.getByRole("button", { name: "Pick Sender sure2" }));
     const bar = await screen.findByRole("region", { name: "Your plan" });
     await user.click(await within(bar).findByRole("button", { name: "Archive 10 emails" }));
-    expect(await screen.findByText(/^Done:/u)).toBeTruthy();
+    expect(await screen.findByText(/left alone/u)).toBeTruthy();
     const pick = await screen.findByRole("button", { name: "Pick Sender sure1" });
     expect(pick.getAttribute("aria-pressed")).toBe("false");
     expect(screen.queryByRole("button", { name: /to the Trash$/u })).toBeNull();
