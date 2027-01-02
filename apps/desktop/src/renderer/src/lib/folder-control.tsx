@@ -1,8 +1,7 @@
-import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
-import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn } from "@pochimail/ui/lib/utils";
-import { Fragment, type ReactNode } from "react";
+import { type ComponentProps, Fragment } from "react";
 
 export function shortFolder(path: string): string {
   const names = path.split(/[\\/]/u);
@@ -53,13 +52,6 @@ export function FolderLine({ path }: { readonly path: string }) {
 export const folderLabel = (folder: string | null, t: T): string =>
   folder === null ? t("documents.default.none") : t("documents.default.to");
 
-export type FolderProps = {
-  readonly folder: string | null;
-  readonly failed: boolean;
-  readonly busy: boolean;
-  readonly onChoose: () => void;
-};
-
 export function FolderPath({ folder }: { readonly folder: string }) {
   const names = shortFolder(folder)
     .split(/[\\/]/u)
@@ -82,32 +74,15 @@ export function FolderPath({ folder }: { readonly folder: string }) {
   );
 }
 
-export function FolderTrail({ folder, failed, busy, onChoose }: FolderProps) {
-  const t = useT();
-  return (
-    <>
-      {folder !== null && <FolderPath folder={folder} />}
-      <Button variant="secondary" size="sm" disabled={busy} onClick={onChoose}>
-        {failed ? t("documents.default.again") : t("documents.default.pick")}
-      </Button>
-    </>
-  );
-}
-
-export function FolderControl({
-  children,
-  ...props
-}: FolderProps & { readonly children?: ReactNode }) {
-  const t = useT();
+/** The box a folder's words, path and button sit in. */
+export function FolderControl({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cn(
         "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 self-end rounded-xl border px-3 py-2 text-ui @max-compact:self-stretch",
-        (props.failed || props.folder === null) && "border-dashed border-ink-3",
+        className,
       )}
-    >
-      <span className="text-muted-foreground">{children ?? folderLabel(props.folder, t)}</span>
-      <FolderTrail {...props} />
-    </div>
+      {...props}
+    />
   );
 }

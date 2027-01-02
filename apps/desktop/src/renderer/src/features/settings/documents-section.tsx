@@ -1,20 +1,29 @@
 import { Button } from "@pochimail/ui/components/button";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FolderProps, FolderTrail, folderLabel } from "#renderer/lib/folder-control.tsx";
+import type { ReactNode } from "react";
+import { FolderPath, folderLabel } from "#renderer/lib/folder-control.tsx";
 import { documentKindsQuery } from "#renderer/lib/query/document-queries.ts";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { SettingsLabel, SettingsRow, SettingsSection } from "#renderer/lib/settings-section.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
-export function FolderRow(props: FolderProps) {
+export function FolderRow({
+  folder,
+  children,
+}: {
+  readonly folder: string | null;
+  /** The button that chooses another one. */
+  readonly children: ReactNode;
+}) {
   const t = useT();
   return (
     <SettingsRow>
-      <SettingsLabel>{folderLabel(props.folder, t)}</SettingsLabel>
+      <SettingsLabel>{folderLabel(folder, t)}</SettingsLabel>
       <span className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-2 text-ui">
-        <FolderTrail {...props} />
+        {folder !== null && <FolderPath folder={folder} />}
+        {children}
       </span>
     </SettingsRow>
   );
@@ -35,12 +44,16 @@ export function DocumentsSection() {
     <SettingsSection id="settings-documents" title={t("documents.title")}>
       {kinds.isPending && <SettingsRow aria-hidden="true" className="h-16" />}
       {kinds.data !== undefined && (
-        <FolderRow
-          folder={kinds.data.fallback}
-          failed={chooseFolder.isError}
-          busy={chooseFolder.isPending}
-          onChoose={() => chooseFolder.mutate()}
-        />
+        <FolderRow folder={kinds.data.fallback}>
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={chooseFolder.isPending}
+            onClick={() => chooseFolder.mutate()}
+          >
+            {chooseFolder.isError ? t("documents.default.again") : t("documents.default.pick")}
+          </Button>
+        </FolderRow>
       )}
       {kinds.isError && (
         <SettingsRow role="alert">

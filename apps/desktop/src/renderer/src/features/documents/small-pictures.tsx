@@ -4,27 +4,26 @@ import type { OutputOf } from "#shared/ipc/contract.ts";
 import type { useDocuments } from "./use-documents.ts";
 
 export function SmallPictures({
-  types,
-  offered,
+  count,
+  lastHide,
   documents,
   onHide,
 }: {
-  readonly types: OutputOf<"documents.otherTypes">;
-  readonly offered: boolean;
+  /** Small pictures offered for hiding where this is shown. */
+  readonly count: number;
+  readonly lastHide: OutputOf<"documents.otherTypes">["lastHide"];
   readonly documents: Pick<ReturnType<typeof useDocuments>, "hide" | "show">;
   readonly onHide: () => void;
 }) {
   const t = useT();
-  const { lastHide } = types;
-  const small = offered ? types.counts["small-picture"] : 0;
   const failed = documents.hide.isError || documents.show.isError;
   const busy = documents.hide.isPending || documents.show.isPending;
-  if (small === 0 && lastHide === null && !failed) return null;
+  if (count === 0 && lastHide === null && !failed) return null;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-ui">
-      {small > 0 && (
+      {count > 0 && (
         <Button variant="secondary" size="sm" disabled={busy} onClick={onHide}>
-          {t("documents.other.hide", { count: small })}
+          {t("documents.other.hide", { count })}
         </Button>
       )}
       {lastHide !== null && (

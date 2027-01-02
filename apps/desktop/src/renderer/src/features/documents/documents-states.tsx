@@ -2,11 +2,9 @@ import { EmptyState, EmptyStateTitle } from "@pochimail/ui/components/empty-stat
 import { NextUp, NextUpNow, NextUpStep } from "@pochimail/ui/components/next-up";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { UnreadState } from "#renderer/lib/unread-state.tsx";
 import { RowsLoading } from "./document-rows.tsx";
-import type { Sheet } from "./documents-view.ts";
 
-function LoadingSheet() {
+export function LoadingSheet() {
   const t = useT();
   return (
     <div role="status" aria-label={t("documents.loading")} className="flex flex-col gap-6">
@@ -16,7 +14,7 @@ function LoadingSheet() {
   );
 }
 
-function ReadingNext({ unread }: { readonly unread: number }) {
+export function ReadingNext({ unread }: { readonly unread: number }) {
   const t = useT();
   return (
     <NextUp title={t("overview.next.title")}>
@@ -41,23 +39,8 @@ function ReadingNext({ unread }: { readonly unread: number }) {
   );
 }
 
-export function DocumentsStates({
-  sheet,
-  unread,
-}: {
-  readonly sheet: Exclude<Sheet, "library">;
-  readonly unread: number;
-}) {
+export function NoDocuments() {
   const t = useT();
-  if (sheet === "loading") {
-    return <LoadingSheet />;
-  }
-  if (sheet === "reading") {
-    return <ReadingNext unread={unread} />;
-  }
-  if (sheet === "error") {
-    return <UnreadState object="cabinet" />;
-  }
   return (
     <EmptyState object="cabinet">
       <EmptyStateTitle>{t("documents.empty.title")}</EmptyStateTitle>

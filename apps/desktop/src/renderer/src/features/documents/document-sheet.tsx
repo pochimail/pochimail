@@ -11,33 +11,25 @@ import { Facts, PANEL_FOOT } from "#renderer/lib/panel-parts.tsx";
 import { useOpenEmail } from "#renderer/lib/use-open-email.ts";
 import { fullDayOf } from "./documents-copy.ts";
 import type { DocumentRow, KindRow } from "./documents-view.ts";
+import { useFileSave } from "./file-save.ts";
 
 const folderOf = (path: string) =>
   path.slice(0, Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")));
-
-export type SaveState = {
-  readonly saving: boolean;
-  readonly blocked: boolean;
-  /** Why the last save of this file did not happen. */
-  readonly problem: string | undefined;
-  readonly onSave: () => void;
-};
 
 export function DocumentSheet({
   file,
   sender,
   destination,
-  save,
   onClose,
 }: {
   readonly file: DocumentRow;
   readonly sender: string;
   readonly destination: KindRow["destination"];
-  readonly save: SaveState;
   readonly onClose: () => void;
 }) {
   const t = useT();
   const locale = useLocale();
+  const save = useFileSave(file);
   const openEmail = useOpenEmail()(file.accountId, parseDocumentId(file.id)?.messageId);
   const { saved, path } = file;
   const chosen = destination?.own ? destination.folder : undefined;

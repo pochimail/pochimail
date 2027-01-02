@@ -15,10 +15,11 @@ import {
 } from "@tanstack/react-router";
 import type * as React from "react";
 import { PageSay } from "#renderer/lib/page-say.tsx";
+import { UnreadState } from "#renderer/lib/unread-state.tsx";
 import { WorkerClientProvider } from "#renderer/lib/worker-context.tsx";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import { actionText, saysText } from "./documents-copy.ts";
-import { DocumentsStates } from "./documents-states.tsx";
+import { LoadingSheet, NoDocuments, ReadingNext } from "./documents-states.tsx";
 import { type KindRow, type Kinds, pochiSays, type SaveAnswer, sheetOf } from "./documents-view.ts";
 import { Library } from "./library.tsx";
 
@@ -110,22 +111,18 @@ function Page({
         )}
       </Masthead>
       <div className="flex min-w-0 flex-col gap-6 px-5 pt-4 pb-16 @tablet:px-10">
-        {sheet !== "library" ? (
-          <DocumentsStates sheet={sheet} unread={found?.unread ?? 0} />
-        ) : (
-          found !== undefined && (
-            <Library
-              kinds={found.kinds}
-              shown="invoice"
-              list={LIST}
-              savingId={undefined}
-              blocked={false}
-              problemOf={() => undefined}
-              onShow={noop}
-              onSave={noop}
-              onChangeFolder={noop}
-            />
-          )
+        {sheet === "loading" && <LoadingSheet />}
+        {sheet === "reading" && <ReadingNext unread={found?.unread ?? 0} />}
+        {sheet === "error" && <UnreadState object="cabinet" />}
+        {sheet === "empty" && <NoDocuments />}
+        {sheet === "library" && found !== undefined && (
+          <Library
+            kinds={found.kinds}
+            shown="invoice"
+            list={LIST}
+            onShow={noop}
+            onChangeFolder={noop}
+          />
         )}
       </div>
     </main>
