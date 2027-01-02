@@ -294,11 +294,11 @@ describe("documents screen", () => {
         return { indexed: 0, more: false };
       },
     });
-    expect(await screen.findByText("Documents didn’t load")).toBeTruthy();
+    expect(await screen.findByText("I couldn’t read your documents.")).toBeTruthy();
     expect((await harborRow()).hasAttribute("disabled")).toBe(false);
     await user.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(indexCalls()).toBe(2));
-    await waitFor(() => expect(screen.queryByText("Documents didn’t load")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("I couldn’t read your documents.")).toBeNull());
   });
 
   // Guards: a long list cut off with no way to the rest, or a next page replacing the first.
@@ -585,7 +585,7 @@ describe("documents screen", () => {
   // Guards: a failed read shown as an empty library, or a failed save looking like success.
   it("offers a retry when the counts cannot be read", async () => {
     setup({ failing: true });
-    expect(await screen.findByRole("region", { name: "Documents didn’t load" })).toBeTruthy();
+    expect(await screen.findByText("I couldn’t read your documents.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 
@@ -597,12 +597,14 @@ describe("documents screen", () => {
       save: () => ({ status: "done", saved: 0, alreadySaved: 0, failed: 0, next: null }),
     });
     await user.click(await harborRow());
-    expect(await screen.findByText("Documents didn’t load")).toBeTruthy();
+    expect(await screen.findByText("I couldn’t read your documents.")).toBeTruthy();
     expect(screen.getByRole("tablist")).toBeTruthy();
     const again = screen.getByRole("button", { name: "Try again" });
     await vi.waitFor(() => expect(again.hasAttribute("disabled")).toBe(false));
     await user.click(again);
-    await vi.waitFor(() => expect(screen.queryByText("Documents didn’t load")).toBeNull());
+    await vi.waitFor(() =>
+      expect(screen.queryByText("I couldn’t read your documents.")).toBeNull(),
+    );
     expect(screen.getByRole("tablist")).toBeTruthy();
   });
 
@@ -672,7 +674,7 @@ describe("documents screen", () => {
         return { files: [...FILES], nextOffset: null };
       },
     });
-    await screen.findByText("Documents didn’t load", undefined, { timeout: 10_000 });
+    await screen.findByText("I couldn’t read your documents.", undefined, { timeout: 10_000 });
     await user.click(screen.getByRole("button", { name: "Try again" }));
     expect(await screen.findByRole("heading", { name: "November 2026" })).toBeTruthy();
     expect(asked.length).toBeGreaterThan(1);
@@ -703,8 +705,8 @@ describe("documents screen", () => {
   });
 
   // Guards: the screen asking the worker for documents of no account.
-  it("asks Pochi to wait for an account when none is connected", async () => {
+  it("asks for no document when no account is connected", async () => {
     setup({ accounts: false });
-    expect(await screen.findByText("Connect an account to find documents.")).toBeTruthy();
+    expect(await screen.findByText("No account connected")).toBeTruthy();
   });
 });

@@ -1,10 +1,6 @@
 import type { ConnectionKind } from "@pochimail/mailbox/policies/connections";
 import { Button } from "@pochimail/ui/components/button";
-import {
-  EmptyState,
-  EmptyStateDescription,
-  EmptyStateTitle,
-} from "@pochimail/ui/components/empty-state";
+import { EmptyState, EmptyStateTitle } from "@pochimail/ui/components/empty-state";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { InfiniteData, UseInfiniteQueryResult } from "@tanstack/react-query";
@@ -27,8 +23,7 @@ export function ConnectionsEmpty() {
   const t = useT();
   return (
     <EmptyState object="key">
-      <EmptyStateTitle>{t("connections.empty.title")}</EmptyStateTitle>
-      <EmptyStateDescription>{t("connections.empty.detail")}</EmptyStateDescription>
+      <EmptyStateTitle>{t("connections.empty.detail")}</EmptyStateTitle>
     </EmptyState>
   );
 }

@@ -27,10 +27,12 @@ type Case = {
 const cases: Case[] = [
   {
     name: "account needs reconnecting",
-    ui: (a, s) => <NeedsReconnectState provider="Gmail" onAction={a} onSecondary={s} />,
-    role: "alert",
-    title: "Reconnect Gmail",
-    primary: "Reconnect",
+    ui: (a, s) => (
+      <NeedsReconnectState name="me@example.com" provider="gmail" onAction={a} onSecondary={s} />
+    ),
+    role: "status",
+    title: "me@example.com signed out, so I can’t read it.",
+    primary: "Reconnect Gmail",
     secondary: "Remove account",
   },
 ];
@@ -44,7 +46,7 @@ describe("required states (brief §6)", () => {
           () => {},
         ),
       );
-      expect(screen.getByRole(c.role, { name: c.title })).toBeTruthy();
+      expect(screen.getByRole(c.role).textContent).toContain(c.title);
     });
 
     it(`${c.name}: offers exactly one primary action that fires (guards a dead end or two primaries)`, async () => {

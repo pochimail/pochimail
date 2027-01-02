@@ -1,11 +1,8 @@
-import {
-  EmptyState,
-  EmptyStateDescription,
-  EmptyStateTitle,
-} from "@pochimail/ui/components/empty-state";
+import { EmptyState, EmptyStateTitle } from "@pochimail/ui/components/empty-state";
 import { NextUp, NextUpNow, NextUpStep } from "@pochimail/ui/components/next-up";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { UnreadState } from "#renderer/lib/unread-state.tsx";
 import { RowsLoading } from "./document-rows.tsx";
 import type { Sheet } from "./documents-view.ts";
 
@@ -58,26 +55,12 @@ export function DocumentsStates({
   if (sheet === "reading") {
     return <ReadingNext unread={unread} />;
   }
-  if (sheet === "no-account") {
-    return (
-      <EmptyState object="mailbox">
-        <EmptyStateTitle>{t("documents.noAccount.title")}</EmptyStateTitle>
-        <EmptyStateDescription>{t("documents.noAccount.body")}</EmptyStateDescription>
-      </EmptyState>
-    );
-  }
   if (sheet === "error") {
-    return (
-      <EmptyState object="cabinet">
-        <EmptyStateTitle>{t("documents.error.title")}</EmptyStateTitle>
-        <EmptyStateDescription>{t("documents.error.body")}</EmptyStateDescription>
-      </EmptyState>
-    );
+    return <UnreadState object="cabinet" />;
   }
   return (
     <EmptyState object="cabinet">
       <EmptyStateTitle>{t("documents.empty.title")}</EmptyStateTitle>
-      <EmptyStateDescription>{t("documents.empty.body")}</EmptyStateDescription>
     </EmptyState>
   );
 }

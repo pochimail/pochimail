@@ -11,12 +11,16 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { LoadMore } from "#renderer/lib/load-more.tsx";
 import { PageBody } from "#renderer/lib/page-body.tsx";
+import { failedRead, type PageState, useInterruption } from "#renderer/lib/page-state.ts";
+import { PageSay } from "#renderer/lib/pochi-voice.tsx";
 import {
   type ActivityShow,
   activityQuery,
   activityStartedQuery,
 } from "#renderer/lib/query/activity-query.ts";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
+import { UnreadState } from "#renderer/lib/unread-state.tsx";
+import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { senderLabel, useSenderNames } from "#renderer/lib/use-sender-names.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { dayGroupHeading, groupByDay } from "./activity-days.ts";
@@ -24,7 +28,7 @@ import { ActivityEmpty } from "./activity-empty.tsx";
 import { ActivityRow, UndoingRow } from "./activity-row.tsx";
 import { ActivitySheet } from "./activity-sheet.tsx";
 import { ActivityTiles } from "./activity-tiles.tsx";
-import type { ActivityEntry } from "./activity-words.ts";
+import { type ActivityEntry, type Log, logOf } from "./activity-words.ts";
 import { FollowedSenders } from "./followed-senders.tsx";
 import { useActivityUndo } from "./use-activity-undo.ts";
 
@@ -53,6 +57,22 @@ function useRowSenders(entries: readonly ActivityEntry[]) {
     const shown = senders.first.map((sender) => senderLabel(sender, names, t));
     const more = senders.total - shown.length;
     return `${shown.join(t("list.separator"))}${more > 0 ? ` +${more}` : ""}`;
+  };
+}
+
+/** The banner: a failed read first, then what stops the mail, then the log's own state. */
+function useActivitySay(log: Log, retry: () => void): PageState | undefined {
+  const t = useT();
+  const navigate = useNavigate();
+  const interrupted = useInterruption(useSelectedAccounts().accountIds);
+  if (log === "failed") return failedRead(t("activity.error.title"), retry, t);
+  if (interrupted !== undefined) return interrupted;
+  if (log === "loading") return { pose: "thinking", title: t("activity.loading") };
+  if (log === "listed") return undefined;
+  return {
+    pose: "sleepy",
+    title: t("state.emptyActivity.title"),
+    action: { label: t("activity.empty.plan"), run: () => void navigate({ to: "/overview" }) },
   };
 }
 
@@ -86,23 +106,18 @@ export function ActivityPage() {
     (firstPage === undefined ? started.data === false && !list.isError : entries.length === 0);
   const now = new Date();
   const retry = () => void list.refetch();
-
+  const log: Log = nothingYet ? "empty" : logOf(list, list.data?.pages.length ?? 0);
+  const says = useActivitySay(log, retry);
   return (
     <main className="@container flex w-full flex-col">
       <Masthead universe="activity">
         <MastheadTitle>{t("activity.title")}</MastheadTitle>
+        {says !== undefined && <PageSay state={says} />}
       </Masthead>
       <PageBody page="activity">
-        {list.isPending && !nothingYet && <Loading label={t("activity.loading")} />}
-        {list.isError && firstPage === undefined && (
-          <EmptyState role="alert" object="ledger">
-            <EmptyStateTitle>{t("activity.error.title")}</EmptyStateTitle>
-            <EmptyStateActions>
-              <Button onClick={retry}>{t("overview.retry")}</Button>
-            </EmptyStateActions>
-          </EmptyState>
-        )}
-        {nothingYet && <ActivityEmpty onPlan={() => void navigate({ to: "/overview" })} />}
+        {log === "loading" && <Loading label={t("activity.loading")} />}
+        {log === "failed" && <UnreadState object="ledger" />}
+        {nothingYet && <ActivityEmpty />}
         {firstPage !== undefined && !nothingYet && (
           <>
             {list.isError && (

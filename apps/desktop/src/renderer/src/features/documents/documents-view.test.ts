@@ -90,7 +90,6 @@ describe("what Pochi says", () => {
       says: { kind: "error" },
       action: "retry",
     });
-    expect(pochiSays({ status: "no-account" })).toMatchObject({ says: { kind: "no-account" } });
   });
 
   // Guards: a partial failure celebrated, or a missing folder answered with a retry that fails the same way.
@@ -144,7 +143,6 @@ describe("what the page shows under the masthead", () => {
     expect(ready(library([kind("invoice", 1, 0)], { unread: 40 }))).toBe("library");
     expect(sheetOf({ status: "error", found: undefined })).toBe("error");
     expect(sheetOf({ status: "error", found: library([kind("invoice", 1, 0)]) })).toBe("library");
-    expect(sheetOf({ status: "no-account", found: undefined })).toBe("no-account");
   });
 });
 

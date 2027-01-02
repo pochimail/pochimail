@@ -7,8 +7,6 @@ export function saysText(t: T, says: Says): string {
       return t("documents.loading");
     case "error":
       return t("documents.says.error");
-    case "no-account":
-      return t("documents.says.noAccount");
     case "empty":
       return t("documents.says.empty");
     case "reading":

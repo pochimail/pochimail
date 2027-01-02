@@ -213,12 +213,14 @@ describe("Clean up page", () => {
   it("says the read stopped and offers what it read", async () => {
     recordScanFailure("unknown", "a1");
     setup("/cleanup", { read: [] });
-    expect(await screen.findByText("Reading stopped")).toBeTruthy();
+    expect(await screen.findByText("I couldn’t check your mail.")).toBeTruthy();
     expect(
-      screen.getByText("Something interrupted the check. Moves only cover what I read."),
+      within(screen.getByRole("main")).getByText("Something interrupted the check."),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Try again/ })).toBeTruthy();
-    const moves = screen.getByRole("region", { name: "Moves" });
+    expect(
+      within(screen.getByRole("main")).getByRole("button", { name: "Try again" }),
+    ).toBeTruthy();
+    const moves = await screen.findByRole("region", { name: "Moves" });
     expect(within(moves).getAllByRole("link")).toHaveLength(5);
   });
 
@@ -246,7 +248,7 @@ describe("Clean up page", () => {
     const router = setup("/cleanup", { sure: 0 });
     expect(await screen.findByText("Nothing to clear")).toBeTruthy();
     expect(screen.queryByRole("link", { name: /^Review \d/ })).toBeNull();
-    expect(screen.getByRole("status", { name: /^New moves appear/ })).toBeTruthy();
+    expect(screen.getByText("New moves appear after each check")).toBeTruthy();
     await userEvent.click(screen.getByRole("link", { name: "Review your choices" }));
     expect(router.state.location.href).toBe("/cleanup?move=newsletter#your-call");
   });
@@ -333,7 +335,7 @@ describe("Clean up page", () => {
       jobs: [{ accountId: "a1", jobId: "j1", status: "paused", processed: 41_200 }],
       read: [],
     });
-    await screen.findByText("Paused at 41,200 emails");
+    await screen.findByText("Paused after 41,200 emails.");
     expect(screen.getByRole("main").querySelector('[class*="animate-"]')).toBeNull();
   });
 });

@@ -17,7 +17,14 @@ export default {
 };
 
 export const NeedsReconnecting = {
-  render: () => <NeedsReconnectState provider="Gmail" onAction={noop} onSecondary={noop} />,
+  render: () => (
+    <NeedsReconnectState
+      name="me@example.com"
+      provider="gmail"
+      onAction={noop}
+      onSecondary={noop}
+    />
+  ),
 };
 export const EmptyCategory = { render: () => <EmptyCategoryState /> };
 

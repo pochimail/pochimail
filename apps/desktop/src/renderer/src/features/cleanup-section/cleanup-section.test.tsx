@@ -457,7 +457,9 @@ describe("a cleanup section", () => {
         };
       },
     });
-    await user.click(await screen.findByRole("button", { name: "Try again" }));
+    await user.click(
+      await within(await screen.findByRole("dialog")).findByRole("button", { name: "Try again" }),
+    );
     expect(await screen.findByRole("region", { name: "Your plan" })).toBeTruthy();
   });
 
@@ -1210,7 +1212,7 @@ describe("a cleanup section", () => {
     );
     expect(screen.queryByRole("button", { name: /to the Trash$/u })).toBeNull();
     failing = false;
-    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Try again" }));
     const bar = await screen.findByRole("region", { name: "Your plan" });
     expect(
       await within(bar).findByRole("button", { name: "Move 10 emails to the Trash" }),

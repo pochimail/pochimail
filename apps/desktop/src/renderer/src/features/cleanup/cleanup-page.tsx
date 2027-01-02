@@ -1,21 +1,21 @@
-import { MastheadTitle } from "@pochimail/ui/components/masthead";
+import { Masthead, MastheadHeader, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
-import { CleanupError } from "#renderer/lib/cleanup-error.tsx";
-import { CleanupMasthead } from "#renderer/lib/cleanup-masthead.tsx";
-import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
 import { type Cleanup, holdsMoves, type Reading } from "#renderer/lib/moves.ts";
 import { useSignedOut } from "#renderer/lib/needs-reauth.tsx";
 import { PageBody } from "#renderer/lib/page-body.tsx";
+import { failedRead, type PageState, useInterruption } from "#renderer/lib/page-state.ts";
+import { PageSay } from "#renderer/lib/pochi-voice.tsx";
 import { activityStartedQuery } from "#renderer/lib/query/activity-query.ts";
 import { type PochiWords, readingWords } from "#renderer/lib/reading-copy.ts";
 import { Still } from "#renderer/lib/still.tsx";
+import { UnreadState } from "#renderer/lib/unread-state.tsx";
 import { type CleanupMoves, useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
-import { CleanupDone, isDone } from "./cleanup-done.tsx";
+import { CleanupDone, holdsMail, isDone } from "./cleanup-done.tsx";
 import { moveSkeletons, ReadyMoves, WaitingMoves } from "./cleanup-moves.tsx";
 import { MailBar } from "./mail-bar.tsx";
 
@@ -52,6 +52,7 @@ function Ready({
 }
 
 function doneWords(
+  cleanup: Cleanup,
   started: { readonly data: boolean | undefined; readonly isError: boolean },
   t: T,
 ): PochiWords | undefined {
@@ -60,6 +61,7 @@ function doneWords(
   return {
     pose: started.data ? "celebrate" : "idle",
     title: t(started.data ? "cleanup.done.title" : "cleanup.none.title"),
+    ...(started.data || holdsMail(cleanup) ? { detail: t("cleanup.done.empty") } : {}),
   };
 }
 
@@ -68,7 +70,7 @@ function wordsOf(
   reading: Reading | null,
   state: {
     readonly done: boolean;
-    readonly started: Parameters<typeof doneWords>[0];
+    readonly started: Parameters<typeof doneWords>[1];
     readonly signedOut: boolean;
   },
   t: T,
@@ -77,7 +79,7 @@ function wordsOf(
     return readingWords(reading, t);
   if (moves.status === "pending") return { pose: "thinking", title: t("cleanup.mast.loading") };
   if (moves.status !== "ready") return undefined;
-  if (state.done) return doneWords(state.started, t);
+  if (state.done) return doneWords(moves.cleanup, state.started, t);
   return {
     pose: state.signedOut ? "signedOut" : "idle",
     title: t("cleanup.pochi.title", { emails: moves.cleanup.cleared }),
@@ -89,22 +91,30 @@ export function CleanupPage() {
   const moves = useCleanupMoves();
   const { reading } = moves;
   const held = holdsMoves(reading) ? reading : null;
-  const signedOut = useSignedOut(useSelectedAccounts().accountIds);
+  const { accountIds } = useSelectedAccounts();
+  const signedOut = useSignedOut(accountIds);
+  const interrupted = useInterruption(accountIds);
   const done =
     moves.status === "ready" && reading === null && signedOut.length === 0 && isDone(moves.cleanup);
   const { account } = useSearch({ strict: false });
   const client = useWorkerClient();
   const started = useQuery({ ...activityStartedQuery(client, account), enabled: done });
-  const words = wordsOf(moves, reading, { done, started, signedOut: signedOut.length > 0 }, t);
+  const says: PageState | undefined =
+    moves.status === "error"
+      ? failedRead(t("cleanup.error"), moves.retry, t)
+      : (interrupted ??
+        wordsOf(moves, reading, { done, started, signedOut: signedOut.length > 0 }, t));
   return (
     <Still when={held?.state === "paused"}>
       <main className="@container flex w-full flex-col">
-        <CleanupMasthead words={words}>
-          <MastheadTitle>{t("nav.cleanUp")}</MastheadTitle>
-        </CleanupMasthead>
+        <Masthead universe="cleanup">
+          <MastheadHeader>
+            <MastheadTitle>{t("nav.cleanUp")}</MastheadTitle>
+          </MastheadHeader>
+          {says !== undefined && <PageSay state={says} />}
+        </Masthead>
         <PageBody page="cleanup">
-          {moves.status === "noAccount" && <EmptyCategoryState />}
-          {moves.status === "error" && <CleanupError onRetry={moves.retry} />}
+          {moves.status === "error" && <UnreadState object="pigeonholes" />}
           {moves.status === "pending" && (
             <div aria-hidden className="flex flex-col gap-6.5">
               <Skeleton className="h-10" />

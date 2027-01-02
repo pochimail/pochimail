@@ -89,3 +89,14 @@ export function notesOf(entry: ActivityEntry, t: T): { text: string; alert: bool
     entry.automatic ? { text: t("activity.automatic"), alert: false } : null,
   ].filter((note) => note !== null);
 }
+
+/** What the log itself shows, apart from what stops the mail. */
+export type Log = "failed" | "loading" | "empty" | "listed";
+
+export const logOf = (
+  list: { readonly isPending: boolean; readonly isError: boolean },
+  pages: number,
+): Exclude<Log, "empty"> => {
+  if (list.isError && pages === 0) return "failed";
+  return list.isPending ? "loading" : "listed";
+};

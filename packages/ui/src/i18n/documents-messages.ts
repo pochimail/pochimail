@@ -1,7 +1,7 @@
 export const documentsMessages = {
   en: {
     "documents.loading": { text: "Loading your documents", params: [] },
-    "documents.error.title": { text: "Documents didn’t load", params: [] },
+    "documents.error.title": { text: "I couldn’t read your documents.", params: [] },
     "documents.unread": {
       text: "{count, plural, one {# email} other {# emails}} still being read",
       params: ["count"],
@@ -42,8 +42,7 @@ export const documentsMessages = {
       params: ["count"],
     },
     "documents.says.empty": { text: "No documents yet", params: [] },
-    "documents.says.noAccount": { text: "Connect an account to find documents.", params: [] },
-    "documents.says.error": { text: "Documents didn’t load", params: [] },
+    "documents.says.error": { text: "I couldn’t read your documents.", params: [] },
     "documents.says.saved": {
       text: "Saved {count, plural, one {# document} other {# documents}}.",
       params: ["count"],
@@ -79,7 +78,7 @@ export const documentsMessages = {
   },
   fr: {
     "documents.loading": { text: "Chargement de vos documents", params: [] },
-    "documents.error.title": { text: "Les documents n’ont pas pu être chargés", params: [] },
+    "documents.error.title": { text: "Je n’ai pas pu charger vos documents.", params: [] },
     "documents.unread": {
       text: "{count, plural, one {# e-mail} other {# e-mails}} en cours de lecture",
       params: ["count"],
@@ -120,11 +119,7 @@ export const documentsMessages = {
       params: ["count"],
     },
     "documents.says.empty": { text: "Aucun document pour l’instant", params: [] },
-    "documents.says.noAccount": {
-      text: "Connectez un compte pour trouver vos documents.",
-      params: [],
-    },
-    "documents.says.error": { text: "Les documents n’ont pas pu être chargés", params: [] },
+    "documents.says.error": { text: "Je n’ai pas pu charger vos documents.", params: [] },
     "documents.says.saved": {
       text: "{count, plural, one {# document enregistré} other {# documents enregistrés}}.",
       params: ["count"],
@@ -194,7 +189,6 @@ export const documentsMessages = {
       params: ["count"],
     },
     "documents.says.empty": { text: "書類はまだありません", params: [] },
-    "documents.says.noAccount": { text: "アカウントを接続すると書類を探せます。", params: [] },
     "documents.says.error": { text: "書類を読み込めませんでした", params: [] },
     "documents.says.saved": { text: "書類{count, number}件を保存しました。", params: ["count"] },
     "documents.says.savedSome": {

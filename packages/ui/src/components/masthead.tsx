@@ -27,14 +27,13 @@ function Deckle({ className }: { className: string }) {
 
 const SIZES = {
   page: {
-    ground:
-      "absolute inset-x-0 bottom-0 -z-10 h-3.25 bg-(--u-far) group-has-[[data-slot=masthead-say]]/masthead:h-5 @max-strip/masthead:hidden",
+    ground: "absolute inset-x-0 bottom-0 -z-10 h-5 bg-(--u-far) @max-strip/masthead:hidden",
     scene:
-      "absolute right-0 bottom-0 -z-10 h-32 w-135 max-w-[62%] group-has-[[data-slot=masthead-say]]/masthead:h-49 @max-scene/masthead:max-w-[46%] @max-strip/masthead:top-0 @max-strip/masthead:bottom-auto @max-strip/masthead:left-0 @max-strip/masthead:h-18 @max-strip/masthead:w-full @max-strip/masthead:max-w-none group-has-[[data-slot=masthead-say]]/masthead:@max-strip/masthead:h-26 [@media(max-height:620px)]:@max-strip/masthead:hidden",
+      "absolute right-0 bottom-0 -z-10 h-49 w-135 max-w-[62%] @max-scene/masthead:max-w-[46%] @max-strip/masthead:top-0 @max-strip/masthead:bottom-auto @max-strip/masthead:left-0 @max-strip/masthead:h-26 @max-strip/masthead:w-full @max-strip/masthead:max-w-none [@media(max-height:620px)]:@max-strip/masthead:hidden",
     drawing:
       "absolute right-0 bottom-0 h-full w-auto max-w-none @max-scene/masthead:[&_[data-far]]:hidden @max-strip/masthead:[&_[data-far]]:inline",
     strip: "absolute inset-x-0 bottom-0 -z-10 hidden h-2.75 bg-(--u-far) @max-strip/masthead:block",
-    body: "min-h-32 max-w-[min(640px,calc(100%-400px))] group-has-[[data-slot=masthead-say]]/masthead:min-h-49 @max-scene/masthead:max-w-[calc(100%-200px)] @max-strip/masthead:min-h-0 @max-strip/masthead:pt-21 group-has-[[data-slot=masthead-say]]/masthead:@max-strip/masthead:pt-29 @max-strip/masthead:[@media(max-height:620px)]:pt-6 group-has-[[data-slot=masthead-say]]/masthead:@max-strip/masthead:[@media(max-height:620px)]:pt-6",
+    body: "min-h-49 max-w-[min(640px,calc(100%-400px))] @max-scene/masthead:max-w-[calc(100%-200px)] @max-strip/masthead:min-h-0 @max-strip/masthead:pt-29 @max-strip/masthead:[@media(max-height:620px)]:pt-6",
   },
   gate: {
     ground:
@@ -88,7 +87,7 @@ function Masthead({ universe, size = "page", className, children, ...props }: Ma
       data-u={universe}
       data-size={size}
       className={cn(
-        "group/masthead @container/masthead relative isolate overflow-hidden bg-(--u-wall) text-foreground forced-colors:bg-[Canvas]",
+        "@container/masthead relative isolate overflow-hidden bg-(--u-wall) text-foreground forced-colors:bg-[Canvas]",
         className,
       )}
       {...props}
@@ -148,18 +147,10 @@ function MastheadAside({ className, ...props }: MastheadAsideProps) {
 
 type MastheadSayProps = React.ComponentProps<"div"> & {
   pochi: React.ReactNode;
-  size?: "md" | "sm";
   lead?: React.ReactNode;
 };
 
-function MastheadSay({
-  pochi,
-  size = "md",
-  lead,
-  className,
-  children,
-  ...props
-}: MastheadSayProps) {
+function MastheadSay({ pochi, lead, className, children, ...props }: MastheadSayProps) {
   return (
     <div
       data-slot="masthead-say"
@@ -170,15 +161,12 @@ function MastheadSay({
       <div className="min-w-0 pb-1">
         <p
           data-slot="masthead-sentence"
-          className={cn(
-            "m-0 font-display font-title text-pretty break-words",
-            size === "md" ? "text-say leading-tight tracking-tight" : "text-say-sm",
-          )}
+          className="m-0 font-display font-title text-say-sm text-pretty break-words"
         >
           {children}
         </p>
         {lead !== undefined && (
-          <p className="m-0 mt-1.5 text-body break-words text-muted-foreground">{lead}</p>
+          <p className="m-0 mt-1.5 text-caption break-words text-muted-foreground">{lead}</p>
         )}
       </div>
     </div>

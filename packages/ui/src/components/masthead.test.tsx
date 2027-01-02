@@ -58,7 +58,7 @@ describe("masthead", () => {
             <button type="button">All moves</button>
           </MastheadAside>
         </MastheadHeader>
-        <MastheadSay size="sm" pochi={<span />} lead="One act on many senders.">
+        <MastheadSay pochi={<span />} lead="One act on many senders.">
           Three moves are ready.
         </MastheadSay>
       </Masthead>,

@@ -34,7 +34,6 @@ export function summaryOf(found: Kinds) {
 export type Says =
   | { readonly kind: "loading" }
   | { readonly kind: "error" }
-  | { readonly kind: "no-account" }
   | { readonly kind: "empty" }
   | { readonly kind: "reading"; readonly unread: number }
   | { readonly kind: "finding"; readonly count: number }
@@ -70,7 +69,7 @@ function afterSave(answer: SaveAnswer): Pochi {
 }
 
 export function pochiSays(input: {
-  readonly status: "loading" | "error" | "no-account" | "ready";
+  readonly status: "loading" | "error" | "ready";
   readonly found?: Kinds | undefined;
   readonly answer?: SaveAnswer | undefined;
   readonly folderFailed?: boolean;
@@ -78,7 +77,6 @@ export function pochiSays(input: {
   readonly readFailed?: boolean;
 }): Pochi {
   if (input.status === "error") return pochi({ kind: "error" }, "idle", "retry");
-  if (input.status === "no-account") return pochi({ kind: "no-account" }, "sleepy");
   if (input.found === undefined) return pochi({ kind: "loading" }, "thinking");
   if (input.folderFailed === true) return pochi({ kind: "folder-failed" }, "idle", "choose-folder");
   if (input.found.unreachable !== null)
@@ -106,14 +104,13 @@ export function savedIn(kinds: readonly KindRow[], folder: string): number {
     .reduce((total, row) => total + row.saved, 0);
 }
 
-export type Sheet = "loading" | "error" | "no-account" | "reading" | "empty" | "library";
+export type Sheet = "loading" | "error" | "reading" | "empty" | "library";
 
 export function sheetOf(input: {
   readonly status: ReturnType<typeof loadStatus>;
   readonly found: Kinds | undefined;
   readonly readFailed?: boolean;
 }): Sheet {
-  if (input.status === "no-account") return "no-account";
   if (input.found === undefined) return input.status === "error" ? "error" : "loading";
   const { count, unread } = summaryOf(input.found);
   if (count > 0) return "library";
@@ -142,10 +139,7 @@ export function byMonth(files: readonly DocumentRow[]) {
   return [...months].map(([month, rows]) => ({ month, rows }));
 }
 
-export function loadStatus(input: { readonly noAccount: boolean; readonly failed: boolean }) {
-  if (input.noAccount) return "no-account";
-  return input.failed ? "error" : "ready";
-}
+export const loadStatus = (failed: boolean) => (failed ? "error" : "ready");
 
 export interface SaveGroup {
   readonly kind: DocumentKind | null;

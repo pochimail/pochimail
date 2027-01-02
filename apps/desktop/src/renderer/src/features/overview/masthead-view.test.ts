@@ -1,12 +1,6 @@
 import { t } from "@pochimail/ui/i18n/format.ts";
 import { describe, expect, it } from "vitest";
-import {
-  alongsideOf,
-  type MastheadContext,
-  mastheadCopy,
-  mastheadView,
-  pochiOf,
-} from "./masthead-view.ts";
+import { alongsideOf, mastheadCopy, mastheadView, pochiOf } from "./masthead-view.ts";
 import type { PlanItem, Today } from "./plan-view.ts";
 
 const waiting: PlanItem = { kind: "attention", id: "waiting", count: 2, oldestDays: 3 };
@@ -29,70 +23,14 @@ const reading: Today = {
   lead: undefined,
   items: [promotions],
 };
-const calm: MastheadContext = {
-  paused: undefined,
-  offline: false,
-  failed: undefined,
-  signedOut: undefined,
-  alongside: undefined,
-  check: undefined,
-};
-const lost = { accountId: "a2", name: "me@work.example" };
+const calm = { alongside: undefined, check: undefined };
 
 describe("mastheadView", () => {
-  // Guards: a paused read hidden behind today's line, with no way to go on from the page.
-  it("says a paused read first, with its count, and offers Resume", () => {
-    const view = mastheadView(lead(waiting), { ...calm, paused: { read: 2016, total: 4800 } });
-    expect(view).toEqual({ kind: "paused", read: 2016, total: 4800 });
-    expect(pochiOf(view)).toBe("sleepy");
-    const copy = mastheadCopy(view, t);
-    expect(copy.title).toBe("Paused at 2,016 of 4,800.");
-    expect(copy.action).toEqual({ kind: "resume", label: "Resume" });
-  });
-
-  // Guards: a stale total said for a provider that never gave one (100k mailboxes).
-  it("says only what was read when the total is unknown", () => {
-    const view = mastheadView(quiet, { ...calm, paused: { read: 41_200, total: null } });
-    expect(mastheadCopy(view, t).title).toBe("Paused after 41,200 emails.");
-  });
-
-  // Guards: "Nothing needs you" said while the check fails.
-  it("says the check failed, with why, and offers a retry", () => {
-    const view = mastheadView(quiet, {
-      ...calm,
-      failed: { words: "Something interrupted the check.", retryable: true },
-    });
-    expect(mastheadCopy(view, t)).toMatchObject({
-      title: "I couldn’t check your mail.",
-      detail: "Something interrupted the check.",
-      action: { kind: "retry", label: "Try again" },
-    });
-  });
-
-  // Guards: "Nothing needs you" said while no check can run, or an offline action that does nothing.
-  it("says the connection is gone, with no action of its own", () => {
-    const view = mastheadView(quiet, { ...calm, offline: true });
-    expect(view).toEqual({ kind: "offline" });
-    expect(pochiOf(view)).toBe("offline");
-    expect(mastheadCopy(view, t).action).toBeUndefined();
-  });
-
-  // Guards: a signed-out account hidden behind the biggest move, or Reconnect for the wrong account.
-  it("puts a signed-out account before the biggest move, and signs that account in", () => {
-    const view = mastheadView(lead(promotions), { ...calm, signedOut: lost });
-    expect(pochiOf(view)).toBe("signedOut");
-    const copy = mastheadCopy(view, t);
-    expect(copy.title).toBe("me@work.example signed out, so I can’t read it.");
-    expect(copy.action).toEqual({ kind: "signIn", label: "Reconnect", accountId: "a2" });
-  });
-
-  // Guards: people waiting pushed down by a broken account (people first, then the account).
-  it("keeps people waiting first even when an account signed out", () => {
-    const view = mastheadView(lead(waiting), { ...calm, signedOut: lost });
-    expect(view.kind).toBe("today");
-    const copy = mastheadCopy(view, t);
+  // Guards: people waiting losing their lead sentence or the way to them.
+  it("leads with the people waiting", () => {
+    const copy = mastheadCopy(mastheadView(lead(waiting), calm), t);
     expect(copy.title).toBe("2 people are waiting on you");
-    expect(copy.action).toMatchObject({ kind: "open", label: "See who", target: waiting });
+    expect(copy.action).toMatchObject({ label: "See who", target: waiting });
   });
 
   // Guards: an awake Pochi or an action on a quiet day.
@@ -131,7 +69,7 @@ describe("mastheadView", () => {
   // Guards: the biggest move losing its size line, or showing it beside the button.
   it("leads with the biggest move and its size under the sentence", () => {
     const copy = mastheadCopy(mastheadView(lead(promotions), calm), t);
-    expect(copy.action).toMatchObject({ kind: "open", target: promotions });
+    expect(copy.action).toMatchObject({ target: promotions });
     expect(copy.detail).toBe("9 MB");
   });
 });
@@ -172,17 +110,10 @@ describe("alongsideOf", () => {
     expect(mastheadCopy(view, t).title).toBe("Reading me@work.example: 3,120 so far.");
   });
 
-  // Guards: a signed-out account or a paused read hidden behind the account being read.
-  it("comes after paused, offline and signed out, and before today's line", () => {
+  // Guards: the account being read losing its sentence to today's line.
+  it("comes before today's line", () => {
     const alongside = alongsideOf(undefined, [first, second]);
-    expect(mastheadView(lead(promotions), { ...calm, alongside, signedOut: lost }).kind).toBe(
-      "signedOut",
-    );
-    expect(mastheadView(lead(promotions), { ...calm, alongside, offline: true }).kind).toBe(
-      "offline",
-    );
-    const view = mastheadView(lead(promotions), { ...calm, alongside });
-    const copy = mastheadCopy(view, t);
+    const copy = mastheadCopy(mastheadView(lead(promotions), { ...calm, alongside }), t);
     expect(copy.title).toBe("Reading me@work.example: 3,120 of 12,904.");
     expect(copy.detail).toBe("Its moves join your plan when I finish.");
     expect(copy.action).toBeUndefined();

@@ -1,33 +1,38 @@
 import { Button } from "@pochimail/ui/components/button";
-import {
-  EmptyState,
-  EmptyStateActions,
-  EmptyStateTitle,
-} from "@pochimail/ui/components/empty-state";
+import { MastheadActs } from "@pochimail/ui/components/masthead";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import type { ReactNode } from "react";
+import { signInAgainLabel } from "#renderer/lib/page-state.ts";
+import { PochiVoice } from "#renderer/lib/pochi-voice.tsx";
 
-type Handler = { onAction: () => void };
-type WithSecondary = Handler & { onSecondary: () => void };
-
+/** The banner of a page whose accounts all lost their sign-in. */
 function NeedsReconnectState({
+  name,
   provider,
+  note,
   onAction,
   onSecondary,
-  children,
-}: WithSecondary & { provider: string; children?: ReactNode }) {
+}: {
+  readonly name: string;
+  readonly provider: string;
+  readonly note?: string | undefined;
+  readonly onAction: () => void;
+  readonly onSecondary: () => void;
+}) {
   const t = useT();
   return (
-    <EmptyState role="alert" object="mailbox">
-      <EmptyStateTitle>{t("state.reconnect.title", { provider })}</EmptyStateTitle>
-      {children}
-      <EmptyStateActions>
-        <Button onClick={onAction}>{t("state.reconnect.action")}</Button>
+    <>
+      <PochiVoice
+        pose="signedOut"
+        title={t("overview.mast.signedOut.title", { name })}
+        detail={note}
+      />
+      <MastheadActs>
+        <Button onClick={onAction}>{signInAgainLabel(provider, t)}</Button>
         <Button variant="ghost" className="text-muted-foreground" onClick={onSecondary}>
           {t("state.reconnect.remove")}
         </Button>
-      </EmptyStateActions>
-    </EmptyState>
+      </MastheadActs>
+    </>
   );
 }
 

@@ -520,8 +520,9 @@ describe("connections page", () => {
   // Guards: a blank page while the mailbox is still being read, or once nothing was found.
   it("says it is still reading when nothing is there", async () => {
     open([], [], true);
-    await screen.findByText("No connections yet");
+    await screen.findByText("Accounts, subscriptions and orders appear as I find them.");
     expect(screen.queryByRole("tab")).toBeNull();
     await screen.findByText("I’m still reading your email.");
+    expect(screen.queryByText("No connections yet")).toBeNull();
   });
 });

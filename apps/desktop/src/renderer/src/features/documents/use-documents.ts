@@ -13,7 +13,7 @@ import { useDocumentReading } from "./use-document-reading.ts";
 export function useDocuments() {
   const client = useWorkerClient();
   const queryClient = useQueryClient();
-  const { accountIds, loaded } = useSelectedAccounts();
+  const { accountIds } = useSelectedAccounts();
   const key = queryKeys.documentKinds(accountIds);
   const scanning = useScanStatus(accountIds).active;
   const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.documents() });
@@ -59,6 +59,5 @@ export function useDocuments() {
     save,
     lastSave,
     retrySave: () => save.mutate(save.variables ?? {}),
-    noAccount: loaded && accountIds.length === 0,
   };
 }

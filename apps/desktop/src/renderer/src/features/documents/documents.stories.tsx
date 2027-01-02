@@ -89,7 +89,7 @@ function Page({
   folderFailed = false,
 }: {
   readonly found: Kinds | undefined;
-  readonly status?: "ready" | "error" | "no-account";
+  readonly status?: "ready" | "error";
   readonly answer?: SaveAnswer;
   readonly folderFailed?: boolean;
 }) {
@@ -102,9 +102,7 @@ function Page({
         <MastheadHeader>
           <MastheadTitle>{t("documents.title")}</MastheadTitle>
         </MastheadHeader>
-        <PochiVoice role="status" pose={pochi.state}>
-          {saysText(t, pochi.says)}
-        </PochiVoice>
+        <PochiVoice pose={pochi.state} title={saysText(t, pochi.says)} />
         {pochi.action !== "none" && (
           <MastheadActs>
             <Button onClick={noop}>{actionText(t, pochi.action, 1600)}</Button>
@@ -179,7 +177,6 @@ export const FolderFailed = of({ found: READY, folderFailed: true });
 export const Empty = of({ found: kinds([]) });
 export const Failed = of({ found: undefined, status: "error" });
 export const RefreshFailed = of({ found: READY, status: "error" });
-export const NoAccount = of({ found: undefined, status: "no-account" });
 export const Extreme = of({ found: HUGE });
 export const Narrow = {
   ...Ready,
