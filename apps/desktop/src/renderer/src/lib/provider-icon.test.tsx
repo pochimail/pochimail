@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import { ProviderIcon } from "./provider-icon.tsx";
+import { AccountAddress, ProviderIcon } from "./provider-icon.tsx";
 
 afterEach(cleanup);
 
@@ -20,3 +20,11 @@ it.each(["gmail", "graph", "yahoo", "icloud"])(
     expect(icon?.getAttribute("data-provider")).toBe(provider);
   },
 );
+
+it("leads a line about an account with its provider's mark and keeps its words (guards a lost logo or text)", () => {
+  const { container } = render(
+    <AccountAddress provider="yahoo">Remove ann@example.test?</AccountAddress>,
+  );
+  expect(container.querySelector("[data-slot=provider-icon][data-provider=yahoo]")).not.toBeNull();
+  expect(container.textContent).toContain("Remove ann@example.test?");
+});

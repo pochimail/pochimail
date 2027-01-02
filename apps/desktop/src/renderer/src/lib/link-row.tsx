@@ -1,6 +1,7 @@
 import { Icon } from "@pochimail/ui/components/icon";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
+import type { ReactNode } from "react";
 import type { OpenEmail } from "./use-open-email.ts";
 
 /** A ref that moves focus to an element when it appears, or when it is first asked to. */
@@ -14,7 +15,7 @@ export function LinkRow({
   ref,
 }: {
   readonly title: string;
-  readonly line: string;
+  readonly line: ReactNode;
   readonly email: OpenEmail | null;
   /** Lands on what opens the email, or on the row when nothing does. */
   readonly ref?: typeof takeFocus | undefined;

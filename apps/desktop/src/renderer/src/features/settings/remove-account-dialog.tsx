@@ -12,6 +12,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { ConfirmAction, ConfirmCancel, ConfirmDialog } from "#renderer/lib/confirm-dialog.tsx";
 import { logFailure } from "#renderer/lib/log-failure.ts";
+import { AccountAddress } from "#renderer/lib/provider-icon.tsx";
 import { accountsQuery, dropAccountQueries } from "#renderer/lib/query/account-queries.ts";
 import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
@@ -78,7 +79,11 @@ export function RemoveAccountDialog({
   return (
     <ConfirmDialog onDismiss={() => (busy ? undefined : onClose())}>
       <DialogHeader>
-        <DialogTitle>{t("accounts.remove.title", { address: account.displayName })}</DialogTitle>
+        <DialogTitle>
+          <AccountAddress provider={account.provider}>
+            {t("accounts.remove.title", { address: account.displayName })}
+          </AccountAddress>
+        </DialogTitle>
         <DialogDescription>
           {body()}
           <span className="block">{t("action.final")}</span>

@@ -29,4 +29,4 @@ const Badge = () => (
   </svg>
 );
 
-export const gmailBrand: Brand = { logo, Badge, dot: "var(--provider-google-blue)" };
+export const gmailBrand: Brand = { logo, Badge };

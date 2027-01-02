@@ -7,7 +7,5 @@ export interface Brand {
   readonly logo?: string;
   /** Its mark beside an account. */
   readonly Badge?: ComponentType;
-  /** Its colour in the account switcher. */
-  readonly dot?: string;
   readonly wording?: ProviderWording;
 }

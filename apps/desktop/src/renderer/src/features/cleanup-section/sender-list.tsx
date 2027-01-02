@@ -5,6 +5,7 @@ import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import { useEffect, useRef } from "react";
 import { ProtectedConfirm } from "#renderer/lib/protected-confirm.tsx";
+import { AccountAddress } from "#renderer/lib/provider-icon.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { ActMenu } from "./act-menu.tsx";
 import { useSectionControls } from "./section-controls.ts";
@@ -40,7 +41,7 @@ function SenderRow({
 }: {
   readonly row: SectionRow;
   readonly name: string | undefined;
-  readonly account: string | undefined;
+  readonly account: { readonly displayName: string; readonly provider: string } | undefined;
 }) {
   const t = useT();
   const controls = useSectionControls();
@@ -77,7 +78,9 @@ function SenderRow({
             <span className="block truncate">{name ?? <NamePending />}</span>
           </button>
           {account !== undefined && (
-            <span className="truncate text-caption text-muted-foreground">{account}</span>
+            <span className="text-caption text-muted-foreground">
+              <AccountAddress provider={account.provider}>{account.displayName}</AccountAddress>
+            </span>
           )}
           <span className="text-caption break-words text-muted-foreground">{details(row, t)}</span>
         </div>
@@ -111,7 +114,7 @@ export function SenderRows({ rows }: { readonly rows: readonly SectionRow[] }) {
   const { nameOf, settled } = useRowNames(rows);
   const { list, accountIds } = useSelectedAccounts();
   const accountOf = (row: SectionRow) =>
-    accountIds.length > 1 ? list.find((each) => each.id === row.accountId)?.displayName : undefined;
+    accountIds.length > 1 ? list.find((each) => each.id === row.accountId) : undefined;
   return (
     <ul className="m-0 flex list-none flex-col border-t p-0">
       {rows.map((row) => (

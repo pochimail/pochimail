@@ -7,6 +7,7 @@ import { LinkRow, takeFocus } from "./link-row.tsx";
 import { LoadMore } from "./load-more.tsx";
 import { dayLabel } from "./month-label.ts";
 import { PanelHead } from "./panel-head.tsx";
+import { AccountAddress } from "./provider-icon.tsx";
 import { senderMailQuery } from "./query/account-queries.ts";
 import { RetryButton, RetryLine } from "./retry-line.tsx";
 import { useOpenEmail } from "./use-open-email.ts";
@@ -61,16 +62,25 @@ export function SenderMailList({
       <>
         <ul className="m-0 list-none divide-y border-y p-0">
           {emails.map((email, index) => {
-            const account = list.find(({ id }) => id === email.accountId)?.displayName;
+            const account =
+              accountIds.length > 1 ? list.find(({ id }) => id === email.accountId) : undefined;
             const day = dayLabel(email.receivedAt, locale);
             return (
               <LinkRow
                 key={`${email.accountId} ${email.messageId}`}
                 title={email.subject || t("email.noSubject")}
                 line={
-                  accountIds.length > 1 && account !== undefined
-                    ? [day, account].join(t("list.separator"))
-                    : day
+                  account === undefined ? (
+                    day
+                  ) : (
+                    <>
+                      {day}
+                      {t("list.separator")}
+                      <AccountAddress provider={account.provider}>
+                        {account.displayName}
+                      </AccountAddress>
+                    </>
+                  )
                 }
                 email={openEmail(email.accountId, email.messageId)}
                 ref={index === added ? takeFocus : undefined}
