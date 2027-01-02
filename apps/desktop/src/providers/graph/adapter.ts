@@ -1,8 +1,8 @@
 import { createGraphProvider } from "@pochimail/graph/provider";
 import type { RateLimitedClient } from "@pochimail/net/egress/rate-limit";
+import { graph } from "@pochimail/providers/registry";
 import type { ProviderAdapter } from "#providers/adapter-types.ts";
 import { fetchOutlookAddress } from "#providers/graph/address.ts";
-import { graph } from "#providers/graph/declaration.ts";
 import type { OAuthWiring } from "#providers/oauth-wiring.ts";
 import { perAccount } from "#providers/per-account.ts";
 

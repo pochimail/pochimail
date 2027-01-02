@@ -2,9 +2,9 @@
 
 import { WorkspaceId } from "@pochimail/kernel/ids";
 import { ok, unwrap } from "@pochimail/kernel/result";
+import { registrationOf } from "@pochimail/providers/registry";
 import { expect, it } from "vitest";
 import { registrationIdOf } from "#providers/adapters.ts";
-import { registrationOf } from "#providers/registry.ts";
 import { createHandlers } from "./handlers.ts";
 
 type Deps = Parameters<typeof createHandlers>[0];

@@ -7,6 +7,7 @@ import { createFakeClassifier } from "@pochimail/classification/testing/fake-ai"
 import { openStorage } from "@pochimail/db/open-storage";
 import { createLogger } from "@pochimail/logger/logger";
 import type { FetchInit } from "@pochimail/net/egress/http-client";
+import { gmail } from "@pochimail/providers/registry";
 import { createFakeClock } from "@pochimail/testing/fake-clock";
 import {
   createFakeGmailServer,
@@ -19,7 +20,6 @@ import { createFakeTimer } from "@pochimail/testing/fake-timer";
 import { createFakeWindowActivity } from "@pochimail/testing/fake-window-activity";
 import { loopbackFetch } from "@pochimail/testing/loopback-fetch";
 import { expect, vi } from "vitest";
-import { gmail } from "#providers/registry.ts";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";

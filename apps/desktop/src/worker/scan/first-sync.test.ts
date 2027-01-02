@@ -8,11 +8,11 @@ import { createInMemorySecretStore } from "@pochimail/accounts/testing/in-memory
 import { createFakeClassifier } from "@pochimail/classification/testing/fake-ai";
 import { openStorage } from "@pochimail/db/open-storage";
 import { createLogger } from "@pochimail/logger/logger";
+import { gmail as registration } from "@pochimail/providers/registry";
 import { createFakeGmailServer } from "@pochimail/testing/fake-gmail-server";
 import { startFakeOAuthServer } from "@pochimail/testing/fake-oauth-server";
 import { loopbackFetch } from "@pochimail/testing/loopback-fetch";
 import { afterEach, expect, it, vi } from "vitest";
-import { gmail as registration } from "#providers/registry.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
 import { ALWAYS_VISIBLE } from "#worker/environment/static-environment.ts";
 import { createAccountsRuntime } from "#worker/runtime/accounts-runtime.ts";

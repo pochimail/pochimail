@@ -1,3 +1,4 @@
+import { ANY_SERVER } from "@pochimail/providers/registry";
 import { Button } from "@pochimail/ui/components/button";
 import { Dialog, DialogContent } from "@pochimail/ui/components/dialog";
 import { Icon } from "@pochimail/ui/components/icon";
@@ -6,7 +7,6 @@ import { ObjectIcon } from "@pochimail/ui/illustrations/object-icon";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { ANY_SERVER } from "#providers/registry.ts";
 import { AccountGlyph, AccountRow, AccountText } from "#renderer/lib/account-row.tsx";
 import { accountStateWords, useAccountStates } from "#renderer/lib/account-states.ts";
 import { ConnectChoices, WaitingState } from "#renderer/lib/connect-choices.tsx";

@@ -12,10 +12,10 @@ import {
   createOneClickUnsubscribe,
   type OneClickPost,
 } from "@pochimail/net/egress/one-click-unsubscribe";
+import { MAIL_HOSTS } from "@pochimail/providers/registry";
 import { createFakeGmailServer } from "@pochimail/testing/fake-gmail-server";
 import { makeIncomingMessage } from "@pochimail/testing/fixtures";
 import { afterEach, describe, expect, it } from "vitest";
-import { MAIL_HOSTS } from "#providers/registry.ts";
 import { makeAdapters, open } from "#worker/test-support/cleanup-ipc-harness.ts";
 
 const SENDER = "weekly@news.test";

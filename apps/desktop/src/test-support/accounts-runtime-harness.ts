@@ -8,12 +8,12 @@ import { createFakeClassifier } from "@pochimail/classification/testing/fake-ai"
 import { openStorage } from "@pochimail/db/open-storage";
 import { createLogger } from "@pochimail/logger/logger";
 import type { Fetch } from "@pochimail/net/egress/http-client";
+import { gmail, graph } from "@pochimail/providers/registry";
 import { createFakeGmailServer, type FakeGmailServer } from "@pochimail/testing/fake-gmail-server";
 import type { createFakeGraphServer } from "@pochimail/testing/fake-graph-server";
 import { type FakeOAuthServer, startFakeOAuthServer } from "@pochimail/testing/fake-oauth-server";
 import { loopbackFetch } from "@pochimail/testing/loopback-fetch";
 import { vi } from "vitest";
-import { gmail, graph } from "#providers/registry.ts";
 import { createRpcClient, type RpcClient } from "#shared/ipc/client.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
 import type { EmailTarget } from "#shared/ipc/open-browser.ts";

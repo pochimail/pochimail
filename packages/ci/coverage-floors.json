@@ -66,6 +66,9 @@
     "lines": 95,
     "branches": 81
   },
+  "packages/providers/src/**": {
+    "lines": 99
+  },
   "packages/ui/src/**": {
     "lines": 91,
     "branches": 86

@@ -1,6 +1,6 @@
 import { createGmailProvider } from "@pochimail/gmail/provider";
+import { gmail } from "@pochimail/providers/registry";
 import type { ProviderAdapter } from "#providers/adapter-types.ts";
-import { gmail } from "#providers/gmail/declaration.ts";
 import type { OAuthWiring } from "#providers/oauth-wiring.ts";
 
 export const createGmailAdapter = (oauth: OAuthWiring): ProviderAdapter => ({

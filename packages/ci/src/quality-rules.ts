@@ -35,6 +35,7 @@ const PROVIDER_NAME =
 const MAY_NAME_PROVIDERS = [
   /^packages\/(gmail|graph|imap|testing|ci)\//,
   /^apps\/desktop\/src\/providers\//,
+  /^packages\/providers\//,
   /^apps\/website\//,
   /\/(testing|e2e)\//,
   // Email domains of public mail services, model publishers, words a log may hold.
