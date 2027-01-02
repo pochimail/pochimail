@@ -1,3 +1,4 @@
+import { messageIdSchema } from "@pochimail/kernel/schemas";
 import { z } from "zod";
 
 /** What each call costs against the account's request quota. */
@@ -81,7 +82,7 @@ export const labelsSchema = z.object({
 export const createdLabelSchema = z.object({ id: z.string(), name: z.string() });
 
 export const displaySchema = z.object({
-  id: z.string(),
+  id: messageIdSchema,
   payload: z.object({ headers: z.array(headerSchema).default([]) }).default({ headers: [] }),
 });
 

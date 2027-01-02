@@ -32,7 +32,7 @@ export class GmailDisplay {
       if (!parsed.success) continue;
       const from = parsed.data.payload.headers.find((h) => h.name.toLowerCase() === "from");
       out.push({
-        id: parsed.data.id as DisplayFields["id"],
+        id: parsed.data.id,
         sender: senderName(from?.value ?? ""),
         domain: senderDomain(from?.value ?? ""),
         accountMail: senderAccountMail(from?.value ?? ""),
