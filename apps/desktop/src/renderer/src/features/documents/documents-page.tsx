@@ -10,27 +10,26 @@ import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageBody } from "#renderer/lib/page-body.tsx";
 import { PageSay } from "#renderer/lib/page-say.tsx";
-import { useInterruption, withInterruption } from "#renderer/lib/page-state.ts";
+import { UnreadState } from "#renderer/lib/unread-state.tsx";
 import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
-import { pochiState, saysText } from "./documents-copy.ts";
-import { DocumentsFolders } from "./documents-folder.tsx";
-import { DocumentsStates } from "./documents-states.tsx";
+import { DefaultFolder, FolderGone } from "./documents-folder.tsx";
+import { LoadingSheet, NoDocuments, ReadingNext } from "./documents-states.tsx";
 import {
-  type Action,
   type Kinds,
   loadStatus,
-  pochiSays,
   saveGroups,
   sheetOf,
   shownKind,
   summaryOf,
 } from "./documents-view.ts";
+import { FileSaves, fileSavesOf } from "./file-save.ts";
 import { HideDialog } from "./hide-dialog.tsx";
 import { Library } from "./library.tsx";
 import { SaveDialog } from "./save-dialog.tsx";
 import { SmallPictures } from "./small-pictures.tsx";
 import { useDocumentFiles } from "./use-document-files.ts";
 import { useDocuments } from "./use-documents.ts";
+import { useDocumentsBanner } from "./use-documents-banner.ts";
 
 const noteOf = (t: T, found: Kinds | undefined) =>
   found === undefined || found.unread === 0
@@ -96,29 +95,11 @@ export function DocumentsPage() {
     ? "loading"
     : sheetOf({ status, found, readFailed: documents.reading.failed });
   const note = noteOf(t, found);
-  const pochi = pochiSays({
-    status,
-    found,
-    answer: documents.lastSave,
-    folderFailed: documents.chooseFolder.isError,
-    reading: documents.scanning,
-    readFailed: documents.reading.failed,
+  const { says, problem, busy } = useDocumentsBanner(documents, () => setDialog("save"));
+  const saveOf = fileSavesOf(documents, {
+    blocked: busy || Boolean(found?.unreachable),
+    problem,
   });
-  const busy =
-    documents.save.isPending || documents.chooseFolder.isPending || documents.hide.isPending;
-  const handlers: Record<Exclude<Action, "none">, () => void> = {
-    save: () => setDialog("save"),
-    "choose-folder": () => documents.chooseFolder.mutate(null),
-    "choose-again": () => documents.chooseFolder.mutate(found?.unreachable?.kind ?? null),
-    retry: () => {
-      documents.reading.retry();
-      void documents.kinds.refetch();
-    },
-    "retry-save": documents.retrySave,
-  };
-  const own = pochiState(pochi, { unsaved: summary?.unsaved ?? 0, busy, handlers }, t);
-  const interrupted = useInterruption(documents.accountIds);
-  const says = pochi.says.kind === "error" ? own : (withInterruption(own, interrupted) ?? own);
   const show = (kind: DocumentKind) => {
     documents.save.reset();
     if (!documents.chooseFolder.isPending) documents.chooseFolder.reset();
@@ -135,42 +116,39 @@ export function DocumentsPage() {
         <PageSay state={says} />
       </Masthead>
       <PageBody page="documents">
+        {found !== undefined && sheet !== "loading" && (
+          <DefaultFolder found={found} chooseFolder={documents.chooseFolder} disabled={busy} />
+        )}
         {found !== undefined && (
-          <DocumentsFolders
+          <FolderGone
             found={found}
-            documents={documents}
-            busy={busy}
-            loading={sheet === "loading"}
+            disabled={busy}
+            onChoose={(kind) => documents.chooseFolder.mutate(kind)}
           />
         )}
-        {sheet !== "library" && <DocumentsStates sheet={sheet} unread={summary?.unread ?? 0} />}
+        {sheet === "loading" && <LoadingSheet />}
+        {sheet === "reading" && <ReadingNext unread={summary?.unread ?? 0} />}
+        {sheet === "error" && <UnreadState object="cabinet" />}
+        {sheet === "empty" && <NoDocuments />}
         {sheet === "library" && found !== undefined && shown !== undefined && (
-          <Library
-            kinds={found.kinds}
-            shown={shown}
-            list={list}
-            savingId={documents.save.isPending ? documents.save.variables?.fileId : undefined}
-            blocked={busy || found.unreachable !== null}
-            problemOf={(file) =>
-              documents.save.variables?.fileId === file.id && documents.lastSave && !file.saved
-                ? saysText(t, pochi.says)
-                : undefined
-            }
-            onShow={show}
-            onSave={(file) =>
-              documents.save.mutate({ accountIds: [file.accountId], fileId: file.id })
-            }
-            onChangeFolder={(kind) => documents.chooseFolder.mutate(kind)}
-          >
-            {documents.otherTypes.data !== undefined && (
-              <SmallPictures
-                types={documents.otherTypes.data}
-                offered={shown === "other"}
-                documents={documents}
-                onHide={() => setDialog("hide")}
-              />
-            )}
-          </Library>
+          <FileSaves value={saveOf}>
+            <Library
+              kinds={found.kinds}
+              shown={shown}
+              list={list}
+              onShow={show}
+              onChangeFolder={(kind) => documents.chooseFolder.mutate(kind)}
+            >
+              {documents.otherTypes.data !== undefined && (
+                <SmallPictures
+                  count={shown === "other" ? documents.otherTypes.data.counts["small-picture"] : 0}
+                  lastHide={documents.otherTypes.data.lastHide}
+                  documents={documents}
+                  onHide={() => setDialog("hide")}
+                />
+              )}
+            </Library>
+          </FileSaves>
         )}
       </PageBody>
       <DocumentsDialogs

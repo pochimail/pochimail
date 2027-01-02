@@ -2,17 +2,22 @@ import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { FolderControl, FolderText } from "#renderer/lib/folder-control.tsx";
+import {
+  FolderControl,
+  FolderPath,
+  FolderText,
+  folderLabel,
+} from "#renderer/lib/folder-control.tsx";
 import { type Kinds, savedIn } from "./documents-view.ts";
 import type { useDocuments } from "./use-documents.ts";
 
-function FolderGone({
+export function FolderGone({
   found,
-  busy,
+  disabled,
   onChoose,
 }: {
   readonly found: Kinds;
-  readonly busy: boolean;
+  readonly disabled: boolean;
   readonly onChoose: (kind: DocumentKind | null) => void;
 }) {
   const t = useT();
@@ -34,64 +39,41 @@ function FolderGone({
           }
         />
       </span>
-      <Button variant="secondary" size="sm" disabled={busy} onClick={() => onChoose(gone.kind)}>
+      <Button variant="secondary" size="sm" disabled={disabled} onClick={() => onChoose(gone.kind)}>
         {t("documents.default.again")}
       </Button>
     </div>
   );
 }
 
-function DefaultFolder({
+/** Where documents are saved, and the way to change it. */
+export function DefaultFolder({
   found,
-  documents,
-  busy,
+  chooseFolder,
+  disabled,
 }: {
   readonly found: Kinds;
-  readonly documents: Pick<ReturnType<typeof useDocuments>, "chooseFolder">;
-  readonly busy: boolean;
+  readonly chooseFolder: ReturnType<typeof useDocuments>["chooseFolder"];
+  readonly disabled: boolean;
 }) {
   const t = useT();
   const gone = found.unreachable;
-  if (gone === null)
-    return (
-      <FolderControl
-        folder={found.fallback}
-        failed={documents.chooseFolder.isError}
-        busy={busy}
-        onChoose={() => documents.chooseFolder.mutate(null)}
-      />
-    );
+  const folder = gone === null ? found.fallback : gone.folder;
+  const again = gone !== null || chooseFolder.isError;
   return (
-    <FolderControl
-      folder={gone.folder}
-      failed
-      busy={busy}
-      onChoose={() => documents.chooseFolder.mutate(gone.kind)}
-    >
-      {t("documents.default.gone")}
+    <FolderControl className={again || folder === null ? "border-dashed border-ink-3" : undefined}>
+      <span className="text-muted-foreground">
+        {gone === null ? folderLabel(folder, t) : t("documents.default.gone")}
+      </span>
+      {folder !== null && <FolderPath folder={folder} />}
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={disabled}
+        onClick={() => chooseFolder.mutate(gone?.kind ?? null)}
+      >
+        {again ? t("documents.default.again") : t("documents.default.pick")}
+      </Button>
     </FolderControl>
-  );
-}
-
-export function DocumentsFolders({
-  found,
-  documents,
-  busy,
-  loading,
-}: {
-  readonly found: Kinds;
-  readonly documents: Pick<ReturnType<typeof useDocuments>, "chooseFolder">;
-  readonly busy: boolean;
-  readonly loading: boolean;
-}) {
-  return (
-    <>
-      {!loading && <DefaultFolder found={found} documents={documents} busy={busy} />}
-      <FolderGone
-        found={found}
-        busy={busy}
-        onChoose={(kind) => documents.chooseFolder.mutate(kind)}
-      />
-    </>
   );
 }

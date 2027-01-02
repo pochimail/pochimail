@@ -9,7 +9,7 @@ import { LoadMore } from "#renderer/lib/load-more.tsx";
 import { RetryButton, RetryLine } from "#renderer/lib/retry-line.tsx";
 import { DocumentRows, RowsLoading } from "./document-rows.tsx";
 import { destinationText } from "./documents-copy.ts";
-import type { DocumentRow, Kinds } from "./documents-view.ts";
+import type { Kinds } from "./documents-view.ts";
 import type { useDocumentFiles } from "./use-document-files.ts";
 
 export function Library({
@@ -17,22 +17,14 @@ export function Library({
   shown,
   list,
   children,
-  savingId,
-  blocked,
-  problemOf,
   onShow,
-  onSave,
   onChangeFolder,
 }: {
   readonly kinds: Kinds["kinds"];
   readonly shown: DocumentKind;
   readonly list: ReturnType<typeof useDocumentFiles>;
   readonly children?: ReactNode;
-  readonly savingId: string | undefined;
-  readonly blocked: boolean;
-  readonly problemOf: (file: DocumentRow) => string | undefined;
   readonly onShow: (kind: DocumentKind) => void;
-  readonly onSave: (file: DocumentRow) => void;
   readonly onChangeFolder: (kind: DocumentKind) => void;
 }) {
   const t = useT();
@@ -99,14 +91,7 @@ export function Library({
           </div>
         )}
         <div className="flex min-w-0 flex-col gap-6" inert={query.isPlaceholderData}>
-          <DocumentRows
-            files={files}
-            destination={destination}
-            savingId={savingId}
-            blocked={blocked}
-            problemOf={problemOf}
-            onSave={onSave}
-          />
+          <DocumentRows files={files} destination={destination} />
         </div>
         <LoadMore pages={query} variant="ghost">
           {t("documents.more")}

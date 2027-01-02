@@ -10,6 +10,7 @@ import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
 import { DocumentSheet } from "./document-sheet.tsx";
 import { dayOf, monthOfYear } from "./documents-copy.ts";
 import { byMonth, type DocumentRow, type KindRow } from "./documents-view.ts";
+import { useFileSave } from "./file-save.ts";
 
 const COLUMNS =
   "grid min-h-12 grid-cols-[minmax(0,1fr)_4.5rem_7rem_7.5rem_1rem] items-center gap-x-3 border-b px-2 py-2";
@@ -37,18 +38,13 @@ function Row({
   file,
   sender,
   onOpen,
-  saving,
-  blocked,
-  onSave,
 }: {
   readonly file: DocumentRow;
   readonly sender: string | undefined;
   readonly onOpen: () => void;
-  readonly saving: boolean;
-  readonly blocked: boolean;
-  readonly onSave: () => void;
 }) {
   const t = useT();
+  const { saving, blocked, onSave } = useFileSave(file);
   const locale = useLocale();
   const dateId = useId();
   const statusId = useId();
@@ -94,18 +90,10 @@ function Row({
 
 export function DocumentRows({
   files,
-  savingId,
-  blocked,
-  onSave,
   destination,
-  problemOf,
 }: {
   readonly files: readonly DocumentRow[];
   readonly destination: KindRow["destination"];
-  readonly problemOf: (file: DocumentRow) => string | undefined;
-  readonly savingId: string | undefined;
-  readonly blocked: boolean;
-  readonly onSave: (file: DocumentRow) => void;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -133,9 +121,6 @@ export function DocumentRows({
             file={file}
             sender={senderOf(file)}
             onOpen={() => setOpenedKey(keyOf(file))}
-            saving={savingId === file.id}
-            blocked={blocked}
-            onSave={() => onSave(file)}
           />
         ))}
       </ul>
@@ -149,12 +134,6 @@ export function DocumentRows({
           file={opened}
           sender={knownSender(opened) ?? t("review.row.unknownSender")}
           destination={destination}
-          save={{
-            saving: savingId === opened.id,
-            blocked,
-            problem: problemOf(opened),
-            onSave: () => onSave(opened),
-          }}
           onClose={() => setOpenedKey(null)}
         />
       )}
