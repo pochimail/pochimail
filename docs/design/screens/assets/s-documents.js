@@ -20,7 +20,7 @@
   const ROWS = (o = {}) => `${month("December 2026", `${row("Harbor Energy", "Dec 12", false, o)}${row("Northwind Telecom", "Dec 9", false, o)}${row("Atlas Water", "Dec 3", true)}`)}
     ${month("November 2026", `${row("Pixel Cloud", "Nov 28", true)}${row("Summit Mobile", "Nov 14", false, o)}${row("Harbor Energy", "Nov 12", true)}`)}
     <div style="margin-top:12px"><span class="btn sm ghost">Show more</span></div>`;
-  const top = (sub, d = dest(), m = {}) => `${mast({ u: "documents", title: "Documents", sub, sayCls: "say-sm", size: 64, ...m })}<div class="pad" style="padding-top:16px"><div class="row" style="justify-content:flex-end;margin-bottom:16px">${d}</div>`;
+  const top = (sub, d = dest(), m = {}) => `${mast({ u: "documents", title: "Documents", sub, size: 64, ...m })}<div class="pad" style="padding-top:16px"><div class="row" style="justify-content:flex-end;margin-bottom:16px">${d}</div>`;
   const ready = { pose: "docs", say: "1,600 documents not saved", acts: `<span class="btn primary">Save 1,600 documents</span>` };
   const main = () => `${top(undefined, dest(), ready)}${tabs("Invoices")}${saving()}${ROWS()}</div>`;
   const other = () => `${top(undefined, dest(), ready)}${tabs("Other")}${saving("Default folder")}
@@ -30,7 +30,7 @@
     ${tabs("Invoices", [["doc", "Invoices", 24], ["sheet", "Payslips", 6], ["key", "IDs", 1], ["contract", "Contracts", 0], ["cal", "Tickets", 8], ["clip", "Other", 2]])}${saving()}
     ${month("December 2026", `${row("Harbor Energy", "Dec 12", false, { held: true })}${row("Northwind Telecom", "Dec 9", false, { held: true })}`)}</div>`;
   const empty = () => `${top(undefined, dest(), { pose: "idle", say: "No documents yet" })}
-    ${emptyP({ page: true, obj: "cabinet", u: "documents", title: "Your documents appear here", body: "Invoices, payslips, IDs, contracts and tickets attached to email show here." })}</div>`;
+    ${emptyP({ page: true, obj: "cabinet", u: "documents", title: "Your documents appear here" })}</div>`;
   const error = () => `${top(undefined, dest(["Backup drive", "Pochimail"], { err: true }), { pose: "signedout", say: "I can’t reach your folder, so saving waits.", acts: `<span class="btn primary">Choose again…</span>` })}
     <div class="notice" style="margin-bottom:16px"><span class="glyph warn">${ICON.folder}</span><span class="grow">The folder <b>Backup drive › Pochimail</b> isn’t there. If it’s on a drive, plug it in; or choose another folder. 812 saved files are safe where they were.</span><span class="btn sm">Choose again…</span></div>
     ${tabs("Invoices")}${saving()}${ROWS({ held: true })}</div>`;

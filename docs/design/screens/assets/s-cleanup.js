@@ -14,7 +14,7 @@
     <div class="figcol" style="text-align:right"><div class="fig">${n}</div><div class="cap">emails</div></div><span class="go-cue ${o.primary ? "pick" : ""}">${act}${act === "Wait" ? "" : ICON.chev}</span></div>`;
   const call = (kind, n) => `<div class="move dashed"><span class="lead"><span class="glyph">${ICON.people}</span><i class="sw sw-call"></i></span><div style="min-width:0"><div class="ui">${fmt(n)} emails to check</div><div class="cap">${kind}, opened or unclear</div></div><div class="figcol" style="text-align:right"><div class="fig">${fmt(n)}</div><div class="cap">emails</div></div><span class="go-cue">Review${ICON.chev}</span></div>`;
   const calls = `${call("Newsletters", 9100)}${call("Promotions", 6300)}${call("Alert emails", 2800)}`;
-  const top = (sub, pose, t, lead, state = "") => mast({ u: "cleanup", title: "Clean up", sub, pose, state, say: t, sayCls: "say-sm", lead, size: 64 });
+  const top = (sub, pose, t, lead, state = "") => mast({ u: "cleanup", title: "Clean up", sub, pose, state, say: t, lead, size: 64 });
 
   const full = () => `${top("", "idle", "60,040 emails to clear")}<div class="pad" style="padding-top:14px">
     ${mailbar([["sw-leave", 31260, "archive"], ["sw-unsub", 9840, "unsubscribe"], ["sw-trash", 18940, "Trash"], ["sw-call", 18200, "your choice"], ["sw-stay", 26642, "kept"]])}
@@ -34,9 +34,8 @@
     ${move("sw-trash", "trash", "Move 7,400 promotions you never open to the Trash", "340 senders, never opened", "7,400", "Wait", { dim: false })}
     ${[1, 2].map(() => `<div class="move" style="cursor:default"><span class="glyph skel"></span><div><div class="skel" style="width:60%;height:14px"></div><div class="skel" style="width:40%;margin-top:8px"></div></div><div class="figcol"><div class="skel" style="width:70px;height:22px"></div></div><span class="skel" style="width:90px;height:30px;border-radius:10px"></span></div>`).join("")}</div>`;
 
-  const done = () => `${top("", "happy", "Nothing to clear")}<div class="pad" style="padding-top:14px">
-    <div class="ov" style="margin-top:6px"><div style="min-width:0">${emptyP({ obj: "pigeonholes", u: "cleanup", title: "New moves appear after each check" })}
-    <div style="margin:22px 0 0"><h2>Kept</h2>${mailbar([["sw-call", 18200, "your choice"], ["sw-stay", 26642, "kept"]], 16)}
+  const done = () => `${top("", "happy", "Nothing to clear", "New moves appear after each check")}<div class="pad" style="padding-top:14px">
+    <div class="ov" style="margin-top:6px"><div style="min-width:0"><div><h2>Kept</h2>${mailbar([["sw-call", 18200, "your choice"], ["sw-stay", 26642, "kept"]], 16)}
       <div class="row wrap" style="margin-top:16px"><span class="btn">Review your choices</span><span class="btn ghost">See it in Activity</span></div></div></div></div></div>`;
 
   const error = () => `${top("", "signedout", "60,040 emails to clear")}<div class="pad" style="padding-top:14px">

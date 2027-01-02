@@ -34,7 +34,7 @@ export const signInAgainLabel = (provider: string, t: T): string => {
   const name = registrationOf(provider).accountName;
   return name === undefined
     ? t("overview.mast.signedOut.action")
-    : t("state.reconnect.title", { provider: name });
+    : t("state.reconnect.action", { provider: name });
 };
 
 /** What stops the mail from being read, said the same way on every page. */

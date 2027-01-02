@@ -24,7 +24,7 @@
   OBJICON.calendar = () => [`${shadow(58, 78, 36, 5)}${box(24, 18, 60, 58, 6, "var(--paper)")}<rect x="24" y="18" width="60" height="14" fill="var(--u-accent)"/><path d="M38,12 v12 M70,12 v12" stroke="var(--metal)" stroke-width="5" stroke-linecap="round"/>${[0, 1, 2].map((r) => [0, 1, 2, 3].map((c) => `<circle cx="${34 + c * 13}" cy="${43 + r * 11}" r="3.5" fill="${r === 1 && c === 2 ? "var(--u-accent)" : "var(--paper-shade)"}"/>`).join("")).join("")}`, "0 0 110 84"];
   OBJICON.parcel = () => [`${OBJ.parcel(20, 74, 62, 42)}`, "0 0 110 84"];
 
-  const banner = (o) => mast({ u: "linked", title: "Connections", sayCls: "say-sm", size: 64, ...o });
+  const banner = (o) => mast({ u: "linked", title: "Connections", size: 64, ...o });
   const tabs = (on) => `<div class="tabs3" role="tablist">${[["accounts", "key", "Accounts", 11], ["subscriptions", "calendar", "Subscriptions", 3], ["orders", "parcel", "Orders", 6]].map(([id, ob, label, n]) => `<div class="tab3 ${id === on ? "on" : ""}" role="tab" aria-selected="${id === on}">${objIcon(ob, "linked")}<span>${label}</span><span class="n">${n}</span></div>`).join("")}</div>`;
   const row = ([name, what, when, plan = ""]) => `<li><div class="two"><b class="ell" role="button" tabindex="0">${name}</b><span class="cap">${what}</span></div><span class="plan">${plan}</span><time class="cap">${when}</time>${ICON.chev}</li>`;
   const shelf = (title, rows) => `<section class="shelf2"><h2>${title}</h2><ul class="cos">${rows.map(row).join("")}</ul></section>`;
@@ -54,7 +54,7 @@
   <div class="row" style="justify-content:space-between"><span class="btn sm icon ghost" title="Mapfold">${ICON.back}</span><h2 class="grow">mapfold.example</h2><span class="btn sm icon ghost" title="Close">${ICON.x}</span></div>
   <ul class="links">${[["Your October statement", "Oct 3, 2019"], ["Reset your password", "Oct 1, 2019"], ["What’s new this month", "Sep 12, 2019"]].map(link).join("")}</ul>
   <span class="btn ghost more">Show more</span></aside>`;
-  const empty = () => `${banner({ pose: "reading", state: "thinking", say: "I’m still reading your email." })}<div class="pad">${emptyP({ page: true, obj: "key", u: "linked", title: "No connections yet", body: "Accounts, subscriptions and orders appear as I find them." })}</div>`;
+  const empty = () => `${banner({ pose: "reading", state: "thinking", say: "I’m still reading your email." })}<div class="pad">${emptyP({ page: true, obj: "key", u: "linked", title: "Accounts, subscriptions and orders appear as I find them." })}</div>`;
   const connections = (content, o) => () => shell("connections", content(), o);
   screen("connections", "Accounts", "populated", connections(accounts));
   screen("connections", "Subscriptions", "populated", connections(subscriptions));

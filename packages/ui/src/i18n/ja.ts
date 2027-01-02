@@ -133,7 +133,7 @@ export const ja = {
   "list.separator": entry("、", []),
   "state.signInCancelled.title": entry("ログインがキャンセルされました", []),
   "state.signInCancelled.body": entry("何も接続されていません。", []),
-  "state.reconnect.title": entry("{provider}を再接続してください", ["provider"]),
+  "state.reconnect.action": entry("{provider}に再接続", ["provider"]),
   "state.reconnect.remove": entry("アカウントを削除", []),
   "state.unread.body": entry("メールを読み込めるようになると、ここに表示されます。", []),
   "state.noAccount.title": entry("アカウントが接続されていません", []),

@@ -58,12 +58,7 @@ export function OverviewPage() {
   const checked = justChecked(scan.lastRun, now) ? "done" : undefined;
   const masthead =
     today && mastheadView(today, { alongside, check: scan.active ? "running" : checked });
-  const interrupted = interruptionOf(
-    // Who waits on a reply matters more than a lost sign-in.
-    { ...causes, signedOut: today?.lead?.id === "waiting" ? undefined : causes.signedOut },
-    t,
-    acts,
-  );
+  const interrupted = interruptionOf(causes, t, acts);
   const open = (item: PlanItem) =>
     item.kind === "attention"
       ? setSheet(item.id)

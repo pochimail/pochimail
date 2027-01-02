@@ -135,7 +135,7 @@ export const fr = {
   "list.separator": entry(", ", []),
   "state.signInCancelled.title": entry("Connexion annulée", []),
   "state.signInCancelled.body": entry("Rien n’a été connecté.", []),
-  "state.reconnect.title": entry("Reconnectez-vous à {provider}", ["provider"]),
+  "state.reconnect.action": entry("Reconnecter {provider}", ["provider"]),
   "state.reconnect.remove": entry("Retirer le compte", []),
   "state.unread.body": entry("Cela s’affichera dès que je pourrai lire vos e-mails.", []),
   "state.noAccount.title": entry("Aucun compte connecté", []),

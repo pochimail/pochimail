@@ -134,7 +134,7 @@ export const messages = {
   "list.separator": entry(", ", []),
   "state.signInCancelled.title": entry("Sign-in was cancelled", []),
   "state.signInCancelled.body": entry("Nothing was connected.", []),
-  "state.reconnect.title": entry("Reconnect {provider}", ["provider"]),
+  "state.reconnect.action": entry("Reconnect {provider}", ["provider"]),
   "state.reconnect.remove": entry("Remove account", []),
   "state.unread.body": entry("This shows once I can read your email.", []),
   "state.noAccount.title": entry("No account connected", []),

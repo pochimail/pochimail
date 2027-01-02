@@ -75,7 +75,7 @@ const OV_PAGE = {};
     <div class="toast fade-in"><img src="${P("happy")}" width="26" alt=""><span>Check done: 38 new, 2 people waiting.</span><span class="btn sm">See what’s new</span><span class="btn sm icon" title="Dismiss">${ICON.x}</span></div></div>`;
   const nc = { cleanup: 33, documents: 3 };
   OV_PAGE.normal = normal; OV_PAGE.page = page; OV_PAGE.sug = sug;
-  const NOTE = "Masthead: one sentence and the one thing to do first (people waiting, then a broken account, then the biggest move). Glance line: four figures, each opens its place. Then the plan beside who is waiting and the mailbox.";
+  const NOTE = "Masthead: one sentence and the one thing to do first (a broken account, then people waiting, then the biggest move). Glance line: four figures, each opens its place. Then the plan beside who is waiting and the mailbox.";
   screen("overview", "A normal day", "populated", () => shell("overview", normal(), { newCounts: nc, status: "done" }), { note: NOTE });
   screen("overview", "A sender still writes", "populated", () => shell("overview", stillWrites(), { newCounts: nc, status: "done" }), { note: "Shown before any new question, for 7 days or until Stop. Stop keeps the sender." });
   screen("overview", "Stop archiving: confirm", "confirm", () => shell("overview", `${stillWrites()}<div class="scrim"></div><div class="dlg"><h3>Stop archiving sunday.example?</h3><p class="ui muted">Its new emails will stay in your inbox, and I keep this sender. This can’t be undone.</p><div class="row" style="justify-content:flex-end;gap:8px"><span class="btn">Cancel</span><span class="btn danger">Stop archiving</span></div></div>`, { newCounts: nc, status: "done" }), { note: "Asks once. Activity uses the same dialog." });

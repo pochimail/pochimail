@@ -242,8 +242,8 @@ const DECKLE = (() => { let d = "M0,14 L0,7"; for (let x = 0, i = 0; x <= 1200; 
 
 function mast(o) {
   const narrow = o.narrow ?? UI.narrow;
-  const sayRow = o.say ? `<div class="say-row">${pochi(o.size ?? (narrow ? 60 : 76), [o.pose ?? "idle"], o.state ?? "")}<div class="grow" style="padding-bottom:4px"><p class="${o.sayCls ?? "say"}">${o.say}</p>${o.lead ? `<p class="muted" style="margin:6px 0 0">${o.lead}</p>` : ""}</div></div>` : "";
-  return `<header class="mast ${o.say ? "" : "compact"}" data-u="${o.u}">
+  const sayRow = o.say ? `<div class="say-row">${pochi(o.size ?? (narrow ? 60 : 76), [o.pose ?? "idle"], o.state ?? "")}<div class="grow" style="padding-bottom:4px"><p class="say-sm">${o.say}</p>${o.lead ? `<p class="cap" style="margin:6px 0 0">${o.lead}</p>` : ""}</div></div>` : "";
+  return `<header class="mast" data-u="${o.u}">
     <div class="mast-scene">${SCENE[o.u]()}</div>
     <div class="mast-body"><div class="page-head" style="justify-content:space-between"><div class="page-head"><h1>${o.title}</h1>${o.sub ? `<span class="sub">${o.sub}</span>` : ""}</div>${o.right ?? ""}</div>
       ${sayRow}${o.acts ? `<div class="acts" ${o.say ? `style="padding-left:${(o.size ?? (narrow ? 60 : 76)) + 18}px"` : ""}>${o.acts}</div>` : ""}${o.extra ?? ""}</div>
