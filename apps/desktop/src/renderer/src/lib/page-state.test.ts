@@ -54,6 +54,15 @@ describe("interruptionOf", () => {
     expect(of({ signedOut: { ...lost, provider: "imap" } })?.action?.label).toBe("Reconnect");
   });
 
+  // Guards: a wait for the provider announced as a failed check.
+  it("says only the wait during a rate limit", () => {
+    const view = { status: "paused", action: null } as const;
+    expect(of({ stopped: { view, words: "I’m slowing down." } })).toEqual({
+      pose: "sleepy",
+      title: "I’m slowing down.",
+    });
+  });
+
   // Guards: "Nothing needs you today" said while the check fails.
   it("says the check failed, with why, and offers a retry only when one can help", () => {
     expect(of({ stopped: failed })).toMatchObject({

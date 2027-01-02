@@ -30,7 +30,10 @@ export interface PageState extends PochiWords {
 export interface Causes {
   readonly paused?: { readonly read: number; readonly total: number | null } | undefined;
   readonly stopped?:
-    | { readonly view: Pick<ScanLineView, "status" | "action">; readonly words: string }
+    | {
+        readonly view: Pick<ScanLineView, "status" | "action">;
+        readonly words: string;
+      }
     | undefined;
   readonly signedOut?: { readonly name: string; readonly provider: string } | undefined;
 }
@@ -80,6 +83,8 @@ export function interruptionOf(causes: Causes, t: T, acts: Acts): PageState | un
     return { pose: "offline", title: t("overview.mast.offline.title") };
   if (signedOut !== undefined) return signedOutState(signedOut, acts.signIn, t);
   if (stopped === undefined) return undefined;
+  // Of the stops, only a wait for the provider leaves the line paused.
+  if (stopped.view.status === "paused") return { pose: "sleepy", title: stopped.words };
   return {
     pose: "idle",
     title: t("scan.stopped.title"),
@@ -133,7 +138,7 @@ export function useInterruption(accountIds: readonly string[]): Interruption | u
   const { list } = useSelectedAccounts();
   const lost = needsReauth.find((entry) => accountIds.includes(entry.accountId));
   const account = list.find((item) => item.id === lost?.accountId);
-  const stopped = line.view.status === "offline" || line.view.status === "error";
+  const { stopped } = line;
   const state = interruptionOf(
     {
       paused: scan.paused ? { read: scan.processed, total: scan.total } : undefined,

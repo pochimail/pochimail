@@ -454,7 +454,7 @@ describe("scan status line", () => {
     const state = setup();
     await waitFor(() => expect(state.listeners.length).toBeGreaterThan(0));
     state.appEvents({ type: "ScanFailed", accountId: "a1", reason: "rate-limited" });
-    await waitFor(() => expect(statusOf()).toBe("error"));
+    await waitFor(() => expect(statusOf()).toBe("paused"));
     await new Promise((resolve) => setTimeout(resolve, 5));
     await state.progress({ accountId: "a1", phase: "done", processed: 50, total: 50 });
     await waitFor(() => expect(statusOf()).toBe("done"));

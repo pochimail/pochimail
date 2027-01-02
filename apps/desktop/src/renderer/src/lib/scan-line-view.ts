@@ -16,7 +16,7 @@ export type ScanLineWords =
   | { kind: "paused" }
   | { kind: "offline" }
   | { kind: "waiting"; until: number }
-  | { kind: "failed"; reason: Exclude<ScanFailureReason, "offline"> };
+  | { kind: "failed"; reason: Exclude<ScanFailureReason, "offline" | "rate-limited"> };
 
 export type ScanLineView = {
   status: ScanLineStatus;
@@ -61,14 +61,14 @@ const liveView = ({ paused, queued, processed, total }: ScanLineInput["scan"]): 
 };
 
 const failureView = (
-  { reason, resumeAt }: ScanFailure,
-  now: number,
+  { reason, at, resumeAt }: ScanFailure,
   lost: SignInLoss | undefined,
 ): ScanLineView => {
-  if (reason === "rate-limited" && resumeAt !== undefined && resumeAt > now)
+  // A wait, not a fault: the read starts again by itself.
+  if (reason === "rate-limited")
     return {
-      status: "error",
-      words: { kind: "waiting", until: resumeAt },
+      status: "paused",
+      words: { kind: "waiting", until: resumeAt ?? at },
       count: null,
       action: null,
     };
@@ -96,7 +96,7 @@ export function scanLineView({
     return { status: "scanning", words: { kind: "checking" }, count: null, action: null };
   const { lastRun } = scan;
   if (failure !== undefined && (lastRun === null || lastRun.at < failure.at))
-    return failureView(failure, now, lost);
+    return failureView(failure, lost);
   const check = canStart ? "scan" : null;
   if (lastRun === null)
     return { status: "idle", words: { kind: "never" }, count: null, action: check };

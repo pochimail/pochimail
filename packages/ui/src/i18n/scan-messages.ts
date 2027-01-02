@@ -25,10 +25,6 @@ export const scanMessages = {
     "scan.line.reconnect": { text: "Reconnect", params: [] },
     "scan.line.actionFailed": { text: "That didn’t work. Try again.", params: [] },
     "scan.justNow": { text: "just now", params: [] },
-    "scan.line.reason.rate-limited": {
-      text: "Your provider asked me to slow down. Try again in a few minutes.",
-      params: [],
-    },
     "scan.line.reason.auth-expired": {
       text: "An account needs to be reconnected.",
       params: [],
@@ -75,10 +71,6 @@ export const scanMessages = {
     "scan.line.reconnect": { text: "Se reconnecter", params: [] },
     "scan.line.actionFailed": { text: "Cela n’a pas fonctionné. Réessayez.", params: [] },
     "scan.justNow": { text: "à l’instant", params: [] },
-    "scan.line.reason.rate-limited": {
-      text: "Votre fournisseur me demande de ralentir. Réessayez dans quelques minutes.",
-      params: [],
-    },
     "scan.line.reason.auth-expired": {
       text: "Vous devez reconnecter un compte.",
       params: [],
@@ -125,10 +117,6 @@ export const scanMessages = {
       params: [],
     },
     "scan.justNow": { text: "たった今", params: [] },
-    "scan.line.reason.rate-limited": {
-      text: "プロバイダーから速度を落とすよう求められました。数分後にもう一度お試しください。",
-      params: [],
-    },
     "scan.line.reason.auth-expired": {
       text: "再接続が必要なアカウントがあります。",
       params: [],
