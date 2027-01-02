@@ -1,6 +1,6 @@
-import { Masthead, MastheadHeader } from "@pochimail/ui/components/masthead";
+import { Masthead, MastheadHeader, MastheadSay } from "@pochimail/ui/components/masthead";
+import { PochiPresence } from "@pochimail/ui/components/pochi-presence";
 import type { ReactNode } from "react";
-import { PochiVoice } from "./pochi-voice.tsx";
 import type { PochiWords } from "./reading-copy.ts";
 
 export function CleanupMasthead({
@@ -14,9 +14,15 @@ export function CleanupMasthead({
     <Masthead universe="cleanup">
       <MastheadHeader>{children}</MastheadHeader>
       {words !== undefined && (
-        <PochiVoice pose={words.pose} lead={words.detail}>
-          {words.title}
-        </PochiVoice>
+        <div aria-live="polite">
+          <MastheadSay
+            size="sm"
+            pochi={<PochiPresence state={words.pose} size="sm" />}
+            lead={words.detail}
+          >
+            {words.title}
+          </MastheadSay>
+        </div>
       )}
     </Masthead>
   );
