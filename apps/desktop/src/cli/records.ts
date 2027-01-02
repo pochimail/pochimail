@@ -113,7 +113,7 @@ const documents: Command = {
 };
 
 /** Activity's rows as `activity` numbers them, newest first. */
-const entries = async (client: RpcClient, accountIds: string[], all: boolean) => {
+export const activityEntries = async (client: RpcClient, accountIds: string[], all: boolean) => {
   const pages = await everyPage(
     (cursor) =>
       client.call("activity.list", {
@@ -134,7 +134,7 @@ const activity: Command = {
   options: ["account", "all"],
   run: async (client, _args, _person, flags) => {
     const accounts = await readAccounts(client, flags);
-    const data = await entries(client, idsOf(accounts), flags.all);
+    const data = await activityEntries(client, idsOf(accounts), flags.all);
     const rows = data.entries.map((entry, index) => {
       const from = entry.senders.first
         .map((each) => oneLine(each.domain ?? "unknown sender"))
@@ -154,7 +154,7 @@ const show: Command = {
   run: async (client, [number = ""], _person, flags) => {
     const accounts = await readAccounts(client, flags);
     const accountIds = idsOf(accounts);
-    const entry = (await entries(client, accountIds, true)).entries[Number(number) - 1];
+    const entry = (await activityEntries(client, accountIds, true)).entries[Number(number) - 1];
     if (entry === undefined) throw new Stop("usage", "No such line. See: pochi activity");
     const of = entry.batchId ? { batchId: entry.batchId } : { actionId: entry.actionId };
     const pages = await everyPage((cursor) =>

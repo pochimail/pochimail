@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { type CleanupType, SECTION_DECISION } from "#renderer/lib/cleanup-types.ts";
+import { type CleanupType, possible, SECTION_DECISION } from "#shared/cleanup-moves.ts";
+import { rowKey } from "#shared/plan-runner.ts";
 import {
   type Decision,
   decide,
@@ -8,9 +9,7 @@ import {
   EMPTY_PLAN,
   forget,
   pickSure,
-  possible,
   reconcile,
-  rowKey,
   type SectionPlan,
   type SectionRow,
   settled,

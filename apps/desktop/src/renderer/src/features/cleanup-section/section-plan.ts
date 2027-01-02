@@ -1,11 +1,15 @@
-import { type CleanupType, type Decision, SECTION_DECISION } from "#renderer/lib/cleanup-types.ts";
-import { rowKey, type SectionRow } from "#renderer/lib/plan-runner.ts";
+import {
+  type CleanupType,
+  type Decision,
+  possible,
+  SECTION_DECISION,
+} from "#shared/cleanup-moves.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
+import { rowKey, type SectionRow } from "#shared/plan-runner.ts";
 
 export type SectionTotals = OutputOf<"review.section">;
 
 export type { CleanupType, Decision, SectionRow };
-export { rowKey };
 
 export interface SectionPlan {
   readonly sure: boolean;
@@ -17,14 +21,6 @@ export const EMPTY_PLAN: SectionPlan = {
   sure: true,
   out: new Map(),
   decided: new Map(),
-};
-
-/** The decision this row can carry, or null when nothing of it is left to archive. */
-export const possible = (row: SectionRow, decision: Decision): Decision | null => {
-  if (decision === "unsubscribe" && row.canUnsubscribe && !row.kept) return decision;
-  if (decision === "unsubscribe" || decision === "archive")
-    return row.archivableEmails > 0 ? "archive" : null;
-  return decision;
 };
 
 const without = <V>(map: ReadonlyMap<string, V>, keys: (key: string) => boolean) =>

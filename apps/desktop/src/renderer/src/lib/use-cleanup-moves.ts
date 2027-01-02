@@ -1,5 +1,5 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { CLEANUP_TYPES } from "./cleanup-types.ts";
+import { CLEANUP_TYPES } from "#shared/cleanup-moves.ts";
 import { type Cleanup, cleanupOf, type Reading, readingOf, type Sections } from "./moves.ts";
 import { useSignedOut } from "./needs-reauth.tsx";
 import { digestQuery } from "./query/digest-query.ts";

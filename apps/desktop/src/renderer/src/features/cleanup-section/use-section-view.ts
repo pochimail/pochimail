@@ -1,10 +1,11 @@
 import { useLocation } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import { YOUR_CALL } from "#renderer/lib/nav-search.ts";
 import { useMoving } from "#renderer/lib/query/review-queries.ts";
+import type { CleanupType } from "#shared/cleanup-moves.ts";
+import { rowKey } from "#shared/plan-runner.ts";
 import type { SectionControls } from "./section-controls.ts";
-import { actsOf, rowKey, type SectionRow } from "./section-plan.ts";
+import { actsOf, type SectionRow } from "./section-plan.ts";
 import { FIRST_UNFOLDED, type SectionGroupPages, walkedRows } from "./use-section-groups.ts";
 import { useSectionKeys } from "./use-section-keys.ts";
 import type { useSectionPlan } from "./use-section-plan.ts";

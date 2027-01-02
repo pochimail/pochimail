@@ -1,7 +1,12 @@
 import type { RpcClient } from "#shared/ipc/client.ts";
 
 /** A command's result, as `--json` prints it and as a person reads it. */
-export type Report = { readonly data: unknown; readonly text: string };
+export type Report = {
+  readonly data: unknown;
+  readonly text: string;
+  /** What was asked was only partly done. */
+  readonly failed?: boolean;
+};
 
 /** The person at the terminal. */
 export type Person = {
@@ -17,6 +22,7 @@ export type Person = {
 export type Flags = {
   readonly account?: string | undefined;
   readonly all: boolean;
+  readonly includeProtected?: boolean;
   /** One line of a command that goes on printing. */
   readonly emit?: (data: unknown, text: string) => void;
 };
@@ -25,7 +31,7 @@ export type Command = {
   /** What follows the name, as the help shows it: `<needed>` or `[optional]`. */
   readonly params?: string;
   readonly summary: string;
-  readonly options?: readonly ("account" | "all")[];
+  readonly options?: readonly ("account" | "all" | "include-protected")[];
   readonly run: (
     client: RpcClient,
     args: readonly string[],

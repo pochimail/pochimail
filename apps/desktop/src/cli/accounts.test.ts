@@ -105,6 +105,12 @@ describe("pochi accounts", () => {
     expect(out).toContain("myaccount.google.com/linkedapps");
   });
 
+  it("says to delete the app password of a password account only", async () => {
+    const other = "other@example.test";
+    expect((await run("accounts remove 2", [other])).out).toContain("delete its app password");
+    expect((await run("accounts remove 1", [ADDRESS])).out).not.toContain("app password");
+  });
+
   it("refuses an account nobody connected", async () => {
     expect((await run("accounts remove 9")).code).toBe(2);
   });

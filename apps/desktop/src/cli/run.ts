@@ -5,11 +5,14 @@ import type { RpcClient } from "#shared/ipc/client.ts";
 import { ACCOUNT_COMMANDS } from "./accounts.ts";
 import { type Command, EXIT, type Person, type Report, Stop } from "./command.ts";
 import type { ConnectError, Connection } from "./connect.ts";
+import { MARK_COMMANDS } from "./marks.ts";
+import { MOVE_COMMANDS } from "./moves.ts";
 import { OVERVIEW_COMMANDS } from "./overview.ts";
 import { RECORD_COMMANDS } from "./records.ts";
 import { SENDER_COMMANDS } from "./senders.ts";
 import { SIGN_IN_COMMANDS } from "./sign-in.ts";
 import { checkText, scanText, statusText } from "./text.ts";
+import { UNDO_COMMANDS } from "./undo.ts";
 import { WATCH_COMMANDS } from "./watch.ts";
 
 const accountIds = async (client: RpcClient) =>
@@ -80,6 +83,9 @@ const COMMANDS: ReadonlyMap<string, Command> = new Map([
   ...OVERVIEW_COMMANDS,
   ...SENDER_COMMANDS,
   ...RECORD_COMMANDS,
+  ...MOVE_COMMANDS,
+  ...MARK_COMMANDS,
+  ...UNDO_COMMANDS,
   ...WATCH_COMMANDS,
 ]);
 
@@ -90,7 +96,11 @@ const FAILURES: Record<ConnectError, string> = {
     "Pochimail did not answer. Quit it, open it again, then retry. It may have been updated.",
 };
 
-const OPTIONS = { account: "[--account <account>]", all: "[--all]" } as const;
+const OPTIONS = {
+  account: "[--account <account>]",
+  all: "[--all]",
+  "include-protected": "[--include-protected]",
+} as const;
 
 const usageOf = (name: string, { params }: Command): string =>
   params === undefined ? `pochi ${name}` : `pochi ${name} ${params}`;
@@ -124,6 +134,7 @@ type Request = {
   readonly args: readonly string[];
   readonly account: string | undefined;
   readonly all: boolean;
+  readonly includeProtected: boolean;
 };
 
 const parse = (argv: readonly string[]): Request => {
@@ -135,6 +146,7 @@ const parse = (argv: readonly string[]): Request => {
       help: { type: "boolean", short: "h" },
       account: { type: "string" },
       all: { type: "boolean" },
+      "include-protected": { type: "boolean" },
     },
   });
   const words = positionals[0] === "help" ? positionals.slice(1) : positionals;
@@ -146,6 +158,7 @@ const parse = (argv: readonly string[]): Request => {
     args: words.slice(length),
     account: values.account,
     all: values.all === true,
+    includeProtected: values["include-protected"] === true,
   };
 };
 
@@ -157,7 +170,8 @@ const takes = ({ params, options = [] }: Command, request: Request): boolean => 
     length >= needed.length &&
     length <= all.length &&
     (request.account === undefined || options.includes("account")) &&
-    (!request.all || options.includes("all"))
+    (!request.all || options.includes("all")) &&
+    (!request.includeProtected || options.includes("include-protected"))
   );
 };
 
@@ -205,10 +219,11 @@ export const runCli = async (
     const report: Report = await command.run(connection.value.client, request.args, io.person, {
       account: request.account,
       all: request.all,
+      includeProtected: request.includeProtected,
       emit: (data, text) => io.out(request.json ? asJson(data) : printable(text)),
     });
     print(io.out, request.json, report);
-    return 0;
+    return report.failed ? EXIT.failed : 0;
   } catch (cause) {
     if (cause instanceof Stop) return failed(cause.code, cause.message);
     return failed("failed", `The command failed (${causeName(cause)}). Pochimail's log says more.`);

@@ -6,14 +6,14 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
 import { type ReactNode, useContext, useState } from "react";
 import { LoadMore } from "#renderer/lib/load-more.tsx";
-import { activityDetailQuery, activityTarget } from "#renderer/lib/query/activity-query.ts";
+import { activityDetailQuery } from "#renderer/lib/query/activity-query.ts";
 import { useMoving } from "#renderer/lib/query/review-queries.ts";
 import { RetryButton, RetryLine } from "#renderer/lib/retry-line.tsx";
 import { senderLabel, useSenderNames } from "#renderer/lib/use-sender-names.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
+import { activityTarget, senderKeyOf } from "#shared/undo-entry.ts";
 import type { ActivityEntry } from "./activity-words.ts";
-import { senderKeyOf } from "./undo-entry.ts";
 import { UndoingId } from "./use-activity-undo.ts";
 
 type Sender = OutputOf<"activity.detail">["senders"][number];

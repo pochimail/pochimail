@@ -1,5 +1,5 @@
 import { createContext, use } from "react";
-import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
+import type { CleanupType } from "#shared/cleanup-moves.ts";
 import type { Decision, SectionRow } from "./section-plan.ts";
 
 /** What a sender of a move can have done to it, and which one is focused, open or being asked. */

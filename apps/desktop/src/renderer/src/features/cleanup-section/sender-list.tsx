@@ -6,9 +6,10 @@ import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import { useEffect, useRef } from "react";
 import { ProtectedConfirm } from "#renderer/lib/protected-confirm.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
+import { rowKey } from "#shared/plan-runner.ts";
 import { ActMenu } from "./act-menu.tsx";
 import { useSectionControls } from "./section-controls.ts";
-import { rowKey, type SectionRow } from "./section-plan.ts";
+import type { SectionRow } from "./section-plan.ts";
 import { useRowNames } from "./sender-names.ts";
 
 const NamePending = () => (

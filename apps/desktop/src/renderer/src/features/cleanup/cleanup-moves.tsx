@@ -2,12 +2,12 @@ import { Icon } from "@pochimail/ui/components/icon";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
-import { CLEANUP_TYPES } from "#renderer/lib/cleanup-types.ts";
 import { ACT_ICON, moveCopy } from "#renderer/lib/move-copy.ts";
 import type { Cleanup } from "#renderer/lib/moves.ts";
 import { carryAccount, withMove, YOUR_CALL } from "#renderer/lib/nav-search.ts";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
+import { CLEANUP_TYPES } from "#shared/cleanup-moves.ts";
 import {
   MoveDetail,
   MoveFigure,

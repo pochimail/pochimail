@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { type Decision, rowKey, type SectionRow } from "./section-plan.ts";
+import { rowKey } from "#shared/plan-runner.ts";
+import type { Decision, SectionRow } from "./section-plan.ts";
 
 interface PlanKeys {
   readonly pick: (row: SectionRow) => void;

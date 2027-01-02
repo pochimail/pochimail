@@ -1,6 +1,6 @@
 import { EMAIL_TYPES, type EmailType } from "@pochimail/classification/model/email-type";
+import { CLEANUP_TYPES, type CleanupType } from "#shared/cleanup-moves.ts";
 import type { OutputOf } from "#shared/ipc/contract.ts";
-import { CLEANUP_TYPES, type CleanupType } from "./cleanup-types.ts";
 import type { LastChecks } from "./whats-new-store.ts";
 
 type Arrivals = OutputOf<"mailbox.arrivals">;

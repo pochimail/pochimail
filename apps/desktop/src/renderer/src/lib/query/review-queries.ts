@@ -1,7 +1,7 @@
 import { type QueryClient, queryOptions, useIsMutating } from "@tanstack/react-query";
-import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
-import type { SectionRow } from "#renderer/lib/plan-runner.ts";
+import type { CleanupType } from "#shared/cleanup-moves.ts";
 import type { RpcClient } from "#shared/ipc/client.ts";
+import type { SectionRow } from "#shared/plan-runner.ts";
 import { queryKeys, queryRoots } from "./keys.ts";
 
 export const sectionQuery = (client: RpcClient, type: CleanupType, accountIds: readonly string[]) =>

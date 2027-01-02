@@ -2,7 +2,8 @@ import { EMAIL_TYPES, type EmailType } from "@pochimail/classification/model/ema
 import { useQuery } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
-import { CLEANUP_TYPES, isCleanupType, type MoveTarget } from "./cleanup-types.ts";
+import { CLEANUP_TYPES } from "#shared/cleanup-moves.ts";
+import { isCleanupType, type MoveTarget } from "./cleanup-types.ts";
 import { queryKeys } from "./query/keys.ts";
 import { useScanStatus, useSeenProgress } from "./scan-status.tsx";
 import { useSelectedAccounts } from "./use-selected-accounts.ts";

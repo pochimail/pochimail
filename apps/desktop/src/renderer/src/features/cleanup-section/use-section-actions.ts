@@ -2,13 +2,13 @@ import { toast } from "@pochimail/ui/components/sonner";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import { logFailure } from "#renderer/lib/log-failure.ts";
-import { type PlanOutcome, planRunner } from "#renderer/lib/plan-runner.ts";
 import { invalidateAfterCleanup, PLAN_KEY } from "#renderer/lib/query/review-queries.ts";
 import { holdSenderFill } from "#renderer/lib/sender-fill.ts";
 import { useUndoBatches } from "#renderer/lib/use-undo-batches.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
+import type { CleanupType } from "#shared/cleanup-moves.ts";
+import { type PlanOutcome, planRunner } from "#shared/plan-runner.ts";
 import { type SectionPlan, stepsOf } from "./section-plan.ts";
 
 /** A move of the whole plan, or its Undo. Its progress and result live in the panel. */

@@ -12,9 +12,9 @@ import {
 import { SidebarMenuNew } from "@pochimail/ui/components/sidebar-menu-new";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
-import { CLEANUP_TYPES } from "#renderer/lib/cleanup-types.ts";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
 import { useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
+import { CLEANUP_TYPES } from "#shared/cleanup-moves.ts";
 
 const DIMMED = "opacity-60";
 

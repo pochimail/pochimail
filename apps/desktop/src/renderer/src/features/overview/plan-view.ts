@@ -1,5 +1,5 @@
-import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
 import type { Move } from "#renderer/lib/moves.ts";
+import type { CleanupType } from "#shared/cleanup-moves.ts";
 import type { OverviewData } from "./overview-state.ts";
 
 export type PlanItem =

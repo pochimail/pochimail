@@ -1,6 +1,7 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import type { InputOf } from "#shared/ipc/contract.ts";
+import { activityDetailPage, type activityTarget } from "#shared/undo-entry.ts";
 import { queryKeys } from "./keys.ts";
 
 export type ActivityShow = NonNullable<InputOf<"activity.list">["show"]>;
@@ -22,29 +23,9 @@ export const activityQuery = (
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
 
-type ActivityTarget = { readonly batchId: string } | { readonly actionId: string };
-
-export const activityTarget = (entry: {
-  readonly actionId: string;
-  readonly batchId?: string | undefined;
-}): ActivityTarget =>
-  entry.batchId === undefined ? { actionId: entry.actionId } : { batchId: entry.batchId };
-
-export const activityDetailPage = (
-  client: RpcClient,
-  target: ActivityTarget,
-  account: string | undefined,
-  cursor: string | undefined,
-) =>
-  client.call("activity.detail", {
-    ...target,
-    ...(account === undefined ? {} : { accountIds: [account] }),
-    ...(cursor === undefined ? {} : { cursor }),
-  });
-
 export const activityDetailQuery = (
   client: RpcClient,
-  target: ActivityTarget,
+  target: ReturnType<typeof activityTarget>,
   account: string | undefined,
 ) =>
   infiniteQueryOptions({
