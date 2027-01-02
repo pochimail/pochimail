@@ -103,7 +103,7 @@ describe("the account gate", () => {
     await app.emit({
       type: "NeedsReauth",
       accountId: "a1",
-      provider: "gmail",
+      provider: "Gmail",
       reason: "auth-expired",
     });
 
@@ -124,7 +124,7 @@ describe("the account gate", () => {
     await app.emit({
       type: "NeedsReauth",
       accountId: "a1",
-      provider: "gmail",
+      provider: "Gmail",
       reason: "auth-expired",
     });
 

@@ -87,7 +87,7 @@ export function useCauses(accountIds: readonly string[]): {
     causes: {
       paused: scan.paused ? { read: scan.processed, total: scan.total } : undefined,
       offline: line.view.status === "offline",
-      signedOut: lost && account && { name: account.displayName, provider: lost.provider },
+      signedOut: account && { name: account.displayName, provider: account.provider },
       failed:
         line.view.status === "error"
           ? { words: line.words, retryable: line.view.action === "retry" }

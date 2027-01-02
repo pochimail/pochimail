@@ -80,10 +80,11 @@ function NoAccountPage() {
 
 function SignedOutPage({
   lost,
-  name,
+  account,
 }: {
   readonly lost: ReturnType<typeof useNeedsReauth>[number];
-  readonly name: string;
+  /** Carries the registration id; the lost sign-in only carries a name to show. */
+  readonly account: { readonly displayName: string; readonly provider: string };
 }) {
   const client = useWorkerClient();
   const t = useT();
@@ -97,8 +98,8 @@ function SignedOutPage({
       line={t("state.unread.body")}
       say={
         <NeedsReconnectState
-          name={name}
-          provider={lost.provider}
+          name={account.displayName}
+          provider={account.provider}
           note={note}
           onAction={() => void reconnect(lost.accountId)}
           onSecondary={() => void navigate({ to: "/settings", search: (prev) => prev })}
@@ -121,7 +122,7 @@ export function AccountGate({ children }: { readonly children: ReactNode }) {
   const lost = shown.map((item) => needsReauth.find((entry) => entry.accountId === item.id));
   const first = lost.every((entry) => entry !== undefined) ? lost[0] : undefined;
   if (first !== undefined && shown[0] !== undefined) {
-    return <SignedOutPage lost={first} name={shown[0].displayName} />;
+    return <SignedOutPage lost={first} account={shown[0]} />;
   }
   return (
     <>
