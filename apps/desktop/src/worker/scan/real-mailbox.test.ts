@@ -66,7 +66,7 @@ it(
 );
 
 it(
-  "says why a refused read stopped, logs codes only, and starts again where it was",
+  "logs only a code for a refused read, and starts again where it was",
   async () => {
     const h = await start();
     const server = h.mailbox(ADDRESS);
@@ -83,7 +83,7 @@ it(
       ),
     );
     const failure = h.logs.find((line) => line.includes("scan failed"));
-    expect(failure).toContain("Gmail answered 400 failedPrecondition");
+    expect(failure).toContain("provider.failed");
     expect(failure).not.toMatch(/shop\.example|Order|person@/);
 
     server.refuseWhen(undefined);

@@ -1,4 +1,4 @@
-// Guards: a scan that fails after sign-in leaving no trace in the logs.
+// Guards: a scan that fails leaving no trace in the logs, or leaving mail content or an address there.
 
 import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -6,7 +6,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInMemorySecretStore } from "@pochimail/accounts/testing/in-memory-secret-store";
 import { createFakeClassifier } from "@pochimail/classification/testing/fake-ai";
-import { createLogger } from "@pochimail/logger/logger";
+import { ProviderFailed, StorageError } from "@pochimail/kernel/errors";
+import { createLogger, type Logger } from "@pochimail/logger/logger";
 import { gmail } from "@pochimail/providers/registry";
 import { startFakeOAuthServer } from "@pochimail/testing/fake-oauth-server";
 import { loopbackFetch } from "@pochimail/testing/loopback-fetch";
@@ -14,13 +15,14 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { EventOf } from "#shared/ipc/contract.ts";
 import { ALWAYS_VISIBLE } from "#worker/environment/static-environment.ts";
 import { createAccountsRuntime } from "#worker/runtime/accounts-runtime.ts";
+import { logScanFailure } from "./log-scan-failure.ts";
 
 const cleanups: (() => Promise<void> | void)[] = [];
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
 });
 
-it("a scan that fails after sign-in logs its error code and cause, and says so to the renderer (guards a silent 'could not finish sorting')", async () => {
+it("a scan that fails after sign-in logs its error code, and says so to the renderer (guards a silent 'could not finish sorting')", async () => {
   const dir = mkdtempSync(join(tmpdir(), "pochimail-sync-fail-"));
   cleanups.push(() => rmSync(dir, { recursive: true, force: true }));
   const oauth = await startFakeOAuthServer({ address: "person@example.test" });
@@ -81,12 +83,15 @@ it("a scan that fails after sign-in logs its error code and cause, and says so t
   expect(outcome?.status).toBe("connected");
   await runtime.idle();
   await vi.waitFor(() => expect(events.some((e) => e.type === "ScanFailed")).toBe(true));
-  expect(
-    lines.some(
-      (l) =>
-        l.includes("scan failed") &&
-        l.includes("provider.failed") &&
-        l.includes("Gmail answered 403"),
-    ),
-  ).toBe(true);
+  expect(lines.some((l) => l.includes("scan failed") && l.includes("provider.failed"))).toBe(true);
+});
+
+it.each([
+  new ProviderFailed("rejected owner@example.com"),
+  new StorageError("write failed", { cause: new TypeError("bad value owner@example.com") }),
+])("logs no message of %s", (error) => {
+  const written = vi.fn();
+  logScanFailure({ error: written } as unknown as Logger, error);
+  expect(written).toHaveBeenCalledOnce();
+  expect(JSON.stringify(written.mock.calls)).not.toMatch(/example|rejected|write failed|bad value/);
 });
