@@ -43,17 +43,17 @@ export function DoneSentence({
     undo.notApplied === 0 &&
     undo.irreversible <= outcome.finalUnsubscribes;
   const counts = { moved: outcome.moved, unsubscribed: outcome.unsubscribed };
-  const left = [
-    stillOn === "" ? "" : ` ${stillOn}`,
-    outcome.left > 0 ? ` ${t("section.done.left", { count: outcome.left })}` : "",
-  ].join("");
-  const waiting = outcome.waiting > 0 ? t("section.done.waiting", { count: outcome.waiting }) : "";
   const moved = outcome.moved > 0 || outcome.unsubscribed > 0;
-  // "Done" would be wrong when everything is still waiting.
-  const done =
-    waiting === ""
-      ? t("section.done", counts)
-      : [moved ? t("section.done", counts) : "", waiting].filter(Boolean).join(" ");
+  // Only what happened: "0 emails moved" after a Keep reads as a move that failed.
+  const done = [
+    moved ? t("section.done", counts) : "",
+    outcome.kept > 0 ? t("section.done.kept", { count: outcome.kept }) : "",
+    outcome.waiting > 0 ? t("section.done.waiting", { count: outcome.waiting }) : "",
+    stillOn,
+    outcome.left > 0 ? t("section.done.left", { count: outcome.left }) : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   return (
     <>
       <span
@@ -62,7 +62,7 @@ export function DoneSentence({
         tabIndex={-1}
         className="rounded-bar outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {undo === undefined && `${done}${left}`}
+        {undo === undefined && (done || t("section.done.nothing"))}
         {restored && t("section.undone", counts)}
         {undo !== undefined && !restored && t("section.undo.partly")}
       </span>{" "}

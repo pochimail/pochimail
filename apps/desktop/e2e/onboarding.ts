@@ -18,6 +18,8 @@ export async function walkToSetup(page: Page): Promise<void> {
   await page.getByRole("menuitem", { name: "Outlook" }).click();
   await expect(page.getByRole("heading", { level: 1, name: copy("overview.title") })).toBeVisible();
   await open("/setup");
+  // Named once the accounts are read: a start before that can finish a read nothing listens to.
+  await expect(page.getByRole("heading", { name: copy("setup.connected") })).toBeVisible();
   await expect(setup).toBeVisible();
 }
 

@@ -61,3 +61,40 @@ it("names five senders still subscribed and counts the others", async () => {
   );
   expect(asked).toEqual(["m1", "m2", "m3", "m4", "m5"]);
 });
+
+// Guards: a Keep reported as a move of nothing, or a run that did nothing leaving an empty line.
+it.each([
+  ["en", 1, "1 sender kept. Its email stays where it is."],
+  ["en", 2, "2 senders kept. Their email stays where it is."],
+  ["fr", 1, "1 expéditeur conservé. Ses e-mails restent à leur place."],
+  ["fr", 2, "2 expéditeurs conservés. Leurs e-mails restent à leur place."],
+  ["ja", 2, "2件の送信元を残しました。メールはそのままです。"],
+  ["en", 0, "Done. Nothing changed."],
+  ["fr", 0, "Terminé. Rien n’a changé."],
+  ["ja", 0, "完了しました。変更はありません。"],
+] as const)("says in %s what a run keeping %i senders did", async (locale, kept, line) => {
+  const { port1 } = new MessageChannel();
+  const outcome = {
+    moved: 0,
+    waiting: 0,
+    unsubscribed: 0,
+    notUnsubscribed: [],
+    kept,
+    left: 0,
+    batchIds: [],
+    done: [],
+    finalUnsubscribes: 0,
+    failed: false,
+  };
+  const { container } = render(
+    <I18nProvider locale={locale}>
+      <QueryClientProvider client={new QueryClient()}>
+        <WorkerClientProvider client={createRpcClient(fromDomPort(port1))}>
+          <DoneSentence outcome={outcome} undo={undefined} onUndo={() => {}} />
+        </WorkerClientProvider>
+      </QueryClientProvider>
+    </I18nProvider>,
+  );
+  await screen.findByText(line);
+  expect(container.textContent?.trim()).toBe(line);
+});
