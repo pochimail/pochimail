@@ -46,7 +46,7 @@ export function useScanLine(accountIds: readonly string[]) {
     scan,
     view,
     words: scanWords(view.words, now, locale, t),
-    stopped: view.status === "error" || view.status === "offline",
+    stopped: view.status === "error" || view.status === "offline" || view.words.kind === "waiting",
     canStart: accountIds.length > 0 && !start.isPending && !selectedScanning,
     start: start.mutate,
     retrying: start.isPending,

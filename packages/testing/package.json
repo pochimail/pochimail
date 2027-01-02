@@ -89,6 +89,7 @@
     "@pochimail/mailbox": "workspace:*",
     "@pochimail/net": "workspace:*",
     "@pochimail/pipeline": "workspace:*",
+    "@pochimail/providers": "workspace:*",
     "zod": "4.6.7"
   }
 }

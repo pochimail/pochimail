@@ -44,7 +44,7 @@ interface GraphReply {
 }
 
 const EXPIRED_STATE = "syncstatenotfound";
-// Graph lets one app run four requests at a time on a mailbox.
+// A few at a time, so a long list does not book its whole allowance before the first answer.
 const AT_ONCE = 4;
 
 function transportError(error: HttpClientError | RateLimited): MailProviderError {

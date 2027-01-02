@@ -89,7 +89,7 @@ export class GmailCommands {
       const reply = await this.client.call({
         method: "POST",
         path: `messages/${encodeURIComponent(id)}/${verb}`,
-        cost: EXTRA_QUOTA_UNITS.trash,
+        cost: EXTRA_QUOTA_UNITS[verb],
         signal,
       });
       if (!reply.ok) return reply;
@@ -139,7 +139,7 @@ export class GmailCommands {
       method: "POST",
       path: "labels",
       body: { name },
-      cost: EXTRA_QUOTA_UNITS.labels,
+      cost: EXTRA_QUOTA_UNITS.labelsCreate,
       signal,
     });
     if (!created.ok) return created;

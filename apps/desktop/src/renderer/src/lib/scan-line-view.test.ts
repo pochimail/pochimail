@@ -59,7 +59,7 @@ describe("scanLineView", () => {
       words: { kind: "offline" },
       action: "retry",
     });
-    expect(view({ failure: failure("rate-limited") })).toMatchObject({
+    expect(view({ failure: failure("unknown") })).toMatchObject({
       status: "error",
       action: "retry",
     });
@@ -82,14 +82,15 @@ describe("scanLineView", () => {
     });
   });
 
-  // Guards: a rate limit with no word of when the mail can be read again, or a time already past.
-  it("says when a rate limit ends, until it has ended", () => {
+  // Guards: a rate limit shown as an error, or with a Retry that only adds to it.
+  it("waits calmly through a rate limit, saying when it goes on", () => {
     const limited = { ...failure("rate-limited"), resumeAt: NOW + 60_000 };
-    expect(view({ failure: limited }).words).toEqual({ kind: "waiting", until: NOW + 60_000 });
-    expect(view({ failure: { ...limited, resumeAt: NOW - 1 } }).words).toEqual({
-      kind: "failed",
-      reason: "rate-limited",
-    });
+    for (const resumeAt of [NOW + 60_000, NOW - 1])
+      expect(view({ failure: { ...limited, resumeAt } })).toMatchObject({
+        status: "paused",
+        words: { kind: "waiting", until: resumeAt },
+        action: null,
+      });
   });
 
   // Guards: an old failure shown again after a later scan ended, or a live scan hidden behind a failure.

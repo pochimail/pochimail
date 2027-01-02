@@ -24,6 +24,7 @@ import { ALWAYS_VISIBLE } from "#worker/environment/static-environment.ts";
 import { createAccountsRuntime } from "#worker/runtime/accounts-runtime.ts";
 import { createHold, type Hold } from "./hold.ts";
 import { silentLogger } from "./silent-logger.ts";
+import { TEST_QUOTAS } from "./test-quotas.ts";
 
 type AppEvent = EventOf<"app.events">;
 
@@ -235,6 +236,7 @@ export const startRuntimeHarness = async (
         classifier: options.classifier ?? createFakeClassifier(),
         postOsScope: (message) => void scopes.push(message),
         network: {
+          quotas: TEST_QUOTAS,
           oauthConfigs: {
             [gmail.id]: {
               ...gmail.oauth,

@@ -9,7 +9,9 @@ export const graph = {
   addresses: /@((outlook|hotmail|live)(\.[a-z]{2,3}){1,2}|msn\.com)$/iu,
   hiddenUntilConfigured: true,
   hosts: ["graph.microsoft.com", "login.microsoftonline.com"],
-  quota: { capacity: 1_000, refillPerMinute: 1_000 },
+  // 10,000 requests in 10 minutes and four at a time, per mailbox.
+  // https://learn.microsoft.com/en-us/graph/throttling-limits
+  quota: { capacity: 1_000, refillPerMinute: 900, atOnce: 4 },
   oauth: {
     id: "microsoft",
     accountProvider: "graph",

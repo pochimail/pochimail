@@ -15,8 +15,12 @@ interface Listing {
 export interface ProviderDeclaration extends Listing {
   /** Every host its HTTP calls may reach. */
   readonly hosts: readonly string[];
-  /** Request units each account may spend, for a provider reached over HTTP. */
-  readonly quota?: { readonly capacity: number; readonly refillPerMinute: number };
+  /** What each account may spend, for a provider reached over HTTP: see net's rate limit. */
+  readonly quota?: {
+    readonly capacity: number;
+    readonly refillPerMinute: number;
+    readonly atOnce?: number;
+  };
   /** Browser sign-in; without it the account takes a password. */
   readonly oauth?: OAuthProviderConfig;
   /** Where its webmail may show a message. */

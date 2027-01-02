@@ -10,13 +10,16 @@ import { createRateLimitedClient } from "@pochimail/net/egress/rate-limit";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { createFakeClock } from "../fake-clock.ts";
 import { createFakeGmailServer, type FakeGmailServer } from "../fake-gmail-server.ts";
+import { createFakeQuota, type FakeQuota, GMAIL_LIMITS } from "../fake-quota.ts";
 import { ACCOUNT_1, WS_A } from "../fixtures.ts";
+import { passOn, quotaOf } from "../harness-quota.ts";
 import { SAMPLE_HOSTS } from "../net/provider-samples.ts";
 
 export interface GmailHarness {
   readonly server: FakeGmailServer;
   readonly provider: GmailProvider;
   readonly clock: ReturnType<typeof createFakeClock>;
+  readonly quota: FakeQuota;
   readonly unsubscribed: OneClickHeaders[];
   unplug(): void;
   plugIn(): void;
@@ -37,23 +40,20 @@ export function createGmailHarness(
 ): GmailHarness {
   const server = createFakeGmailServer();
   const clock = createFakeClock();
+  const quota = createFakeQuota(server.fetch, GMAIL_LIMITS, clock);
   let unplugged = false;
   const http = createRateLimitedClient({
-    quota: { capacity: 6_000, refillPerMinute: 6_000 },
+    quota: quotaOf("gmail"),
     inner: createHttpClient({
       allowlist: createHostAllowlist(SAMPLE_HOSTS),
       fetch: async (url, init) => {
         if (unplugged) throw new Error("no network");
-        return server.fetch(url, init);
+        return quota.fetch(url, init);
       },
     }),
     clock,
     random: () => 0,
-    // A wait for quota passes on the fake clock, or a large read would run out of it.
-    sleep: async (ms) => {
-      clock.advance(ms);
-      return true;
-    },
+    sleep: passOn(clock),
   });
   const unsubscribed: OneClickHeaders[] = [];
   const provider = createGmailProvider({
@@ -72,6 +72,7 @@ export function createGmailHarness(
     server,
     provider,
     clock,
+    quota,
     unplug: () => {
       unplugged = true;
     },

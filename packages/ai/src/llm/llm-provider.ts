@@ -3,8 +3,8 @@ import type { AiError, LlmRequest } from "@pochimail/classification/ports/classi
 import type { JsonLlmProvider } from "@pochimail/classification/ports/json-llm";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { Cancelled } from "@pochimail/kernel/errors";
+import { createLimiter } from "@pochimail/kernel/limiter";
 import { err, ok, type Result } from "@pochimail/kernel/result";
-import { createLimiter } from "../limiter.ts";
 import { parseJsonOutput } from "./json-output.ts";
 import { toJsonSchema } from "./json-schema.ts";
 import {

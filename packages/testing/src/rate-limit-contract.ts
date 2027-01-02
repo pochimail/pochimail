@@ -204,8 +204,16 @@ export const rateLimitChecks: readonly Check<RateLimitHarness>[] = [
     },
   ),
 
-  check("never retries a non-idempotent request that was throttled", async (h) => {
-    h.respond(throttled(), { status: 200, ok: true });
+  check("retries a POST the provider refused before running it", async (h) => {
+    const limited = { status: 403, ok: false, body: "userRateLimitExceeded" };
+    h.respond(throttled(), limited, { status: 200, ok: true });
+    const result = await h.client.request(get(gmail(), { method: "POST", body: "{}" }));
+    expect(result.ok).toBe(true);
+    expect(h.calls()).toHaveLength(3);
+  }),
+
+  check("never retries a non-idempotent request that may have run", async (h) => {
+    h.respond({ status: 503, ok: false }, { status: 200, ok: true });
     const result = await h.client.request(get(gmail(), { method: "POST", body: "{}" }));
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error).toBeInstanceOf(RateLimited);

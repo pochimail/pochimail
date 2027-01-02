@@ -2,8 +2,8 @@ import { AiUnavailable } from "@pochimail/classification/errors";
 import type { AiError, Embedder } from "@pochimail/classification/ports/classifier";
 import type { AsyncResult } from "@pochimail/kernel/common";
 import { Cancelled } from "@pochimail/kernel/errors";
+import { createLimiter } from "@pochimail/kernel/limiter";
 import { err, ok } from "@pochimail/kernel/result";
-import { createLimiter } from "../limiter.ts";
 import type { FeatureExtractor, LoadExtractor } from "./feature-extractor.ts";
 
 interface EmbedderOptions {

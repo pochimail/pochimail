@@ -12,6 +12,12 @@ export interface PochiWords {
 export function readingWords(reading: Reading, t: T): PochiWords {
   switch (reading.state) {
     case "stopped":
+      if (reading.reason === "rate-limited")
+        return {
+          pose: "sleepy",
+          title: t("scan.line.queued"),
+          detail: t("cleanup.stopped.detail"),
+        };
       return {
         pose: reading.reason === "offline" ? "offline" : "idle",
         title: t("cleanup.stopped.title"),

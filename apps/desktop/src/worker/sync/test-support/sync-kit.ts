@@ -25,6 +25,7 @@ import type { EventOf } from "#shared/ipc/contract.ts";
 import { serveRpc } from "#shared/ipc/server.ts";
 import { fromDomPort } from "#shared/ipc/transport.ts";
 import { silentLogger } from "#test-support/silent-logger.ts";
+import { TEST_QUOTAS } from "#test-support/test-quotas.ts";
 import { createAccountsRuntime } from "#worker/runtime/accounts-runtime.ts";
 
 export const mail = (
@@ -112,6 +113,7 @@ export async function createSyncKit(accounts = 1) {
         logger: createLogger({ sink: { write: () => undefined } }),
         classifier,
         network: {
+          quotas: TEST_QUOTAS,
           oauthConfigs: {
             [gmail.id]: {
               ...gmail.oauth,
