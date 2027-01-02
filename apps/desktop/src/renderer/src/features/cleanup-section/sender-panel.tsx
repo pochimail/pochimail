@@ -6,8 +6,8 @@ import { PanelHead } from "#renderer/lib/panel-head.tsx";
 import { EmailFoot } from "#renderer/lib/panel-parts.tsx";
 import { ProtectedConfirm } from "#renderer/lib/protected-confirm.tsx";
 import { useMoving } from "#renderer/lib/query/review-queries.ts";
-import { SenderMailList } from "#renderer/lib/sender-mail-list.tsx";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
+import { useCompanyMail } from "#renderer/lib/use-company-mail.tsx";
 import { useOpenEmail } from "#renderer/lib/use-open-email.ts";
 import { useSectionControls } from "./section-controls.ts";
 import { type Decision, possible, type SectionRow } from "./section-plan.ts";
@@ -30,7 +30,6 @@ export function SenderPanel({
 }) {
   const t = useT();
   const [accepted, setAccepted] = useState(false);
-  const [listing, setListing] = useState(false);
   const { type, decisionOf, decide, onLeft } = useSectionControls();
   const name = useRowNames([row]).nameOf(row) ?? "…";
   const decision = decisionOf(row);
@@ -41,15 +40,8 @@ export function SenderPanel({
   const offered = DECISIONS.filter((each) => possible(row, each) === each);
   const email = useOpenEmail()(row.accountId, row.messageId);
   const company = companyOf(row);
-  if (listing && company !== undefined)
-    return (
-      <SenderMailList
-        domain={company}
-        accountIds={[row.accountId]}
-        backTo={name}
-        onBack={() => setListing(false)}
-      />
-    );
+  const mail = useCompanyMail(company, [row.accountId], name);
+  if (mail.list !== null) return mail.list;
   return (
     <section aria-label={name} className="flex min-w-0 flex-1 flex-col gap-3">
       <PanelHead back={{ label: backTo, onBack: onClose }}>{name}</PanelHead>
@@ -96,10 +88,7 @@ export function SenderPanel({
         </Button>
       )}
       <SenderMore row={row} />
-      <EmailFoot
-        onAll={company === undefined ? undefined : () => setListing(true)}
-        onOpen={email}
-      />
+      <EmailFoot onAll={company === undefined ? undefined : mail.showAll} onOpen={email} />
     </section>
   );
 }

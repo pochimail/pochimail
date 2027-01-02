@@ -3,6 +3,7 @@ import {
   Sheet,
   SheetClose,
   SheetContent,
+  SheetCornerClose,
   SheetDescription,
   SheetHeader,
   SheetTitle,
@@ -37,6 +38,7 @@ function Harness() {
             <Button variant="ghost">Later</Button>
           </SheetClose>
           <Button>Review</Button>
+          <SheetCornerClose />
         </SheetContent>
       </Sheet>
     </>
@@ -94,6 +96,7 @@ function Controlled() {
         <SheetContent>
           <SheetTitle>Title</SheetTitle>
           <SheetDescription>Sentence</SheetDescription>
+          <SheetCornerClose />
         </SheetContent>
       </Sheet>
     </>
@@ -136,6 +139,7 @@ it("mounts inside a given container (guards a sheet that cannot be framed in sto
       <SheetContent container={frame}>
         <SheetTitle>Framed</SheetTitle>
         <SheetDescription>In a frame</SheetDescription>
+        <SheetCornerClose />
       </SheetContent>
     </Sheet>,
   );

@@ -1,6 +1,7 @@
 import {
   Sheet,
   SheetContent,
+  SheetCornerClose,
   SheetDescription,
   SheetHeader,
   SheetTitle,
@@ -74,6 +75,7 @@ export function ActivitySheet({
           </div>
         </SheetHeader>
         {children}
+        <SheetCornerClose />
       </SheetContent>
     </Sheet>
   );

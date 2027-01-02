@@ -36,17 +36,17 @@ export function CompanyDocuments({
     setAdded(listed.length);
     void files.fetchNextPage();
   };
-  const problem = (retry: () => void, focused: boolean) => (
+  const problem = (retry: () => void, focus?: typeof takeFocus) => (
     <RetryLine>
       {t("connections.documents.error")}
-      <RetryButton ref={focused ? takeFocus : undefined} onClick={retry} />
+      <RetryButton ref={focus} onClick={retry} />
     </RetryLine>
   );
   if (files.isError && listed.length === 0)
     return problem(() => {
       setAdded(0);
       void files.refetch();
-    }, false);
+    });
   if (files.isPending && total !== undefined && total > 0) {
     return <Skeleton aria-hidden className="h-28 shrink-0" />;
   }
@@ -68,12 +68,12 @@ export function CompanyDocuments({
             title={t(`connections.document.${file.kind}`)}
             line={longMonthLabel(file.receivedAt, locale)}
             email={openEmail(file.accountId, parseDocumentId(file.id)?.messageId)}
-            focused={index === added}
+            ref={index === added ? takeFocus : undefined}
           />
         ))}
       </ul>
       {files.isFetchNextPageError ? (
-        problem(more, true)
+        problem(more, takeFocus)
       ) : (
         <LoadMore pages={files} variant="ghost" onClick={more}>
           {t("review.list.more")}

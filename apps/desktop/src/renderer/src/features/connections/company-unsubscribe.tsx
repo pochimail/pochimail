@@ -1,9 +1,8 @@
-import { Button } from "@pochimail/ui/components/button";
 import { toast } from "@pochimail/ui/components/sonner";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { DoneSentence, useNotUnsubscribed } from "#renderer/lib/done-sentence.tsx";
-import { takeFocus } from "#renderer/lib/link-row.tsx";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import {
   type PlanOutcome,
@@ -18,7 +17,7 @@ import {
   useMoving,
 } from "#renderer/lib/query/review-queries.ts";
 import { holdSenderFill } from "#renderer/lib/sender-fill.ts";
-import { useUndoBatches } from "#renderer/lib/use-undo-batches.ts";
+import { type UndoCounts, useUndoBatches } from "#renderer/lib/use-undo-batches.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 
 /**
@@ -89,32 +88,31 @@ export function useCompanyUnsubscribe(domain: string, accountIds: readonly strin
     offer: senders.data && offerOf(senders.data),
     busy,
     run: move.mutate,
-    running: move.isPending,
-    outcome: move.data,
+    outcome: move.isPending ? ("working" as const) : move.data,
     undone: undo.data,
     undo: (batchIds: readonly string[]) => undo.mutate(batchIds),
   };
 }
 
 export function CompanyNewsletters({
-  state,
-  count,
-  confirming,
-  focused,
-  onAsk,
+  outcome,
+  undone,
+  onUndo,
+  found,
+  children,
 }: {
-  readonly state: ReturnType<typeof useCompanyUnsubscribe>;
-  /** Newsletters never opened, when nothing can be left. */
-  readonly count: number;
-  readonly confirming: boolean;
-  /** The confirmation was just cancelled. */
-  readonly focused: boolean;
-  readonly onAsk: () => void;
+  readonly outcome: "working" | Outcome | undefined;
+  readonly undone: UndoCounts | undefined;
+  readonly onUndo: (batchIds: readonly string[]) => void;
+  /** What a move would reach, or the newsletters never opened when nothing can be left. */
+  readonly found: number;
+  /** The way to ask for the move. */
+  readonly children: ReactNode;
 }) {
   const t = useT();
-  const { offer, outcome, running, busy } = state;
-  const stillOn = useNotUnsubscribed(outcome?.stillOn ?? []);
-  if (running) {
+  const done = outcome === "working" ? undefined : outcome;
+  const stillOn = useNotUnsubscribed(done?.stillOn ?? []);
+  if (outcome === "working") {
     return (
       <p role="status" className="m-0 text-body">
         {t("section.pochi.working")}
@@ -126,29 +124,20 @@ export function CompanyNewsletters({
       <section aria-live="polite" className="flex flex-col gap-1 text-body">
         {outcome.moved + outcome.unsubscribed + outcome.waiting > 0 && (
           <p className="m-0">
-            <DoneSentence
-              outcome={outcome}
-              undo={state.undone}
-              onUndo={() => state.undo(outcome.batchIds)}
-            />
+            <DoneSentence outcome={outcome} undo={undone} onUndo={() => onUndo(outcome.batchIds)} />
           </p>
         )}
         {stillOn !== "" && <p className="m-0 font-medium">{stillOn}</p>}
       </section>
     );
   }
-  const found = offer?.found ?? count;
   if (found === 0) return null;
   return (
     <div className="flex flex-col items-start gap-2">
       <p className="m-0 text-body font-semibold">
         {t("connections.newsletters.lead", { count: found })}
       </p>
-      {offer !== undefined && !confirming && (
-        <Button ref={focused ? takeFocus : undefined} disabled={busy} onClick={onAsk}>
-          {unsubscribeLabel(offer, t)}
-        </Button>
-      )}
+      {children}
     </div>
   );
 }

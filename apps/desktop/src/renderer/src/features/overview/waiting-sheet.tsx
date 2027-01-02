@@ -3,6 +3,7 @@ import { Icon } from "@pochimail/ui/components/icon";
 import {
   Sheet,
   SheetContent,
+  SheetCornerClose,
   SheetDescription,
   SheetHeader,
   SheetTitle,
@@ -150,10 +151,7 @@ export function WaitingSheet({
     person && (rows?.find((row) => senderId(row) === senderId(person.row)) ?? person.row);
   return (
     <Sheet open={filter !== null} onOpenChange={(open) => !open && onClose()}>
-      <SheetContent
-        withClose={person === null}
-        {...(person !== null && { "aria-describedby": undefined })}
-      >
+      <SheetContent {...(person !== null && { "aria-describedby": undefined })}>
         {person !== null && current !== null ? (
           <WaitingPerson
             filter={shown}
@@ -194,6 +192,7 @@ export function WaitingSheet({
             ))) ??
             (pages.isError && <ReadFailed onRetry={() => void pages.refetch()} />)}
         </div>
+        {person === null && <SheetCornerClose />}
       </SheetContent>
     </Sheet>
   );

@@ -3,6 +3,7 @@ import { MotionProvider } from "@pochimail/ui/components/motion-provider";
 import {
   Sheet,
   SheetContent,
+  SheetCornerClose,
   SheetDescription,
   SheetHeader,
   SheetTitle,
@@ -74,6 +75,7 @@ export const SheetArrives: Story = {
           <SheetTitle>Sheet</SheetTitle>
           <SheetDescription>I checked 18,402 emails.</SheetDescription>
         </SheetHeader>
+        <SheetCornerClose />
       </SheetContent>
     </Sheet>
   ),

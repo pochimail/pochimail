@@ -72,7 +72,7 @@ export function DocumentSheet({
   const action = fileAction();
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent withClose={false}>
+      <SheetContent>
         <PanelHead>{sender}</PanelHead>
         <SheetDescription className="-mt-3">{fullDayOf(locale, file.receivedAt)}</SheetDescription>
         <Facts rows={facts} />

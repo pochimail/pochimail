@@ -3,6 +3,7 @@ import {
   Sheet,
   SheetClose,
   SheetContent,
+  SheetCornerClose,
   SheetDescription,
   SheetHeader,
   SheetTitle,
@@ -54,6 +55,7 @@ const ExampleSheet = ({
         </SheetClose>
         <Button>Review 9 emails</Button>
       </div>
+      <SheetCornerClose />
     </SheetContent>
   </Sheet>
 );

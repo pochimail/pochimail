@@ -3,6 +3,7 @@ import { Button } from "@pochimail/ui/components/button";
 import {
   Sheet,
   SheetContent,
+  SheetCornerClose,
   SheetDescription,
   SheetHeader,
   SheetTitle,
@@ -11,20 +12,19 @@ import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
-import { LinkRow } from "#renderer/lib/link-row.tsx";
+import { takeFocus } from "#renderer/lib/link-row.tsx";
 import { longMonthLabel } from "#renderer/lib/month-label.ts";
 import { AllEmailsButton, Facts, PANEL_FOOT } from "#renderer/lib/panel-parts.tsx";
 import { connectionHistoryQuery } from "#renderer/lib/query/overview-queries.ts";
 import { RetryButton, RetryLine } from "#renderer/lib/retry-line.tsx";
 import { useScanStatus } from "#renderer/lib/scan-status.tsx";
-import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
-import { SenderMailList } from "#renderer/lib/sender-mail-list.tsx";
 import { EmailsMoveToo, UnsubscribeConfirm } from "#renderer/lib/unsubscribe-confirm.tsx";
-import { useOpenEmail } from "#renderer/lib/use-open-email.ts";
+import { useCompanyMail } from "#renderer/lib/use-company-mail.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import { CompanyDocuments } from "./company-documents.tsx";
+import { CompanyHistory } from "./company-history.tsx";
 import {
   CompanyNewsletters,
   unsubscribeLabel,
@@ -32,8 +32,6 @@ import {
   useCompanyUnsubscribe,
 } from "./company-unsubscribe.tsx";
 import { StatusMenu } from "./status-menu.tsx";
-
-const SHOWN = 20;
 
 function CompanyFacts({
   summary,
@@ -71,38 +69,23 @@ export function ConnectionSheet({
   readonly onMark: (mark: ConnectionMark | null) => void;
 }) {
   const t = useT();
-  const locale = useLocale();
   const client = useWorkerClient();
-  const openEmail = useOpenEmail();
   const { selected, accountIds } = useSelectedAccounts();
-  const [shown, setShown] = useState(SHOWN);
-  const [added, setAdded] = useState((): number | undefined => undefined);
-  const [listing, setListing] = useState(false);
   const [asking, setAsking] = useState((): "asking" | "cancelled" | undefined => undefined);
   const newsletters = useCompanyUnsubscribe(domain, accountIds);
-  const { offer } = newsletters;
+  const { offer, outcome } = newsletters;
+  const mail = useCompanyMail(domain, accountIds, name);
   const history = useQuery(connectionHistoryQuery(client, domain, selected ?? undefined));
-  const proofs = history.data?.proofs ?? [];
   const scan = useScanStatus(accountIds);
   // Counts would be short while mail is still being read.
   const summary = scan.known && !scan.active && !scan.paused ? history.data?.summary : undefined;
   const named = name !== domain;
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
-      <SheetContent
-        withClose={!listing}
-        {...((!named || listing) && { "aria-describedby": undefined })}
-      >
-        {listing && (
-          <SenderMailList
-            domain={domain}
-            accountIds={accountIds}
-            backTo={name}
-            onBack={() => setListing(false)}
-          />
-        )}
+      <SheetContent {...((!named || mail.list !== null) && { "aria-describedby": undefined })}>
+        {mail.list}
         {/* Kept while the list covers it, so going back finds the panel as it was. */}
-        <div hidden={listing} className="contents [&[hidden]]:hidden">
+        <div hidden={mail.list !== null} className="contents [&[hidden]]:hidden">
           <SheetHeader className="flex-col items-start gap-1">
             <SheetTitle className="m-0 max-w-full wrap-anywhere">{name}</SheetTitle>
             {named && (
@@ -119,12 +102,21 @@ export function ConnectionSheet({
           {/* Counts would be short while mail is still being read, and so would the move. */}
           {summary !== undefined && (
             <CompanyNewsletters
-              state={newsletters}
-              count={summary.unopenedNewsletters}
-              confirming={asking === "asking"}
-              focused={asking === "cancelled"}
-              onAsk={() => setAsking("asking")}
-            />
+              outcome={outcome}
+              undone={newsletters.undone}
+              onUndo={newsletters.undo}
+              found={offer?.found ?? summary.unopenedNewsletters}
+            >
+              {offer !== undefined && asking !== "asking" && (
+                <Button
+                  ref={asking === "cancelled" ? takeFocus : undefined}
+                  disabled={newsletters.busy}
+                  onClick={() => setAsking("asking")}
+                >
+                  {unsubscribeLabel(offer, t)}
+                </Button>
+              )}
+            </CompanyNewsletters>
           )}
           <CompanyFacts
             summary={summary}
@@ -134,34 +126,7 @@ export function ConnectionSheet({
               </span>
             }
           />
-          {proofs.length > 0 && (
-            <section className="flex shrink-0 flex-col gap-1">
-              <SectionTitle className="m-0">{t("connections.history.title")}</SectionTitle>
-              <ol className="m-0 list-none divide-y border-y p-0">
-                {proofs.slice(0, shown).map((proof, index) => (
-                  <LinkRow
-                    key={`${proof.accountId} ${proof.messageId}`}
-                    title={t(`connections.event.${proof.kind}`)}
-                    line={longMonthLabel(proof.receivedAt, locale)}
-                    email={openEmail(proof.accountId, proof.messageId)}
-                    focused={index === added}
-                  />
-                ))}
-              </ol>
-            </section>
-          )}
-          {proofs.length > shown && (
-            <Button
-              variant="ghost"
-              className="shrink-0 self-start"
-              onClick={() => {
-                setAdded(shown);
-                setShown(shown + SHOWN);
-              }}
-            >
-              {t("review.list.more")}
-            </Button>
-          )}
+          <CompanyHistory proofs={history.data?.proofs ?? []} />
           <CompanyDocuments domain={domain} accountIds={accountIds} total={summary?.documents} />
           <div className={PANEL_FOOT}>
             {asking === "asking" && offer !== undefined ? (
@@ -180,13 +145,14 @@ export function ConnectionSheet({
               </UnsubscribeConfirm>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <AllEmailsButton onClick={() => setListing(true)} />
+                <AllEmailsButton onClick={mail.showAll} />
                 <Button variant="ghost" className="ml-auto" onClick={onDismiss}>
                   {t("connections.notMine")}
                 </Button>
               </div>
             )}
           </div>
+          <SheetCornerClose />
         </div>
       </SheetContent>
     </Sheet>
