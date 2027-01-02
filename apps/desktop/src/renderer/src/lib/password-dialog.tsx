@@ -19,6 +19,7 @@ import {
   type PasswordChoice,
   PasswordForm,
 } from "#renderer/lib/password-form.tsx";
+import { ProviderIcon } from "#renderer/lib/provider-icon.tsx";
 import { passwordPresetQuery, providersQuery } from "#renderer/lib/query/account-queries.ts";
 import type { Connected } from "#renderer/lib/use-connect-account.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
@@ -140,7 +141,10 @@ export function PasswordSignIn({
   const title = t("connect.provider", { provider: registrationOf(known).name });
   return (
     <>
-      <AccountDialogHead title={title} />
+      <AccountDialogHead
+        mark={address === undefined ? undefined : <ProviderIcon provider={known} />}
+        title={title}
+      />
       {choice !== ANY_SERVER.id && guide}
       <PasswordForm
         choice={known}

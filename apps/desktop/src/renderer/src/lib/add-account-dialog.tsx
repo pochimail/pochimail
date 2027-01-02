@@ -11,6 +11,7 @@ import { AccountRow, AccountStateRow } from "#renderer/lib/account-row.tsx";
 import { ConnectChoices, WaitingState } from "#renderer/lib/connect-choices.tsx";
 import { AccountDialogHead, PasswordSignIn } from "#renderer/lib/password-dialog.tsx";
 import type { PasswordChoice } from "#renderer/lib/password-form.tsx";
+import { ProviderIcon } from "#renderer/lib/provider-icon.tsx";
 import { passwordServerQuery } from "#renderer/lib/query/account-queries.ts";
 import { type ProblemKey, useConnectAccount, vendorOf } from "#renderer/lib/use-connect-account.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
@@ -19,13 +20,19 @@ import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 const problemSays = (problem: ProblemKey) =>
   problem === "connect.cancelled" ? "state.signInCancelled.body" : problem;
 
-function Notice({ children }: { readonly children: ReactNode }) {
+function Notice({
+  mark = <Icon name="warn" className="size-4 text-warning-ink" />,
+  children,
+}: {
+  readonly mark?: ReactNode;
+  readonly children: ReactNode;
+}) {
   return (
     <div
       role="alert"
       className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-muted px-4 py-3 text-ui"
     >
-      <Icon name="warn" className="size-4 text-warning-ink" />
+      {mark}
       {children}
     </div>
   );
@@ -96,7 +103,8 @@ export function AddAccountDialog({
   const outcome = connect.outcome;
   const [formAlready, setFormAlready] = useState<string>();
   const already = outcome?.status === "already-connected" ? outcome.accountId : formAlready;
-  const address = list.find((account) => account.id === already)?.displayName;
+  const existing = list.find((account) => account.id === already);
+  const address = existing?.displayName;
   const close = () => {
     if (connect.waiting) connect.cancel();
     onClose();
@@ -134,7 +142,7 @@ export function AddAccountDialog({
           />
         )}
         {adding && already !== undefined && (
-          <Notice>
+          <Notice mark={existing && <ProviderIcon provider={existing.provider} />}>
             <span title={address} className="min-w-0 flex-1 break-words">
               {t("connect.already", { address: address ?? "" })}
             </span>

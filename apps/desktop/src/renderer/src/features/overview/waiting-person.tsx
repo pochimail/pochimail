@@ -1,7 +1,9 @@
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import type { ReactNode } from "react";
 import { companyOf } from "#renderer/lib/company-of.ts";
 import { PanelHead } from "#renderer/lib/panel-head.tsx";
 import { EmailFoot, Facts } from "#renderer/lib/panel-parts.tsx";
+import { AccountAddress } from "#renderer/lib/provider-icon.tsx";
 import { useCompanyMail } from "#renderer/lib/use-company-mail.tsx";
 import { useOpenEmail } from "#renderer/lib/use-open-email.ts";
 import type { AttentionFilter } from "./plan-view.ts";
@@ -18,7 +20,7 @@ export function WaitingPerson({
   readonly filter: AttentionFilter;
   readonly row: WaitingSender;
   readonly now: number;
-  readonly account: { readonly displayName: string } | undefined;
+  readonly account: { readonly displayName: string; readonly provider: string } | undefined;
   /** False while later pages may still add this sender's emails of another type. */
   readonly counted: boolean;
   readonly onBack: () => void;
@@ -33,13 +35,19 @@ export function WaitingPerson({
   const email = useOpenEmail()(row.accountId, row.messageId);
   const company = companyOf(row);
   const mail = useCompanyMail(company, [row.accountId]);
-  const facts: (readonly [string, string])[] = [
+  const facts: (readonly [string, ReactNode])[] = [
     filter === "waiting"
       ? [t("waiting.person.waited"), waited]
       : [t("waiting.person.received"), t("waiting.person.ago", { age: waited })],
   ];
   if (counted) facts.push([t("waiting.person.emails"), row.emails.toLocaleString(locale)]);
-  if (account !== undefined) facts.push([t("waiting.person.account"), account.displayName]);
+  if (account !== undefined)
+    facts.push([
+      t("waiting.person.account"),
+      <AccountAddress key="account" provider={account.provider}>
+        {account.displayName}
+      </AccountAddress>,
+    ]);
   if (mail.list !== null) return mail.list;
   return (
     <>

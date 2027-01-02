@@ -17,4 +17,4 @@ const Badge = () => (
   </svg>
 );
 
-export const graphBrand: Brand = { logo, Badge, dot: "var(--provider-microsoft-blue)" };
+export const graphBrand: Brand = { logo, Badge };

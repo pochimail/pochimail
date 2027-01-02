@@ -12,6 +12,7 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
 import { useEffect, useId, useRef } from "react";
 import { LoadMore } from "#renderer/lib/load-more.tsx";
+import { AccountAddress } from "#renderer/lib/provider-icon.tsx";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import type { AttentionFilter } from "./plan-view.ts";
 import { ReadFailed } from "./read-failed.tsx";
@@ -60,7 +61,9 @@ export function SenderRow({
           <span className="block truncate font-semibold">{name}</span>
         </button>
         {showAccount && account !== undefined && (
-          <span className="wrap-anywhere text-muted-foreground">{account.displayName}</span>
+          <span className="text-muted-foreground">
+            <AccountAddress provider={account.provider}>{account.displayName}</AccountAddress>
+          </span>
         )}
       </div>
       <span id={ageId} className="shrink-0 text-ui text-muted-foreground tabular-nums">

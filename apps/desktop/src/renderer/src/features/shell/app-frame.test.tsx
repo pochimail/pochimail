@@ -317,15 +317,19 @@ describe("app frame", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Kindergarten" })).toBeTruthy();
   });
 
-  it("counts the accounts on the switcher and marks each account's provider with a dot, not All accounts (guards missing source marks)", async () => {
+  it("counts the accounts on the switcher and marks each account with its provider's logo, not All accounts (guards missing source marks)", async () => {
     setup();
     await sidebar();
     await userEvent.click(await screen.findByRole("button", { name: "Account: All accounts" }));
 
     const google = await screen.findByRole("menuitemradio", { name: "ann@example.test" });
     const microsoft = await screen.findByRole("menuitemradio", { name: "ann@work.example.test" });
-    expect(google.querySelector('[data-provider="gmail"]')).not.toBeNull();
-    expect(microsoft.querySelector('[data-provider="graph"]')).not.toBeNull();
+    expect(
+      google.querySelector('[data-slot="provider-icon"][data-provider="gmail"]'),
+    ).not.toBeNull();
+    expect(
+      microsoft.querySelector('[data-slot="provider-icon"][data-provider="graph"]'),
+    ).not.toBeNull();
     expect(
       screen.getByRole("menuitemradio", { name: "All accounts" }).querySelector("[data-provider]"),
     ).toBeNull();
