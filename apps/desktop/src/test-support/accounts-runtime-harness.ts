@@ -301,7 +301,7 @@ export const startRuntimeHarness = async (
     },
     connect: async (address) => {
       oauth.signInAs(address);
-      const outcome = await client.call("accounts.connect", { provider: "gmail" });
+      const outcome = await app.client.call("accounts.connect", { provider: "gmail" });
       if (outcome.status !== "connected" && outcome.status !== "already-connected")
         throw new Error(`connect answered ${outcome.status}`);
       return outcome.accountId;

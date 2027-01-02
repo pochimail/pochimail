@@ -131,7 +131,8 @@ it(
     const outlook = createFakeGraphServer();
     const imapUsers = ["first@example.com", "second@example.com"];
     const imaps = await Promise.all(imapUsers.map((user, i) => imapServer(user, 60 + i)));
-    const harness = await startRuntimeHarness({ outlook, mailCa: imaps[0]?.endpoint.ca });
+    // The fake servers share one certificate.
+    const harness = await startRuntimeHarness({ outlook, mailCa: imaps[0]?.endpoint.ca ?? "" });
     const accounts: { accountId: string; count: number }[] = [];
     for (const [i, address] of ["one@gmail.com", "two@gmail.com"].entries()) {
       const server: ReturnType<typeof createFakeGmailServer> = harness.mailbox(address);

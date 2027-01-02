@@ -1,3 +1,4 @@
+import type { MailProviderError } from "@pochimail/actions/ports/mail-commands";
 import type { ErrorCode } from "@pochimail/kernel/errors";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
 import type { MailReader, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
@@ -8,7 +9,7 @@ import { connectImap, createImapHarness, live } from "./imap/imap-harness.ts";
 
 /** One provider's adapter on its fake server, with the ways that server can go wrong. */
 export interface ProviderBox {
-  readonly provider: Pick<MailReader, "sync">;
+  readonly provider: Pick<MailReader<MailProviderError>, "sync">;
   deliver(messages: readonly IncomingMessage[]): void;
   /** The server will never hand these messages over. */
   refuse(...messages: IncomingMessage[]): void;
