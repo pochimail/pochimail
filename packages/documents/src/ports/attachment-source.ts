@@ -18,3 +18,15 @@ export interface AttachmentSource {
     signal: CancelSignal,
   ): AsyncResult<Uint8Array, AttachmentSourceError>;
 }
+
+export interface AccountAttachments {
+  listAttachments(
+    messageIds: readonly string[],
+    signal: CancelSignal,
+  ): AsyncResult<readonly AttachmentInfo[], AttachmentSourceError>;
+  downloadAttachment(
+    messageId: string,
+    partId: string,
+    signal: CancelSignal,
+  ): AsyncResult<Uint8Array, AttachmentSourceError>;
+}

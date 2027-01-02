@@ -20,6 +20,7 @@ import type { Timer } from "@pochimail/pipeline/event-batching";
 import type { PowerMonitor } from "@pochimail/pipeline/power-monitor";
 import type { WindowActivity } from "@pochimail/pipeline/window-activity";
 import { offered } from "@pochimail/providers/registry";
+import type { ProviderNetworkOverrides } from "#providers/adapter-types.ts";
 import { createMailAdapters } from "#providers/adapters.ts";
 import { causeFields, causeName } from "#shared/cause-name.ts";
 import type { Handlers } from "#shared/ipc/server.ts";
@@ -34,7 +35,7 @@ import type { ModelsControl } from "#worker/models/model-host-client.ts";
 import { createSqliteSettingsStore } from "#worker/settings/sqlite-settings-store.ts";
 import type { WorkerStart } from "#worker/start.ts";
 import { createAccountAttachments } from "./account-attachments.ts";
-import { createProviderNetwork, type ProviderNetworkOverrides } from "./provider-network.ts";
+import { createProviderNetwork } from "./provider-network.ts";
 import { publishOsScope, republishingOsScope } from "./publish-os-scope.ts";
 import { onlyRegistered } from "./registered-accounts.ts";
 

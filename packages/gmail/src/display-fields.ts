@@ -1,17 +1,11 @@
 import type { MailProviderError } from "@pochimail/actions/ports/mail-commands";
 import type { AsyncResult, CancelSignal } from "@pochimail/kernel/common";
 import { ok } from "@pochimail/kernel/result";
+import type { DisplayFields } from "@pochimail/mailbox/ports/display-fields-reader";
 import { displaySchema, GMAIL_QUOTA_UNITS } from "./api.ts";
 import type { GmailClient } from "./client.ts";
 import { inChunks, LIVE_READS_AT_ONCE } from "./in-chunks.ts";
 import { senderAccountMail, senderDomain, senderName } from "./sender-name.ts";
-
-export interface DisplayFields {
-  readonly id: string;
-  readonly sender: string;
-  readonly domain: string;
-  readonly accountMail: boolean;
-}
 
 const DISPLAY_FIELDS = "id,payload/headers";
 
