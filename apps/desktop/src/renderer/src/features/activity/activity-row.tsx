@@ -4,7 +4,8 @@ import { ScanProgress } from "@pochimail/ui/components/scan-progress";
 import { useLocale, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { ActivityObject } from "@pochimail/ui/illustrations/activity-objects";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
+import { useMoving } from "#renderer/lib/query/review-queries.ts";
 import { type ActivityEntry, drawingOf, needsLook, notesOf, titleOf } from "./activity-words.ts";
 
 const ROW = "relative -mx-2 flex min-h-13 items-center gap-3 rounded-md px-2 py-1.5 @tablet:gap-4";
@@ -12,19 +13,20 @@ const ART = "h-9 w-11 shrink-0 @tablet:h-10 @tablet:w-13";
 const FIGURE = "shrink-0 text-right font-display text-title-sm leading-none tabular-nums";
 const END = "flex w-24 shrink-0 justify-center text-center @tablet:w-30";
 
-function End({
+/** What can still be done about a row: cancel, undo, or a word on why not. */
+export function RowEnd({
   entry,
-  busy,
   describedBy,
   onUndo,
   onCancel,
 }: {
   readonly entry: ActivityEntry;
-  readonly busy: boolean;
+  /** The id of the row's title, which `ActivityRow` hands to its end control. */
   readonly describedBy: string;
   readonly onUndo: () => void;
   readonly onCancel: () => void;
 }) {
+  const busy = useMoving();
   const t = useT();
   const quiet = "text-caption text-muted-foreground";
   const button = "relative z-10 h-auto min-h-8 w-full whitespace-normal";
@@ -68,18 +70,15 @@ function End({
 export function ActivityRow({
   entry,
   names,
-  busy,
   onOpen,
-  onUndo,
-  onCancel,
+  children,
 }: {
   readonly entry: ActivityEntry;
   /** The senders of the row in a few words; empty when none is known. */
   readonly names: string;
-  readonly busy: boolean;
   readonly onOpen: () => void;
-  readonly onUndo: () => void;
-  readonly onCancel: () => void;
+  /** A `RowEnd`, described by the row's title. */
+  readonly children: (titleId: string) => ReactNode;
 }) {
   const t = useT();
   const locale = useLocale();
@@ -127,9 +126,7 @@ export function ActivityRow({
           {count.toLocaleString(locale)}
         </span>
       )}
-      <div className={END}>
-        <End entry={entry} busy={busy} describedBy={titleId} onUndo={onUndo} onCancel={onCancel} />
-      </div>
+      <div className={END}>{children(titleId)}</div>
       <Icon name="chev" className="size-4 shrink-0 text-muted-foreground" />
     </li>
   );

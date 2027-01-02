@@ -30,12 +30,13 @@ import { senderLabel, useSenderNames } from "#renderer/lib/use-sender-names.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { dayGroupHeading, groupByDay } from "./activity-days.ts";
 import { ActivityEmpty } from "./activity-empty.tsx";
-import { ActivityRow, UndoingRow } from "./activity-row.tsx";
-import { ActivitySheet } from "./activity-sheet.tsx";
+import { ActivityRow, RowEnd, UndoingRow } from "./activity-row.tsx";
+import { ActivitySenders } from "./activity-senders.tsx";
+import { ActivitySheet, SheetNotes } from "./activity-sheet.tsx";
 import { ActivityTiles } from "./activity-tiles.tsx";
-import { type ActivityEntry, type Log, logOf } from "./activity-words.ts";
+import { type ActivityEntry, isUnmoved, type Log, logOf } from "./activity-words.ts";
 import { FollowedSenders } from "./followed-senders.tsx";
-import { useActivityUndo } from "./use-activity-undo.ts";
+import { UndoingId, useActivityUndo } from "./use-activity-undo.ts";
 
 function Loading({ label }: { readonly label: string }) {
   return (
@@ -82,6 +83,41 @@ function useActivitySay(log: Log, retry: () => void): PageState | undefined {
   return withInterruption(own[log], interrupted && { ...interrupted, blocks: false });
 }
 
+/** What is listed may be old: the last read failed. */
+function StaleRead({ onRetry }: { readonly onRetry: () => void }) {
+  const t = useT();
+  return (
+    <EmptyState role="alert" size="panel" object="ledger">
+      <EmptyStateTitle>{t("activity.error.stale")}</EmptyStateTitle>
+      <EmptyStateActions>
+        <Button variant="link" size="inline" onClick={onRetry}>
+          {t("overview.retry")}
+        </Button>
+      </EmptyStateActions>
+    </EmptyState>
+  );
+}
+
+/** The opened row's sheet: what happened, and the senders Undo can still take back. */
+function OpenedEntry({
+  entry,
+  onUndo,
+  onClose,
+}: {
+  readonly entry: ActivityEntry;
+  readonly onUndo: (skipped: ReadonlySet<string>) => void;
+  readonly onClose: () => void;
+}) {
+  return (
+    <ActivitySheet entry={entry} onClose={onClose}>
+      <SheetNotes entry={entry} />
+      {isUnmoved(entry) ? null : (
+        <ActivitySenders key={entry.actionId} entry={entry} onUndo={onUndo} />
+      )}
+    </ActivitySheet>
+  );
+}
+
 export function ActivityPage() {
   const t = useT();
   const locale = useLocale();
@@ -126,16 +162,7 @@ export function ActivityPage() {
         {nothingYet && <ActivityEmpty />}
         {firstPage !== undefined && !nothingYet && (
           <>
-            {list.isError && (
-              <EmptyState role="alert" size="panel" object="ledger">
-                <EmptyStateTitle>{t("activity.error.stale")}</EmptyStateTitle>
-                <EmptyStateActions>
-                  <Button variant="link" size="inline" onClick={retry}>
-                    {t("overview.retry")}
-                  </Button>
-                </EmptyStateActions>
-              </EmptyState>
-            )}
+            {list.isError && <StaleRead onRetry={retry} />}
             <ActivityTiles counts={firstPage.counts} show={show} onShow={showOnly} />
             <FollowedSenders account={account} />
             {entries.length === 0 ? (
@@ -155,11 +182,17 @@ export function ActivityPage() {
                         key={entry.actionId}
                         entry={entry}
                         names={namesOf(entry)}
-                        busy={undo.busy}
                         onOpen={() => openRow(entry.actionId)}
-                        onUndo={() => undo.run({ entry })}
-                        onCancel={() => undo.cancel(entry)}
-                      />
+                      >
+                        {(titleId) => (
+                          <RowEnd
+                            entry={entry}
+                            describedBy={titleId}
+                            onUndo={() => undo.run({ entry })}
+                            onCancel={() => undo.cancel(entry)}
+                          />
+                        )}
+                      </ActivityRow>
                     ),
                   )}
                 </ul>
@@ -172,19 +205,18 @@ export function ActivityPage() {
         )}
       </PageBody>
       {opened === undefined ? null : (
-        <ActivitySheet
-          entry={opened}
-          account={account}
-          busy={undo.busy}
-          undoing={undo.undoingId === opened.actionId}
-          onUndo={(skipped) =>
-            undo.run(
-              { entry: opened, skipped },
-              { onSuccess: (result) => result.failed === 0 && openRow(undefined) },
-            )
-          }
-          onClose={() => openRow(undefined)}
-        />
+        <UndoingId value={undo.undoingId}>
+          <OpenedEntry
+            entry={opened}
+            onUndo={(skipped) =>
+              undo.run(
+                { entry: opened, skipped },
+                { onSuccess: (result) => result.failed === 0 && openRow(undefined) },
+              )
+            }
+            onClose={() => openRow(undefined)}
+          />
+        </UndoingId>
       )}
     </main>
   );

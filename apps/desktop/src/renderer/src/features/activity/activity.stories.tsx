@@ -8,11 +8,12 @@ import { Masthead, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { darkDecorator } from "@pochimail/ui/components/story-utils";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type * as React from "react";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
 import { UnreadState } from "#renderer/lib/unread-state.tsx";
 import { ActivityEmpty } from "./activity-empty.tsx";
-import { ActivityRow, UndoingRow } from "./activity-row.tsx";
+import { ActivityRow, RowEnd, UndoingRow } from "./activity-row.tsx";
 import { ActivityTiles } from "./activity-tiles.tsx";
 import type { ActivityEntry } from "./activity-words.ts";
 
@@ -111,11 +112,17 @@ function Page({
                       key={row.actionId}
                       entry={row}
                       names={row.outcome === "failed" ? "" : "Status Monitor, Build Alerts +3"}
-                      busy={undoing !== undefined}
                       onOpen={() => undefined}
-                      onUndo={() => undefined}
-                      onCancel={() => undefined}
-                    />
+                    >
+                      {(titleId) => (
+                        <RowEnd
+                          entry={row}
+                          describedBy={titleId}
+                          onUndo={() => undefined}
+                          onCancel={() => undefined}
+                        />
+                      )}
+                    </ActivityRow>
                   ),
                 )}
               </ul>
@@ -148,9 +155,11 @@ export default {
   parameters: { layout: "fullscreen" },
   decorators: [
     (Story: () => React.ReactElement) => (
-      <div className="w-full">
-        <Story />
-      </div>
+      <QueryClientProvider client={new QueryClient()}>
+        <div className="w-full">
+          <Story />
+        </div>
+      </QueryClientProvider>
     ),
   ],
 };

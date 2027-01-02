@@ -18,7 +18,7 @@ afterEach(() => {
 });
 
 const setup = async (
-  removal: OutputOf<"accounts.remove">,
+  removal: OutputOf<"accounts.remove"> | Promise<never>,
   damaged = false,
   second: "gmail" | "graph" = "gmail",
 ) => {
@@ -123,4 +123,29 @@ it("shows only the way out of a damaged database, and erases on confirmation alo
   await user.click(dialog.getByRole("button", { name: "Erase everything" }));
 
   await waitFor(() => expect(calls).toEqual(["erase"]));
+});
+
+// Guards: a dialog dismissed halfway through erasing, with accounts already being removed.
+it("stays open on Escape while removing accounts", async () => {
+  const { calls, user, open } = await setup(new Promise<never>(() => {}));
+  const dialog = await open();
+
+  await user.click(dialog.getByRole("button", { name: "Erase everything" }));
+  await waitFor(() => expect(calls).toEqual(["remove a1"]));
+  await user.keyboard("{Escape}");
+
+  expect(screen.getByRole("dialog")).toBeDefined();
+});
+
+// Guards: a dialog dismissed before the person saw what is left to remove by hand.
+it("stays open on Escape, with no Cancel, while only finishing is left", async () => {
+  const { user, open } = await setup({ status: "removed", remoteRevoked: false });
+  const dialog = await open();
+
+  await user.click(dialog.getByRole("button", { name: "Erase everything" }));
+  await dialog.findByRole("button", { name: "Finish erasing" });
+  await user.keyboard("{Escape}");
+
+  expect(screen.getByRole("dialog")).toBeDefined();
+  expect(dialog.queryByRole("button", { name: "Cancel" })).toBeNull();
 });
