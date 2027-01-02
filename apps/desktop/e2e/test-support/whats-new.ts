@@ -13,15 +13,19 @@ export async function checkWithNewMail(
   const checkNow = () =>
     page.locator('[data-slot="scan-status-line"]').getByRole("button", { name: check }).click();
   // A first scan can end on Setup, unseen: one watched check gives every account its starting point.
+  // Setup may also have recorded some already, so wait for this check's own record of both: one that
+  // ends after the date below is changed would put it back.
+  const recorded = () =>
+    page.evaluate(() => {
+      const checks: Record<string, { startedAt: number }> = JSON.parse(
+        window.localStorage.getItem("pochimail.whatsNew") ?? "{}",
+      );
+      return Object.entries(checks).map(([id, check]) => `${id}@${check.startedAt}`);
+    });
   await open(route);
+  const before = new Set(await recorded());
   await checkNow();
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () => Object.keys(JSON.parse(localStorage.getItem("pochimail.whatsNew") ?? "{}")).length,
-      ),
-    )
-    .toBe(2);
+  await expect.poll(async () => (await recorded()).filter((at) => !before.has(at)).length).toBe(2);
   await page.evaluate(
     (startedAt) => {
       const key = "pochimail.whatsNew";
