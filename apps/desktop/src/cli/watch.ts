@@ -18,17 +18,21 @@ const listen = (
   on: (event: Event) => void,
 ) =>
   new Promise<void>((resolve, reject) => {
-    const stops = [
-      client.subscribe("app.events", undefined, on, reject),
-      ...accountIds.map((accountId) =>
-        client.subscribe("scan.progress", { accountId }, on, reject),
-      ),
-    ];
-    const done = person.onInterrupt(() => {
+    const stops: (() => void)[] = [];
+    let done: () => void = () => undefined;
+    const finish = (end: () => void): void => {
       done();
-      for (const stop of stops) stop();
-      resolve();
-    });
+      for (const stop of stops.splice(0)) stop();
+      end();
+    };
+    const failed = (error: Error): void => finish(() => reject(error));
+    done = person.onInterrupt(() => finish(resolve));
+    stops.push(
+      client.subscribe("app.events", undefined, on, failed),
+      ...accountIds.map((accountId) =>
+        client.subscribe("scan.progress", { accountId }, on, failed),
+      ),
+    );
   });
 
 const watch: Command = {
@@ -41,7 +45,8 @@ const watch: Command = {
       person,
       (event) => flags.emit?.(event, sentence(event)),
     );
-    return { data: { stopped: true }, text: "Stopped." };
+    // With --json every line is an event: nothing follows the last one.
+    return { data: undefined, text: "Stopped." };
   },
 };
 

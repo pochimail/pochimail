@@ -1,6 +1,6 @@
 import { EMAIL_TYPES } from "@pochimail/classification/model/email-type";
 import type { RpcClient } from "#shared/ipc/client.ts";
-import type { Command, Flags } from "./command.ts";
+import type { Command } from "./command.ts";
 import {
   accountLabel,
   day,
@@ -10,20 +10,16 @@ import {
   lines,
   oneLine,
   readAccounts,
+  scopeOf,
   senderNames,
   size,
 } from "./reading.ts";
-
-const oneAccount = async (client: RpcClient, flags: Flags) => {
-  const accounts = await readAccounts(client, flags);
-  return flags.account === undefined ? {} : { accountId: accounts[0]?.id };
-};
 
 const overview: Command = {
   summary: "What Pochimail found",
   options: ["account"],
   run: async (client, _args, _person, flags) => {
-    const scope = await oneAccount(client, flags);
+    const scope = await scopeOf(client, flags);
     const data = {
       ...(await client.call("overview.get", scope)),
       week: await client.call("overview.week", scope),
@@ -40,7 +36,7 @@ const overview: Command = {
       ...data.mailbox.types.map(
         (each) => `  ${each.type}: ${emails(each.emails)}, ${each.handled} handled`,
       ),
-      ...(ask === null ? [] : [`Pochi asks about ${ask.domain} (${emails(ask.emails)}).`]),
+      ...(ask === null ? [] : [`Pochi asks about ${oneLine(ask.domain)} (${emails(ask.emails)}).`]),
     ].join("\n");
     return { data, text };
   },

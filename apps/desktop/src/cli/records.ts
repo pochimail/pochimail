@@ -12,13 +12,9 @@ import {
   lines,
   oneLine,
   readAccounts,
+  scopeOf,
   senderNames,
 } from "./reading.ts";
-
-const scopeOf = async (client: RpcClient, flags: { account?: string | undefined; all: boolean }) =>
-  flags.account === undefined
-    ? {}
-    : { accountId: (await readAccounts(client, flags))[0]?.id ?? "" };
 
 const named = <T extends string>(what: string, all: readonly T[], name: string): T => {
   const found = all.find((each) => each === name);
@@ -47,7 +43,7 @@ const connections: Command = {
       const state = [each.closed ? "closed" : undefined, each.mark ? `to ${each.mark}` : undefined]
         .filter((part) => part !== undefined)
         .join(", ");
-      return `${each.domain}: ${each.proof.kind}, ${day(each.proof.receivedAt)}${state && ` (${state})`}`;
+      return `${oneLine(each.domain)}: ${each.proof.kind}, ${day(each.proof.receivedAt)}${state && ` (${state})`}`;
     });
     return { data, text: lines(rows, "No company.") };
   },
@@ -109,7 +105,7 @@ const documents: Command = {
     } while (flags.all && offset !== null);
     const rows = data.map((file) => {
       const saved = file.path === null ? "not saved" : oneLine(file.path);
-      return `${day(file.receivedAt)}  ${file.domain ?? "unknown sender"}: ${saved}${accountLabel(accounts, file.accountId)}\n            id ${file.id}`;
+      return `${day(file.receivedAt)}  ${oneLine(file.domain ?? "unknown sender")}: ${saved}${accountLabel(accounts, file.accountId)}\n            id ${file.id}`;
     });
     const more = offset === null ? [] : ["There is more: add --all."];
     return { data, text: lines([...rows, ...more], "No document.") };
@@ -140,7 +136,9 @@ const activity: Command = {
     const accounts = await readAccounts(client, flags);
     const data = await entries(client, idsOf(accounts), flags.all);
     const rows = data.entries.map((entry, index) => {
-      const from = entry.senders.first.map((each) => each.domain ?? "unknown sender").join(", ");
+      const from = entry.senders.first
+        .map((each) => oneLine(each.domain ?? "unknown sender"))
+        .join(", ");
       const auto = entry.automatic ? ", automatic" : "";
       return `${index + 1}. ${day(entry.at)}  ${entry.kind} ${emails(entry.messageCount)} from ${from}: ${entry.outcome}${auto}, undo ${entry.undo}`;
     });
@@ -188,7 +186,8 @@ const following: Command = {
       failed: "unsubscribe failed",
     };
     const rows = data.senders.map(
-      (row) => `${row.domain}: ${reason[row.reason]}${accountLabel(accounts, row.accountId)}`,
+      (row) =>
+        `${oneLine(row.domain)}: ${reason[row.reason]}${accountLabel(accounts, row.accountId)}`,
     );
     return { data, text: lines(rows, "None.") };
   },

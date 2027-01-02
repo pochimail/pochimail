@@ -10,6 +10,10 @@ type Account = OutputOf<"accounts.list">[number];
 export const readAccounts = async (client: RpcClient, { account }: Flags) =>
   account === undefined ? client.call("accounts.list") : [await accountNamed(client, account)];
 
+/** The named account, for the requests that take one or none. */
+export const scopeOf = async (client: RpcClient, { account }: Flags) =>
+  account === undefined ? {} : { accountId: (await accountNamed(client, account)).id };
+
 export const idsOf = (accounts: readonly Account[]): string[] => accounts.map(({ id }) => id);
 
 /** ` · address`, only when several accounts are read. */
@@ -51,8 +55,9 @@ export const senderNames = async (client: RpcClient, refs: readonly Ref[]) => {
   }
   return (ref: Ref & { readonly domain: string | null }): string => {
     const name = names.get(`${ref.accountId}|${ref.messageId}`);
-    if (name === undefined) return ref.domain ?? "Unknown sender";
-    return ref.domain === null || ref.domain === name ? name : `${name} <${ref.domain}>`;
+    const domain = ref.domain === null ? undefined : oneLine(ref.domain);
+    if (name === undefined) return domain ?? "Unknown sender";
+    return domain === undefined || domain === name ? name : `${name} <${domain}>`;
   };
 };
 

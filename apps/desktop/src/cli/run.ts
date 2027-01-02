@@ -112,6 +112,11 @@ const helpOf = (name: string, command: Command): string => {
   return `${usageOf(name, command)}${options}\n${command.summary}`;
 };
 
+const print = (out: (text: string) => void, json: boolean, { data, text }: Report): void => {
+  if (!json) out(printable(text));
+  else if (data !== undefined) out(asJson(data, 2));
+};
+
 type Request = {
   readonly json: boolean;
   readonly help: boolean;
@@ -202,7 +207,7 @@ export const runCli = async (
       all: request.all,
       emit: (data, text) => io.out(request.json ? asJson(data) : printable(text)),
     });
-    io.out(request.json ? asJson(report.data, 2) : printable(report.text));
+    print(io.out, request.json, report);
     return 0;
   } catch (cause) {
     if (cause instanceof Stop) return failed(cause.code, cause.message);
