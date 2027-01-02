@@ -5,7 +5,7 @@ type Scans = OutputOf<"scan.status">;
 type SyncResult = OutputOf<"sync.now">["results"][number]["result"];
 
 // English only in 1.2.0 (docs/product.md).
-const NO_ACCOUNT = "No account is connected. Connect one in the Pochimail window.";
+const NO_ACCOUNT = "No account is connected. Connect one with: pochi accounts add";
 
 const STORAGE: Record<OutputOf<"app.state">["status"], string> = {
   ready: "Pochimail is ready.",
@@ -27,7 +27,7 @@ const checked = (result: SyncResult): string => {
     case "rate-limited":
       return "the provider asks to wait";
     case "needs-reauth":
-      return "sign in again in the Pochimail window";
+      return "sign in again with pochi accounts reconnect";
     case "offline":
       return "offline";
     case "failed":
@@ -52,7 +52,7 @@ export const statusText = (status: {
   const { app, accounts, scans, sync } = status;
   const about = (accountId: string): string => {
     if (app.needsReauth.some((each) => each.accountId === accountId))
-      return "sign in again in the Pochimail window";
+      return "sign in again with pochi accounts reconnect";
     const scan = scans.find((each) => each.accountId === accountId);
     if (scan !== undefined) return reading(scan);
     const state = sync.find((each) => each.accountId === accountId);

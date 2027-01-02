@@ -20,7 +20,7 @@ No package imports Electron or an app, and no app imports another's source. The 
 At run time nothing changes from ADR 0028: the installed app is the only process on the database and keys.
 
 ## Order
-Moves keep behaviour, one per pull request: `sandbox`, `providers`, `protocol`, then `apps/cli`, before the remaining terminal features. `engine` follows 1.2.0, since only the desktop app runs it. A package appears in ARCHITECTURE.md and the import rules with its move.
+Moves keep behaviour, one per pull request. `sandbox` and `providers` are done. `protocol`, `apps/cli` and `engine` follow 1.2.0: no terminal feature needs them, so until then the client is `apps/desktop/src/cli`. A package appears in ARCHITECTURE.md and the import rules with its move.
 
 ## Consequences
 - A new app reuses the contract without reaching into the desktop app.
