@@ -21,7 +21,7 @@ import { UnreadState } from "#renderer/lib/unread-state.tsx";
 import { type CleanupMoves, useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
-import { ActivityLink, CleanupDone, holdsMail, isDone } from "./cleanup-done.tsx";
+import { ActivityLink, holdsMail, isDone, MailStays, NothingLeft } from "./cleanup-done.tsx";
 import { moveSkeletons, ReadyMoves, WaitingMoves } from "./cleanup-moves.tsx";
 import { MailBar } from "./mail-bar.tsx";
 
@@ -92,6 +92,9 @@ export function CleanupPage() {
   const { account } = useSearch({ strict: false });
   const client = useWorkerClient();
   const started = useQuery({ ...activityStartedQuery(client, account), enabled: done });
+  const moved = started.data === true;
+  // Something to show once all is cleared: mail that stays, or what was moved.
+  const stays = moved || (moves.status === "ready" && holdsMail(moves.cleanup));
   const stuck = heldBy(interrupted, held?.state);
   const says: PageState | undefined =
     moves.status === "error"
@@ -124,10 +127,9 @@ export function CleanupPage() {
             <Held cleanup={moves.cleanup} toGo={held.toGo} />
           )}
           {moves.status === "ready" && held === null && !done && <Ready cleanup={moves.cleanup} />}
-          {moves.status === "ready" && done && (
-            <CleanupDone cleanup={moves.cleanup}>
-              {started.data === true && <ActivityLink />}
-            </CleanupDone>
+          {moves.status === "ready" && done && !stays && <NothingLeft />}
+          {moves.status === "ready" && done && stays && (
+            <MailStays cleanup={moves.cleanup}>{moved && <ActivityLink />}</MailStays>
           )}
         </PageBody>
       </main>

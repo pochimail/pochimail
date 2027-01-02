@@ -13,22 +13,25 @@ export const isDone = (cleanup: Cleanup) => cleanup.moves.length === 0 && cleanu
 /** Mail that stays, or waits on a call, once nothing is left to clear. */
 export const holdsMail = (cleanup: Cleanup) => cleanup.emails > 0 || cleanup.yourCalls.length > 0;
 
-export function CleanupDone({
+export function NothingLeft() {
+  const t = useT();
+  return (
+    <EmptyState object="pigeonholes">
+      <EmptyStateTitle>{t("cleanup.done.empty")}</EmptyStateTitle>
+    </EmptyState>
+  );
+}
+
+export function MailStays({
   cleanup,
   children,
 }: {
   readonly cleanup: Cleanup;
-  /** The way to what was moved, where something was. */
-  readonly children?: ReactNode;
+  /** More ways on, after the one to the waiting calls. */
+  readonly children: ReactNode;
 }) {
   const t = useT();
   const [call] = cleanup.yourCalls;
-  if (!(holdsMail(cleanup) || children))
-    return (
-      <EmptyState object="pigeonholes">
-        <EmptyStateTitle>{t("cleanup.done.empty")}</EmptyStateTitle>
-      </EmptyState>
-    );
   return (
     <section aria-labelledby="stays-title" className="flex flex-col gap-4">
       <SectionTitle id="stays-title">{t("cleanup.done.stays")}</SectionTitle>

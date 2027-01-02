@@ -5,11 +5,8 @@ import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { type ReactNode, useState } from "react";
 import { PANEL_FOOT } from "#renderer/lib/panel-parts.tsx";
 import { EmailsMoveToo, UnsubscribeConfirm } from "#renderer/lib/unsubscribe-confirm.tsx";
-import { useMoveSheet } from "./move-sheet.ts";
 import { actOf, type PlanAct } from "./plan-act.ts";
 import type { PlanSummary } from "./section-plan.ts";
-import type { SectionActions } from "./use-section-actions.ts";
-import type { OutsideTotals } from "./use-section-data.ts";
 
 const emailsOf = (summary: PlanSummary) => summary.archive.emails + summary.trash.emails;
 
@@ -51,7 +48,7 @@ function UndoLine() {
 }
 
 /** The foot of a move's panel, where what is about to happen is said and confirmed. */
-function PlanFoot({ children }: { readonly children: ReactNode }) {
+export function PlanFoot({ children }: { readonly children: ReactNode }) {
   const t = useT();
   const lift = useToastLift();
   return (
@@ -62,7 +59,7 @@ function PlanFoot({ children }: { readonly children: ReactNode }) {
 }
 
 // Module level, so it takes focus once, when the question appears.
-function PlanFailed({ onRetry }: { readonly onRetry: () => void }) {
+export function PlanFailed({ onRetry }: { readonly onRetry: () => void }) {
   const t = useT();
   return (
     <PlanFoot>
@@ -76,7 +73,7 @@ function PlanFailed({ onRetry }: { readonly onRetry: () => void }) {
   );
 }
 
-function PlanProgress({
+export function PlanProgress({
   summary,
   moved,
 }: {
@@ -100,7 +97,7 @@ function PlanProgress({
   );
 }
 
-function PlanActions({
+export function PlanActions({
   summary,
   ready,
   onCancel,
@@ -152,38 +149,5 @@ function PlanActions({
         </Button>
       </div>
     </>
-  );
-}
-
-/** The foot of a move's list: the plan to confirm, its progress, or why it cannot be counted. */
-export function PlanBar({
-  summary,
-  actions,
-  outside,
-  onConfirm,
-}: {
-  readonly summary: PlanSummary | null;
-  readonly actions: SectionActions;
-  readonly outside: OutsideTotals;
-  readonly onConfirm: (counted: PlanSummary) => void;
-}) {
-  const { close } = useMoveSheet();
-  if (outside.failed) {
-    return <PlanFailed onRetry={outside.retry} />;
-  }
-  const busy = actions.apply.isPending;
-  if (summary === null || (!busy && summary.senders === 0)) return null;
-  return (
-    <PlanFoot>
-      {busy && <PlanProgress summary={summary} moved={actions.moved} />}
-      {!busy && (
-        <PlanActions
-          summary={summary}
-          ready={outside.fresh}
-          onCancel={close}
-          onConfirm={() => onConfirm(summary)}
-        />
-      )}
-    </PlanFoot>
   );
 }

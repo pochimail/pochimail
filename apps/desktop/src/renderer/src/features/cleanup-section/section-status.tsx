@@ -26,6 +26,8 @@ function NextSection({ type }: { readonly type: CleanupType }) {
   );
 }
 
+const WORKING = { moving: "section.pochi.working", preparing: "section.pochi.preparing" } as const;
+
 /** One live line over a move's list: what is under way, else what the last run did. */
 export function SectionStatus({
   type,
@@ -35,7 +37,7 @@ export function SectionStatus({
   onUndo,
 }: {
   readonly type: CleanupType;
-  readonly working: "section.pochi.working" | "section.pochi.preparing" | undefined;
+  readonly working: "moving" | "preparing" | undefined;
   readonly outcome: PlanOutcome | null;
   readonly undo: UndoCounts | undefined;
   readonly onUndo: (batchIds: readonly string[]) => void;
@@ -50,7 +52,7 @@ export function SectionStatus({
       className="flex flex-wrap items-center gap-x-4 gap-y-3"
     >
       <p className="m-0 min-w-0 flex-[1_1_20rem] text-body leading-normal">
-        {working !== undefined && t(working)}
+        {working !== undefined && t(WORKING[working])}
         {working === undefined && outcome !== null && (
           <DoneSentence outcome={outcome} undo={undo} onUndo={() => onUndo(outcome.batchIds)} />
         )}
