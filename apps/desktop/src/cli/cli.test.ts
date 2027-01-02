@@ -53,10 +53,20 @@ const connect = (options: { canStart?: boolean; version?: string; start?: () => 
     timeoutMs: 1_000,
     ...options,
   });
+const nobody = {
+  ask: async () => undefined,
+  say: () => undefined,
+  onInterrupt: () => () => undefined,
+};
 const run = async (command: string) => {
   const out = vi.fn();
   const fail = vi.fn();
-  const code = await runCli(command.split(" "), { connect: () => connect(), out, fail });
+  const code = await runCli(command.split(" "), {
+    connect: () => connect(),
+    out,
+    fail,
+    person: nobody,
+  });
   return { code, out, fail };
 };
 
@@ -160,16 +170,17 @@ describe("commands", () => {
   it("answers an unknown command with the usage, without reaching the app", async () => {
     const connectSpy = vi.fn();
     const fail = vi.fn();
-    expect(await runCli(["erase"], { connect: connectSpy, out: vi.fn(), fail })).toBe(2);
+    const io = { connect: connectSpy, out: vi.fn(), fail, person: nobody };
+    expect(await runCli(["nothing"], io)).toBe(2);
     expect(fail.mock.calls[0]?.[0]).toContain("status");
     expect(connectSpy).not.toHaveBeenCalled();
   });
 
-  it("fails with a sentence, not a stack, when the app refuses", async () => {
+  it("fails with a sentence, not a stack, when the app cannot be reached", async () => {
     await openApp();
     server?.close();
     const { code, fail } = await run("status");
-    expect(code).toBe(1);
+    expect(code).toBe(3);
     expect(fail).toHaveBeenCalledOnce();
   });
 });
@@ -201,7 +212,7 @@ describe("what a person reads", () => {
         ],
       }),
     ).toBe(
-      "Pochimail is ready.\nAccounts:\n  one: sign in again in the Pochimail window\n  two: 1 email new or changed",
+      "Pochimail is ready.\nAccounts:\n  one: sign in again with pochi accounts reconnect\n  two: 1 email new or changed",
     );
   });
 
