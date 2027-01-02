@@ -17,6 +17,7 @@ describe("worker architecture", () => {
         path === "@pochimail/accounts/model/account" ||
         path.startsWith("@pochimail/accounts/use-cases/") ||
         path === "@pochimail/workflows/events" ||
+        path === "@pochimail/kernel/errors" ||
         path === "@pochimail/kernel/ids" ||
         path === "@pochimail/kernel/result" ||
         path === "@pochimail/pipeline/event-bus" ||

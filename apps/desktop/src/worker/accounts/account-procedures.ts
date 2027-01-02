@@ -10,10 +10,10 @@ import { ListAccounts } from "@pochimail/accounts/use-cases/list-accounts";
 import type { RemoveAccount } from "@pochimail/accounts/use-cases/remove-account";
 import type { CancelSignal } from "@pochimail/kernel/common";
 import {
-  Cancelled,
+  type Cancelled,
   type InvalidStateError,
   NotFound,
-  StorageError,
+  type StorageError,
 } from "@pochimail/kernel/errors";
 import { AccountId } from "@pochimail/kernel/ids";
 import {
@@ -63,8 +63,8 @@ const failureOf = ({ reason }: SignInRefusal): SignInFailure =>
   reason === "cancelled" ? { status: "cancelled" } : { status: "failed", reason };
 
 const failureOfRemove = (error: StorageError | NotFound | Cancelled): RemoveOutcome => {
-  if (error instanceof NotFound) return { status: "failed", reason: "not-found" };
-  if (error instanceof StorageError) return { status: "failed", reason: "storage-unavailable" };
+  if (error.code === "storage.not_found") return { status: "failed", reason: "not-found" };
+  if (error.code === "storage.failed") return { status: "failed", reason: "storage-unavailable" };
   return { status: "failed", reason: "unknown" };
 };
 
@@ -72,8 +72,8 @@ const failureOfConnect = (
   error: StorageError | InvalidStateError | Cancelled,
   aborted: boolean,
 ): SignInFailure => {
-  if (aborted || error instanceof Cancelled) return { status: "cancelled" };
-  if (error instanceof StorageError) return { status: "failed", reason: "storage-unavailable" };
+  if (aborted || error.code === "operation.cancelled") return { status: "cancelled" };
+  if (error.code === "storage.failed") return { status: "failed", reason: "storage-unavailable" };
   return { status: "failed", reason: "unknown" };
 };
 
@@ -164,7 +164,9 @@ export const createAccountProcedures = (
       return declarationOf(found.value.provider).oauth === undefined
         ? { status: "password-needed" }
         : found.value;
-    return reconnectFailure(found.error instanceof NotFound ? "not-found" : "storage-unavailable");
+    return reconnectFailure(
+      found.error.code === "storage.not_found" ? "not-found" : "storage-unavailable",
+    );
   };
   const startScanWithoutFailingConnect = async (accountId: string) => {
     if (removing.has(accountId)) return;
