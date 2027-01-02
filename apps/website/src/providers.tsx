@@ -1,15 +1,16 @@
 import gmail from "@pochimail/ui/assets/providers/gmail.svg";
+import icloud from "@pochimail/ui/assets/providers/icloud-mail.png";
 import outlook from "@pochimail/ui/assets/providers/outlook.svg";
 import yahoo from "@pochimail/ui/assets/providers/yahoo-mail.png";
 import { Icon } from "@pochimail/ui/components/icon";
 import type { UserLocale } from "@pochimail/ui/i18n/messages.ts";
 import { t } from "./i18n.ts";
 
-/* A mailbox without a logo wears the envelope: Apple bars its icons on other sites. */
+/* A mailbox without a logo wears the envelope. */
 const NAMED = [
   ["Gmail", gmail],
   ["Outlook.com", outlook],
-  ["iCloud Mail", undefined],
+  ["iCloud Mail", icloud],
   ["Yahoo", yahoo],
 ] as const;
 
