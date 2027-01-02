@@ -11,3 +11,12 @@ it("falls back to a generic mail icon for a provider it has no mark for (guards 
   expect(icon?.getAttribute("data-provider")).toBe("generic");
   expect(icon?.getAttribute("aria-hidden")).toBe("true");
 });
+
+it.each(["gmail", "graph", "yahoo", "icloud"])(
+  "shows the mark of %s beside its account (guards a named provider falling back to the envelope)",
+  (provider) => {
+    const { container } = render(<ProviderIcon provider={provider} />);
+    const icon = container.querySelector("[data-slot=provider-icon]");
+    expect(icon?.getAttribute("data-provider")).toBe(provider);
+  },
+);
