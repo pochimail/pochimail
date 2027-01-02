@@ -173,7 +173,7 @@ export const createAccountsRuntime = (
       clock,
     }),
     connectAccount,
-    startScan: scanStarter(app, options.logger),
+    startScan: scanStarter(app),
   });
   const settings = storedSettings;
   const destinations = new ResolveDestinations({

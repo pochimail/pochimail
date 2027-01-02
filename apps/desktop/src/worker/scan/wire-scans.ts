@@ -12,6 +12,7 @@ import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import type { WorkflowUnitOfWork } from "@pochimail/workflows/ports/unit-of-work";
 import { RunScan } from "@pochimail/workflows/use-cases/run-scan";
 import { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
+import { causeName } from "#shared/cause-name.ts";
 import { yieldToEventLoop } from "#worker/common/yield-to-event-loop.ts";
 import { logScanFailure } from "./log-scan-failure.ts";
 
@@ -45,6 +46,8 @@ export function wireScans(deps: {
     clock,
     newJobId: adapters.newJobId,
     timer: adapters.timer,
+    onCrash: (cause) =>
+      adapters.logger.error(`scan crashed (${causeName(cause)})`, { operation: "scan" }),
     scanFor: (account, { announceFailure }) => {
       const run = new RunScan({
         announceFailure,

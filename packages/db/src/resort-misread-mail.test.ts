@@ -175,6 +175,7 @@ describe("healing mail sorted without its sender and subject", () => {
       resortFor: () => new ResortMisreadMail({ ...run, classifier: rules, pause: async () => {} }),
       flush: async () => {},
       onPastError: () => {},
+      onCrash: () => {},
     });
     await runner.run(ACCOUNT_1, live);
     await runner.idle();

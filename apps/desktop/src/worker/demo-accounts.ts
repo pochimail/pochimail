@@ -110,7 +110,7 @@ export function createDemoAccounts(deps: {
       preset: presetOf,
       server: async ({ address }) => ({ ...presetOf(address), server: null }),
     },
-    startScan: scanStarter(app, logger),
+    startScan: scanStarter(app),
     forgetTokens: () => undefined,
     stopScans: app.stopScans,
     forgetAccount: app.forgetAccount,

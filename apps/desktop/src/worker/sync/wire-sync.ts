@@ -18,6 +18,7 @@ import { ResortMisreadMail } from "@pochimail/workflows/use-cases/resort-misread
 import { RunIncrementalSync } from "@pochimail/workflows/use-cases/run-incremental-sync";
 import type { ScanRunner } from "@pochimail/workflows/use-cases/scan-runner";
 import { SyncRunner } from "@pochimail/workflows/use-cases/sync-runner";
+import { causeName } from "#shared/cause-name.ts";
 import type { EventOf } from "#shared/ipc/contract.ts";
 import { yieldToEventLoop } from "#worker/common/yield-to-event-loop.ts";
 import { watchConnection } from "./connectivity.ts";
@@ -100,6 +101,8 @@ export const wireSync = (deps: {
       }),
     onPastError: (code) =>
       adapters.logger.error("old mail not read", { code, operation: "sync.past" }),
+    onCrash: (cause) =>
+      adapters.logger.error(`sync crashed (${causeName(cause)})`, { operation: "sync.run" }),
     flush,
   });
   bus.subscribe("AccountConnected", (event) => syncs.reconnected(event.payload.accountId));

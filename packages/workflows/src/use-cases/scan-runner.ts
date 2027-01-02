@@ -45,6 +45,7 @@ interface ScanRunnerDeps {
     account: Account,
     options: { readonly announceFailure: boolean },
   ) => Pick<RunScan, "execute">;
+  readonly onCrash: (cause: unknown) => void;
 }
 
 export class ScanRunner {
@@ -240,7 +241,10 @@ export class ScanRunner {
               .execute(
                 { jobId: job.id, processedBefore: job.processed, startedAt: job.startedAt },
                 stop.signal,
-              ))().catch(() => undefined)
+              ))().catch((cause: unknown) => {
+            this.deps.onCrash(cause);
+            return undefined;
+          })
         : undefined;
       if (outcome?.ok) {
         job.processed = outcome.value.processed;
