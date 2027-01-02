@@ -16,8 +16,13 @@ import {
   StorageError,
 } from "@pochimail/kernel/errors";
 import { AccountId } from "@pochimail/kernel/ids";
+import {
+  ANY_SERVER,
+  declarationOf,
+  isRegistered,
+  serviceNamed,
+} from "@pochimail/providers/registry";
 import type { PasswordAccounts } from "#providers/adapters.ts";
-import { ANY_SERVER, declarationOf, isRegistered, serviceNamed } from "#providers/registry.ts";
 import { causeName } from "#shared/cause-name.ts";
 import type { EventOf, InputOf, OutputOf } from "#shared/ipc/contract.ts";
 import type { Handlers } from "#shared/ipc/server.ts";

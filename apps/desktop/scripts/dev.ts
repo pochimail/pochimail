@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { OAUTH_CONFIGS } from "#providers/registry.ts";
+import { OAUTH_CONFIGS } from "@pochimail/providers/registry";
 
 // Every sign-in's client id variable is in the same file, so one missing is enough to load it.
 const clientIds = OAUTH_CONFIGS.map((config) => config.clientIdEnv);

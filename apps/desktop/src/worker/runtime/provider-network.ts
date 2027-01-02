@@ -8,7 +8,7 @@ import {
 } from "@pochimail/net/egress/rate-limit";
 import { type FetchLike, platformFetch } from "@pochimail/net/oauth/http";
 import type { OAuthProviderConfig } from "@pochimail/net/oauth/providers";
-import { MAIL_HOSTS, PROVIDERS } from "#providers/registry.ts";
+import { MAIL_HOSTS, PROVIDERS } from "@pochimail/providers/registry";
 
 /** What tests put in place of the real network. */
 export interface ProviderNetworkOverrides {

@@ -1,6 +1,6 @@
 import { dirname } from "node:path";
+import { offered } from "@pochimail/providers/registry";
 import { e2eNetwork, e2eOpenBrowser } from "#providers/e2e-network.ts";
-import { offered } from "#providers/registry.ts";
 import { causeName } from "#shared/cause-name.ts";
 import { CLI_IDLE, CLI_SOCKET_ENABLED } from "#shared/cli-socket.ts";
 import { type DemoScale, demoScale } from "#shared/demo.ts";

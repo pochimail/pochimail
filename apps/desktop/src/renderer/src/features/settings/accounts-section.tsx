@@ -1,3 +1,4 @@
+import { registrationOf } from "@pochimail/providers/registry";
 import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
 import { Switch } from "@pochimail/ui/components/switch";
@@ -5,7 +6,6 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
-import { registrationOf } from "#providers/registry.ts";
 import {
   AccountActions,
   AccountGlyph,

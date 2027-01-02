@@ -54,7 +54,7 @@ Boundaries: main holds no mail and hands a `MessagePort` to renderer and worker,
 Accepted risks: a same-user process can write the database file, and decrypted memory can reach swap. A compromised renderer can approve actions (a token for `cleanup.apply` would come from the same renderer); delete stays Trash-only and undoable. The smoke hook needs control of the environment.
 
 ## Network allow-list
-Enforced by `session.webRequest` on the default session and by each `packages/net` client on every request and redirect; utility processes have no session filter. Mail hosts: `apps/desktop/src/providers/`. No wildcard or plaintext HTTP; blocked requests log the host only. Adding a host: update this table and ask the maintainer.
+Enforced by `session.webRequest` on the default session and by each `packages/net` client on every request and redirect; utility processes have no session filter. Mail hosts: `packages/providers`. No wildcard or plaintext HTTP; blocked requests log the host only. Adding a host: update this table and ask the maintainer.
 
 | Host | Why |
 |---|---|

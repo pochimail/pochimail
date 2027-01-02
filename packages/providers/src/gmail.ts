@@ -1,4 +1,4 @@
-import type { ProviderDeclaration } from "#providers/declaration-types.ts";
+import type { ProviderDeclaration } from "./declaration-types.ts";
 
 export const gmail = {
   id: "gmail",

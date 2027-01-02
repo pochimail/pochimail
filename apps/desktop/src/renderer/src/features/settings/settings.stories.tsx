@@ -1,9 +1,9 @@
+import { registrationOf } from "@pochimail/providers/registry";
 import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
 import { Masthead, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type * as React from "react";
-import { registrationOf } from "#providers/registry.ts";
 import {
   AccountActions,
   AccountGlyph,

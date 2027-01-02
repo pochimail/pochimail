@@ -1,11 +1,11 @@
 import type { Account } from "@pochimail/accounts/model/account";
 import { resolvePreset } from "@pochimail/imap/presets";
+import { declarationOf, gmail, graph, imap } from "@pochimail/providers/registry";
 import type { AccountAdapter, ProviderAdapter } from "#providers/adapter-types.ts";
 import { createGmailAdapter } from "#providers/gmail/adapter.ts";
 import { createGraphAdapter } from "#providers/graph/adapter.ts";
 import { createImapAccounts, type ImapAccountsDeps } from "#providers/imap/adapter.ts";
 import { createOAuthWiring, type OAuthWiringDeps } from "#providers/oauth-wiring.ts";
-import { declarationOf, gmail, graph, imap } from "#providers/registry.ts";
 
 /** The registration that names an account: its service when the app knows it by address. */
 export const registrationIdOf = ({ provider, address }: Account): string =>

@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { OAUTH_CONFIGS } from "#providers/registry.ts";
+import { OAUTH_CONFIGS } from "@pochimail/providers/registry";
 import { type DemoScale, demoSwitches } from "#shared/demo.ts";
 import { e2eSeamEnv } from "#shared/e2e-seam.ts";
 

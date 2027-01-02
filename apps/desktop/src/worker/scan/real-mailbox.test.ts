@@ -1,7 +1,7 @@
 // Guards: a first read that a real Gmail account cannot get through, or that fails without saying why.
 
+import { gmail } from "@pochimail/providers/registry";
 import { afterEach, expect, it } from "vitest";
-import { gmail } from "#providers/registry.ts";
 import {
   closeHarnesses,
   eventually,

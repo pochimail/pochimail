@@ -15,6 +15,7 @@ A layer imports only what its row allows. `.dependency-cruiser.cjs` enforces it 
 | Base | `kernel`: Result, ids, errors, clock, event envelope | nothing |
 | Domain | `accounts`, `mailbox`, `classification`, `cleanup`, `actions`, `documents` | `kernel`, `zod`; never another domain, only ids and events |
 | Infrastructure | `logger`, `pipeline` (event bus, jobs, outbox, scheduling) | `kernel`; `pipeline` also `logger` |
+|Registrations|`providers`|`net` types|
 | Adapters | `db` (one encrypted SQLite file), `net` (allow-listed HTTP, OAuth), `gmail`, `graph`, `imap`, `ai` | the domains whose ports they implement, `kernel`, `logger`; never another adapter except `gmail`/`graph`/`imap` → `net` |
 | Workflows | `workflows`: events → commands | domains, `pipeline`; the only place domains meet |
 | Testing | `testing`: in-memory adapters, fixture mailbox, contract suites | anything, in tests only |
@@ -26,7 +27,7 @@ A layer imports only what its row allows. `.dependency-cruiser.cjs` enforces it 
 ## Inside a package
 - Domain: `model/`, `ports/`, `policies/`, `use-cases/`, `events.ts`, `testing/` (its in-memory adapters).
 - `db/src`: one folder per domain, plus `jobs/`, `read-models/` and `shared/` (the SQL helpers). Folders never import each other.
-- `desktop/src/worker`: one folder per feature (`accounts`, `activity`, `cleanup`, `documents`, `learning`, `models`, `review`, `scan`, `signals`, `sync`, …) with its procedures, one `wire-*.ts` and tests. `common/`: what two features share. `runtime/`: real adapters. `app.ts` composes. Features never import each other. `src/providers` registers providers.
+- `desktop/src/worker`: one folder per feature (`accounts`, `activity`, `cleanup`, `documents`, `learning`, `models`, `review`, `scan`, `signals`, `sync`, …) with its procedures, one `wire-*.ts` and tests. `common/`: what two features share. `runtime/`: real adapters. `app.ts` composes. Features never import each other. `src/providers`: adapters.
 
 ## Processes
 | Process | Does |

@@ -1,11 +1,11 @@
-import { fastmail } from "#providers/fastmail/declaration.ts";
-import { gmail } from "#providers/gmail/declaration.ts";
-import { gmx } from "#providers/gmx/declaration.ts";
-import { graph } from "#providers/graph/declaration.ts";
-import { icloud } from "#providers/icloud/declaration.ts";
-import { imap } from "#providers/imap/declaration.ts";
-import { yahoo } from "#providers/yahoo/declaration.ts";
 import type { MailService, ProviderDeclaration, Registration } from "./declaration-types.ts";
+import { fastmail } from "./fastmail.ts";
+import { gmail } from "./gmail.ts";
+import { gmx } from "./gmx.ts";
+import { graph } from "./graph.ts";
+import { icloud } from "./icloud.ts";
+import { imap } from "./imap.ts";
+import { yahoo } from "./yahoo.ts";
 
 export { gmail, graph, imap };
 

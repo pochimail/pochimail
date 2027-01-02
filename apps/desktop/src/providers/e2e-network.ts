@@ -1,7 +1,7 @@
+import { gmail } from "@pochimail/providers/registry";
 import { causeName } from "#shared/cause-name.ts";
 import { e2eSeam } from "#shared/e2e-seam.ts";
 import type { AccountsRuntimeOptions } from "#worker/runtime/accounts-runtime.ts";
-import { gmail } from "./registry.ts";
 
 const API_ORIGIN = `https://${gmail.hosts[0]}`;
 

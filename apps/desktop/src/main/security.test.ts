@@ -4,9 +4,9 @@ import { pathToFileURL } from "node:url";
 import { FuseV1Options } from "@electron/fuses";
 import { createHostAllowlist } from "@pochimail/net/egress/allowlist";
 import { BlockedHostError, createHttpClient } from "@pochimail/net/egress/http-client";
+import { MAIL_HOSTS } from "@pochimail/providers/registry";
 import type { WebContents } from "electron";
 import { describe, expect, it } from "vitest";
-import { MAIL_HOSTS } from "#providers/registry.ts";
 import { buildCsp } from "#shared/csp.ts";
 import { fuses } from "./fuses.ts";
 import {

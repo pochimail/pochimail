@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
+import { offered } from "@pochimail/providers/registry";
 import { Dialog, DialogContent } from "@pochimail/ui/components/dialog";
 import { I18nProvider } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
-import { offered } from "#providers/registry.ts";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { createRpcClient } from "#shared/ipc/client.ts";
 import type { InputOf } from "#shared/ipc/contract.ts";

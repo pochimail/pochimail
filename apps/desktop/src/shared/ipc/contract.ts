@@ -1,8 +1,8 @@
 import { digestFiguresSchema } from "@pochimail/cleanup/model/digest";
 import { documentFoldersSchema } from "@pochimail/documents/model/folders";
 import { documentLayoutSchema } from "@pochimail/documents/model/layout";
+import { PROVIDERS, REGISTRATIONS, SERVICES } from "@pochimail/providers/registry";
 import { z } from "zod";
-import { PROVIDERS, REGISTRATIONS, SERVICES } from "#providers/registry.ts";
 import { labelFoldersSchema, SETTINGS_LOCALES, THEMES, TIDY_CADENCES } from "#shared/settings.ts";
 import { cleanupMutations, cleanupQueries } from "./cleanup-contract.ts";
 import { connectionsMutations, connectionsQueries } from "./connections-contract.ts";

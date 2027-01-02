@@ -1,3 +1,9 @@
+import {
+  ANY_SERVER,
+  REGISTRATIONS,
+  registrationOf,
+  serviceNamed,
+} from "@pochimail/providers/registry";
 import { Button } from "@pochimail/ui/components/button";
 import { DialogClose, DialogHeader, DialogTitle } from "@pochimail/ui/components/dialog";
 import { Icon } from "@pochimail/ui/components/icon";
@@ -7,7 +13,6 @@ import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { z } from "zod";
 import { brandOf } from "#providers/brands.ts";
-import { ANY_SERVER, REGISTRATIONS, registrationOf, serviceNamed } from "#providers/registry.ts";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import {
   type MailServer,

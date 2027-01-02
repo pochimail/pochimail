@@ -1,5 +1,5 @@
+import { REGISTRATIONS, registrationOf } from "@pochimail/providers/registry";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { REGISTRATIONS, registrationOf } from "#providers/registry.ts";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import type { RpcClient } from "#shared/ipc/client.ts";

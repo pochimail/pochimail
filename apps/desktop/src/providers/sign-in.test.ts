@@ -5,6 +5,7 @@ import type { SignInRequest } from "@pochimail/accounts/ports/mail-sign-in";
 import { createInMemorySecretStore } from "@pochimail/accounts/testing/in-memory-secret-store";
 import { WorkspaceId } from "@pochimail/kernel/ids";
 import { ok, unwrap } from "@pochimail/kernel/result";
+import { gmail, graph, imap, PROVIDERS } from "@pochimail/providers/registry";
 import { createFakeGraphServer } from "@pochimail/testing/fake-graph-server";
 import {
   FAKE_IMAP_PASSWORD,
@@ -15,7 +16,6 @@ import { startFakeOAuthServer } from "@pochimail/testing/fake-oauth-server";
 import { loopbackFetch } from "@pochimail/testing/loopback-fetch";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createMailAdapters } from "#providers/adapters.ts";
-import { gmail, graph, imap, PROVIDERS } from "#providers/registry.ts";
 import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
 import { createProviderNetwork } from "#worker/runtime/provider-network.ts";
 

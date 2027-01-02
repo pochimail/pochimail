@@ -1,4 +1,4 @@
-import type { MailService } from "#providers/declaration-types.ts";
+import type { MailService } from "./declaration-types.ts";
 
 export const yahoo = {
   id: "yahoo",
