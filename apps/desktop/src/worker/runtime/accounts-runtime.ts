@@ -136,6 +136,7 @@ export const createAccountsRuntime = (
       ? {}
       : { clearClassifierCache: options.clearClassifierCache }),
     providerFor,
+    historyFor: providerFor,
     displayFor: providerFor,
     documents: {
       store: documentStore,
@@ -175,6 +176,8 @@ export const createAccountsRuntime = (
     }),
     connectAccount,
     startScan: scanStarter(app),
+    awaitsChoice: app.awaitsChoice,
+    deliverEvents: app.deliverEvents,
   });
   const settings = storedSettings;
   const destinations = new ResolveDestinations({

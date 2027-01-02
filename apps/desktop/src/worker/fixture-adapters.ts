@@ -24,6 +24,7 @@ import {
 } from "@pochimail/testing/fixture-mailbox/mailbox-reader";
 import { createInMemoryJobQueue } from "@pochimail/testing/in-memory-job-queue";
 import { createInMemoryUnitOfWork } from "@pochimail/testing/in-memory-store";
+import { scanCursorCodec } from "@pochimail/workflows/jobs/scan-pipeline";
 import { DEMO_SEED, type DemoScale } from "#shared/demo.ts";
 import { DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
 import type { WorkerAdapters } from "./app.ts";
@@ -42,6 +43,8 @@ import {
 import { createDemoMailboxes } from "./demo-mailboxes.ts";
 import { ALWAYS_VISIBLE } from "./environment/static-environment.ts";
 import { createInMemorySettingsStore } from "./settings/in-memory-settings-store.ts";
+
+type Tx = Parameters<Parameters<ReturnType<typeof createInMemoryUnitOfWork>["uow"]["run"]>[0]>[0];
 
 interface FixtureAdapterOptions {
   readonly scale: DemoScale;
@@ -147,6 +150,21 @@ function demoHistoryEntries(workspaceId: string, picked: readonly DemoPick[]): A
   return entries;
 }
 
+/** Connected before the demo opens, with all of their mail asked for. */
+async function connectBeforehand(tx: Tx, accounts: readonly Account[]) {
+  for (const account of accounts) {
+    const saved = await tx.repositories.accounts.save(account);
+    if (!saved.ok) return saved;
+    const chosen = await tx.repositories.cursors.set(
+      account.workspaceId,
+      account.id,
+      scanCursorCodec.encode({ scope: "demo-chosen", token: "" }),
+    );
+    if (!chosen.ok) return chosen;
+  }
+  return { ok: true as const, value: undefined };
+}
+
 export async function createFixtureAdapters(
   options: FixtureAdapterOptions,
 ): Promise<FixtureAdapters> {
@@ -169,10 +187,8 @@ export async function createFixtureAdapters(
   const libraryAccount = accounts[0]?.id;
   const picked = first === undefined ? [] : pickDemoHistory(mailbox, first);
   const seeded = await store.uow.run(async (tx) => {
-    for (const account of options.firstRun === true ? [] : accounts) {
-      const saved = await tx.repositories.accounts.save(account);
-      if (!saved.ok) return saved;
-    }
+    const connected = await connectBeforehand(tx, options.firstRun === true ? [] : accounts);
+    if (!connected.ok) return connected;
     const stored = await tx.repositories.messages.upsertMany(picked.map((p) => p.message));
     if (!stored.ok) return stored;
     for (const entry of demoHistoryEntries(mailbox.workspaceId, picked)) {
@@ -235,6 +251,7 @@ export async function createFixtureAdapters(
       if (account.id !== libraryAccount) return provider;
       return withDemoCompanyMail(provider, { workspaceId, accountId: account.id }, FIXTURE_NOW);
     },
+    historyFor: (account) => mailboxOf(account).history,
     displayFor: (account) => mailboxOf(account).reader,
     activity: ALWAYS_VISIBLE,
     documents: await createDemoDocuments({

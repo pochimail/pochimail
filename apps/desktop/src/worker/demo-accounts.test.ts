@@ -46,6 +46,7 @@ const start = async (env: Record<string, string> = {}) => {
   const connect = async (provider: "gmail" | "graph") => {
     const outcome = await client.call("accounts.connect", { provider });
     if (outcome.status !== "connected") throw new Error(`connect answered ${outcome.status}`);
+    await client.call("scan.start", { accountId: outcome.accountId });
     return outcome.accountId;
   };
   const addresses = async () =>

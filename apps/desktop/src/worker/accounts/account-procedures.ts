@@ -36,6 +36,10 @@ interface AccountProcedureDeps extends WebPageProcedureDeps {
   /** What the Connect list offers in this build. */
   readonly available: string[];
   readonly startScan: (accountId: string) => Promise<{ readonly jobId: string }>;
+  /** A new account waits for its owner to say how far back to read. */
+  readonly awaitsChoice: (accountId: string) => Promise<boolean>;
+  /** No scan starts for a waiting account, so its connection is announced here. */
+  readonly deliverEvents: () => Promise<void>;
   readonly forgetTokens: (accountId: string) => void;
   readonly stopScans: (accountId: string) => Promise<void>;
   readonly forgetAccount: (accountId: string) => Promise<void>;
@@ -171,7 +175,8 @@ export const createAccountProcedures = (
   const startScanWithoutFailingConnect = async (accountId: string) => {
     if (removing.has(accountId)) return;
     try {
-      await deps.startScan(accountId);
+      if (await deps.awaitsChoice(accountId)) await deps.deliverEvents();
+      else await deps.startScan(accountId);
     } catch (cause) {
       deps.logger.error(`scan could not start (${causeName(cause)})`, { operation: "scan" });
     }

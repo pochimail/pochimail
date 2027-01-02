@@ -100,6 +100,8 @@ it("connecting starts the first scan on the real database, tells the renderer an
   expect(handedKey.every((byte) => byte === 0)).toBe(true);
   const outcome = await runtime.handlers.procedures["accounts.connect"]?.({ provider: "gmail" });
   expect(outcome?.status).toBe("connected");
+  if (outcome?.status !== "connected") return;
+  await runtime.handlers.procedures["scan.start"]?.({ accountId: outcome.accountId });
   await runtime.idle();
   await vi.waitFor(() => expect(events.some((e) => e.type === "ScanCompleted")).toBe(true));
   expect(events.find((e) => e.type === "ScanCompleted")).toMatchObject({ processed: 3 });

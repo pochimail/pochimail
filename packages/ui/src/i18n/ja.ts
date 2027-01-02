@@ -22,6 +22,7 @@ import { overviewMailboxMessages } from "./overview-mailbox-messages.ts";
 import { overviewMessages } from "./overview-messages.ts";
 import { overviewPlanMessages } from "./overview-plan-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
+import { readDepthMessages } from "./read-depth-messages.ts";
 import { reviewListMessages } from "./review-list-messages.ts";
 import { scanMessages } from "./scan-messages.ts";
 import { sectionConfirmMessages } from "./section-confirm-messages.ts";
@@ -37,6 +38,7 @@ export const ja = {
   ...sizeMessages.ja,
   ...errorMessages.ja,
   ...scanMessages.ja,
+  ...readDepthMessages.ja,
   ...reviewListMessages.ja,
   ...sectionMessages.ja,
   ...sectionPlanMessages.ja,
@@ -82,10 +84,6 @@ export const ja = {
   "setup.connected": entry("接続しました。", []),
   "setup.useMeanwhile": entry("読んでいる間もアプリは使えます。", []),
   "setup.start": entry("メールボックスを読む", []),
-  "setup.error": entry(
-    "メールの確認を開始できませんでした。もう一度試すか、Pochimailを終了して開き直してください。",
-    [],
-  ),
 
   "documents.title": entry("書類", []),
 

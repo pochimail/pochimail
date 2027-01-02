@@ -7,6 +7,7 @@
 
 Pochimail is a free, open-source desktop app that tidies your email on your own computer. It runs on macOS, Windows and Linux, and helps you:
 
+- choose how far back it reads
 - see who is waiting on you
 - see where you have accounts, subscriptions and orders
 - clean up what you approve

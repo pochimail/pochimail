@@ -22,6 +22,8 @@ const record =
     return output;
   };
 
+const READ = ["scan", { accountId: "c" }];
+
 const app = (overrides: Handlers["procedures"] = {}): Handlers => ({
   procedures: {
     "app.state": () => ({
@@ -41,6 +43,7 @@ const app = (overrides: Handlers["procedures"] = {}): Handlers => ({
     "accounts.reconnect": record("reconnect", { status: "password-needed" as const }),
     "accounts.remove": record("remove", { status: "removed" as const, remoteRevoked: false }),
     "accounts.cancelConnect": record("cancel", undefined),
+    "scan.start": record("scan", { jobId: "j" }),
     ...overrides,
   },
   subscriptions: {},
@@ -110,7 +113,7 @@ describe("pochi accounts", () => {
   });
 
   it.each([
-    [["y"], 0, [["connect", { provider: "gmail" }]]],
+    [["y"], 0, [["connect", { provider: "gmail" }], READ]],
     [[""], 4, []],
     [[], 4, []],
   ])("opens a sign-in page only after a yes: %j", async (typed, code, expected) => {
@@ -149,7 +152,10 @@ describe("pochi accounts", () => {
     expect(done.code).toBe(0);
     expect(done.asked.at(-1)).toEqual({ question: "App password: ", hidden: true });
     expect(done.said.join()).toContain("Create app password");
-    expect(calls).toEqual([["connect", { provider: "yahoo", address: ADDRESS, password: SECRET }]]);
+    expect(calls).toEqual([
+      ["connect", { provider: "yahoo", address: ADDRESS, password: SECRET }],
+      READ,
+    ]);
     expect(done.out + done.said.join()).not.toContain(SECRET);
   });
 
@@ -157,6 +163,7 @@ describe("pochi accounts", () => {
     const done = await run("accounts add imap --json", [ADDRESS, SERVER.host, "", "y", SECRET]);
     expect(calls).toEqual([
       ["connect", { provider: "imap", address: ADDRESS, password: SECRET, server: SERVER }],
+      READ,
     ]);
     expect(JSON.parse(done.out)).toEqual({ status: "connected", accountId: "c" });
   });
@@ -179,6 +186,7 @@ describe("pochi accounts", () => {
         "connect",
         { provider: "imap", address: "other@example.test", password: SECRET, server: SERVER },
       ],
+      READ,
     ]);
   });
 

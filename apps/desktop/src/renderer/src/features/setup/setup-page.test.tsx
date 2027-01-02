@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { bundledManifest } from "@pochimail/ai/manifest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { App } from "#renderer/app/app.tsx";
 import { createAppRouter } from "#renderer/router.tsx";
@@ -18,19 +18,12 @@ afterEach(() => {
 });
 
 type Options = {
-  failScanOnce?: string[];
-  holdScan?: boolean;
+  uncounted?: boolean;
   models?: ModelsStatus;
 };
 
 const harness = (opts: Options = {}) => {
-  const failScan = new Set(opts.failScanOnce ?? []);
-  let releaseScan = () => {};
-  const scanGate = opts.holdScan
-    ? new Promise<void>((resolve) => {
-        releaseScan = resolve;
-      })
-    : Promise.resolve();
+  const chosen = new Set<string>();
   const calls: string[] = [];
   const { port1, port2 } = new MessageChannel();
   port1.start();
@@ -72,11 +65,26 @@ const harness = (opts: Options = {}) => {
         promotion: 0,
       }),
       "settings.get": () => ({ notifications: true }),
-      "scan.start": async ({ accountId }) => {
-        await scanGate;
-        calls.push(`scan.start:${accountId}`);
-        if (failScan.delete(accountId)) throw new Error("provider down");
-        return { jobId: "job-1" };
+      "reading.accounts": () =>
+        ["acc-1", "acc-2"].map((accountId) => ({
+          accountId,
+          state: chosen.has(accountId) ? ("reading" as const) : ("waiting" as const),
+          since: null,
+          minutesLeft: null,
+        })),
+      "reading.count": () => ({
+        status: opts.uncounted ? ("unavailable" as const) : ("counted" as const),
+        read: null,
+        depths: [117, 373, 649, 1119, 2433, 5002].map((found, i) => ({
+          since: i === 5 ? null : `${2026 - i}-01-01T00:00:00.000Z`,
+          count: opts.uncounted ? null : found,
+          minutes: null,
+        })),
+      }),
+      "reading.start": ({ accountId, depth }) => {
+        calls.push(`reading.start:${accountId}:${depth}`);
+        chosen.add(accountId);
+        return undefined;
       },
     },
     subscriptions: { "app.events": () => undefined, "scan.progress": () => undefined },
@@ -90,7 +98,6 @@ const harness = (opts: Options = {}) => {
   return {
     router,
     calls,
-    releaseScan: () => releaseScan(),
   };
 };
 
@@ -99,6 +106,13 @@ beforeAll(async () => {
   await screen.findByRole("button", { name: "Read my mailbox" }, { timeout: 30_000 });
   cleanup();
 }, 60_000);
+
+/** The button waits for the accounts to load before it can ask about them. */
+const press = async () => {
+  const button = await screen.findByRole("button", { name: "Read my mailbox" });
+  await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false));
+  fireEvent.click(button);
+};
 
 describe("Setup screen", () => {
   // Guards: Setup asking a question or an autonomy mode again (ADR 0021), or losing the address.
@@ -141,44 +155,43 @@ describe("Setup screen", () => {
     );
   });
 
-  it("Read my mailbox starts every account's scan and opens Overview (guards a user left on Setup or sent back to it)", async () => {
+  // Guards: reading before the user said how far back, or a user left on Setup afterwards.
+  it("asks how far back for each account, then opens Overview", async () => {
     const h = harness();
-    fireEvent.click(await screen.findByRole("button", { name: "Read my mailbox" }));
+    await press();
+    for (const address of ["a@example.test", "b@example.test"]) {
+      await screen.findByRole("dialog", { name: "How far back should I read?" });
+      await screen.findByText(address);
+      expect(await screen.findByText("1,119")).toBeTruthy();
+      fireEvent.click(
+        within(screen.getByRole("dialog")).getByRole("button", { name: "Read my mailbox" }),
+      );
+      await waitFor(() => expect(h.calls.at(-1)).toContain("reading.start"));
+    }
     await waitFor(() => expect(screen.getByRole("heading", { name: "Overview" })).toBeTruthy());
-    expect(h.calls).toEqual(["scan.start:acc-1", "scan.start:acc-2"]);
+    expect(h.calls).toEqual(["reading.start:acc-1:12", "reading.start:acc-2:12"]);
     expect(h.router.history.canGoBack()).toBe(false);
   });
 
-  it("shows reading while the scan-start calls run (guards an unused pose)", async () => {
-    const h = harness({ holdScan: true });
-    const pose = () => document.querySelector('[data-slot="pochi"]')?.getAttribute("data-pose");
-    fireEvent.click(await screen.findByRole("button", { name: "Read my mailbox" }));
-    await waitFor(() => expect(pose()).toBe("reading"));
-    h.releaseScan();
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Overview" })).toBeTruthy());
+  // Guards: a mailbox that cannot be counted showing a guess, or not letting the user read it.
+  it("reads the depth picked where nothing can be counted", async () => {
+    const h = harness({ uncounted: true });
+    await press();
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText(/I can’t count these before reading/);
+    expect(within(dialog).queryByText("Emails")).toBeNull();
+    fireEvent.click(within(dialog).getByRole("radio", { name: "3 months" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Read my mailbox" }));
+    await waitFor(() => expect(h.calls).toEqual(["reading.start:acc-1:3"]));
   });
 
-  it("a double click on Read my mailbox starts each scan once (guards duplicate scans)", async () => {
+  it("reads nothing when the question is cancelled", async () => {
     const h = harness();
-    const button = await screen.findByRole("button", { name: "Read my mailbox" });
-    fireEvent.click(button);
-    fireEvent.click(button);
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Overview" })).toBeTruthy());
-    expect(h.calls.filter((call) => call.startsWith("scan.start"))).toEqual([
-      "scan.start:acc-1",
-      "scan.start:acc-2",
-    ]);
-  });
-
-  it("a retry after one account's scan failed starts only that account (guards a duplicate scan on the account that already runs)", async () => {
-    const h = harness({ failScanOnce: ["acc-2"] });
-    fireEvent.click(await screen.findByRole("button", { name: "Read my mailbox" }));
-    await screen.findByRole("alert");
-    expect(screen.queryByRole("heading", { name: "Overview" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Read my mailbox" }));
-    await waitFor(() => expect(screen.getByRole("heading", { name: "Overview" })).toBeTruthy());
-    expect(h.calls.filter((call) => call === "scan.start:acc-1")).toHaveLength(1);
-    expect(h.calls.filter((call) => call === "scan.start:acc-2")).toHaveLength(2);
+    await press();
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(h.calls).toEqual([]);
+    expect(screen.getByRole("heading", { level: 1, name: "Connected." })).toBeTruthy();
   });
 
   // Guards: Setup asking for a model choice or naming a model, tier or file, and no sign of the download.

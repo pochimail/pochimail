@@ -21,6 +21,7 @@ import { overviewMailboxMessages } from "./overview-mailbox-messages.ts";
 import { overviewMessages } from "./overview-messages.ts";
 import { overviewPlanMessages } from "./overview-plan-messages.ts";
 import { pochimailNotificationMessages } from "./pochimail-notification-messages.ts";
+import { readDepthMessages } from "./read-depth-messages.ts";
 import { reviewListMessages } from "./review-list-messages.ts";
 import { scanMessages } from "./scan-messages.ts";
 import { sectionConfirmMessages } from "./section-confirm-messages.ts";
@@ -49,6 +50,7 @@ export const messages = {
   ...sizeMessages.en,
   ...errorMessages.en,
   ...scanMessages.en,
+  ...readDepthMessages.en,
   ...reviewListMessages.en,
   ...sectionMessages.en,
   ...sectionPlanMessages.en,
@@ -90,10 +92,6 @@ export const messages = {
   "setup.connected": entry("Connected.", []),
   "setup.useMeanwhile": entry("You can use the app while I read.", []),
   "setup.start": entry("Read my mailbox", []),
-  "setup.error": entry(
-    "I couldn’t start checking your email. Try again, or quit Pochimail and reopen it.",
-    [],
-  ),
   "documents.title": entry("Documents", []),
   "activity.title": entry("Activity", []),
   "settings.title": entry("Settings", []),

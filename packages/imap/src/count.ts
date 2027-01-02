@@ -1,33 +1,24 @@
 import type { MailProviderError } from "@pochimail/actions/ports/mail-commands";
 import { ProviderFailed } from "@pochimail/kernel/errors";
+import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
+import { isWithin } from "@pochimail/mailbox/policies/read-depth";
 import type { MailCountPage, ReadSince } from "@pochimail/mailbox/ports/mail-history";
 import type { ImapConnection } from "@pochimail/net/egress/imap-connection";
-import { readFolders } from "./folders.ts";
-import type { Identity } from "./mapping.ts";
-import { DEFAULT_PAGE_SIZE, read } from "./sync.ts";
+import { ENVELOPE, readFolders } from "./folders.ts";
+import { type Identity, toIncoming } from "./mapping.ts";
+import { fetchReadable } from "./readable.ts";
+import { searchDates } from "./sync.ts";
+
+const BATCH = 1_000;
+
+/** The one date that takes in all the others; null when one of them is everything. */
+const oldestOf = (since: readonly ReadSince[]): ReadSince =>
+  since.includes(null) ? null : ([...since].sort()[0] ?? null);
 
 /**
- * No limit is published, so the pace is timed: the headers of the newest mail are fetched as a read
- * would, and dropped.
- */
-async function paceOf(
-  connection: ImapConnection,
-  path: string,
-  identity: Identity,
-): Promise<number> {
-  await connection.mailboxOpen(path, { readOnly: true });
-  const found = (await connection.search({ all: true }, { uid: true })) || [];
-  const newest = found.sort((a, b) => a - b).slice(-DEFAULT_PAGE_SIZE);
-  const started = performance.now();
-  await read(connection, newest, identity, { pastFirstPage: true });
-  const elapsed = Math.max(performance.now() - started, 1);
-  return Math.max(1, Math.round((newest.length * 60_000) / elapsed));
-}
-
-/**
- * Every folder that is read, in one call. A message in two folders counts twice, and the server
- * compares whole days, so the figures are close rather than exact.
+ * Every folder that is read, in one call. A search counts a copy twice and compares whole days,
+ * so envelopes are fetched, mapped as a read maps them, and dropped: one id is one email.
  */
 export async function countSince(
   connection: ImapConnection,
@@ -35,24 +26,29 @@ export async function countSince(
   identity: Identity,
 ): Promise<Result<MailCountPage, MailProviderError>> {
   const { kept } = await readFolders(connection);
-  const found = since.map(() => 0);
-  let largest = { path: "INBOX", holds: 0 };
+  const received = new Map<MessageId, string>();
+  const query = searchDates(oldestOf(since));
   for (const path of kept) {
     const { exists } = await connection.mailboxOpen(path, { readOnly: true });
     if (exists === 0) continue;
-    if (exists > largest.holds) largest = { path, holds: exists };
-    for (const [i, date] of since.entries()) {
-      const matched =
-        date === null
-          ? undefined
-          : await connection.search({ since: new Date(date) }, { uid: true });
-      if (matched === false) return err(new ProviderFailed("The mail server refused the search"));
-      found[i] = (found[i] ?? 0) + (matched?.length ?? exists);
+    const uids = await connection.search({ all: true, ...query }, { uid: true });
+    if (!uids) return err(new ProviderFailed("The mail server refused the search"));
+    for (let start = 0; start < uids.length; start += BATCH) {
+      const batch = uids.slice(start, start + BATCH);
+      const { fetched } = await fetchReadable(connection, batch, ENVELOPE);
+      for (const raw of fetched) {
+        const message = toIncoming(raw, identity);
+        if (message) received.set(message.id, message.receivedAt);
+      }
     }
   }
+  const dates = [...received.values()];
   return ok({
-    depths: found.map((count) => ({ found: count, final: true })),
-    perMinute: await paceOf(connection, largest.path, identity),
+    depths: since.map((date) => ({
+      found: dates.filter((receivedAt) => isWithin(receivedAt, date)).length,
+      final: true,
+    })),
+    perMinute: null,
     next: null,
   });
 }

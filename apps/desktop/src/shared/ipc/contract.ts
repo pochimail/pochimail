@@ -10,8 +10,9 @@ import { documentsMutations, documentsQueries } from "./documents-contract.ts";
 import { mailboxQueries } from "./mailbox-contract.ts";
 import { modelsEvents, modelsMutations, modelsQueries } from "./models-procedures.ts";
 import { overviewQueries } from "./overview-contract.ts";
+import { readingMutations, readingQueries } from "./reading-contract.ts";
 import { reviewMutations, reviewQueries } from "./review-contract.ts";
-import { accountId, count, lostSignIn, SCAN_FAILURES } from "./schema-parts.ts";
+import { accountId, count, jobId, lostSignIn, SCAN_FAILURES } from "./schema-parts.ts";
 import { syncChangedEvent, syncMutations, syncQueries } from "./sync-contract.ts";
 
 const oneOf = (entries: readonly { readonly id: string }[]) =>
@@ -22,7 +23,6 @@ const signsInByBrowser = PROVIDERS.filter((entry) => entry.oauth !== undefined);
 const takesPassword = REGISTRATIONS.filter(
   (entry) => !signsInByBrowser.some(({ id }) => id === entry.id),
 );
-const jobId = z.string().min(1).max(200);
 const actionId = z.string().min(1).max(200);
 const themeSchema = z.enum(THEMES);
 const localeSchema = z.enum(SETTINGS_LOCALES);
@@ -34,6 +34,7 @@ const queries = {
   ...documentsQueries,
   ...overviewQueries,
   ...connectionsQueries,
+  ...readingQueries,
   "accounts.list": {
     input: z.undefined(),
     output: z
@@ -142,6 +143,7 @@ const mutations = {
   ...reviewMutations,
   ...documentsMutations,
   ...connectionsMutations,
+  ...readingMutations,
   "accounts.connect": {
     input: z.union([
       /** Signs in on the provider's own page. */
@@ -198,18 +200,6 @@ const mutations = {
   },
   "accounts.cancelConnect": {
     input: z.undefined(),
-    output: z.undefined(),
-  },
-  "scan.start": {
-    input: z.object({ accountId }),
-    output: z.object({ jobId }),
-  },
-  "scan.pause": {
-    input: z.object({ jobId }),
-    output: z.undefined(),
-  },
-  "scan.resume": {
-    input: z.object({ jobId }),
     output: z.undefined(),
   },
   ...syncMutations,

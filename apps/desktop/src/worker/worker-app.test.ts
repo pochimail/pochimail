@@ -6,7 +6,7 @@ import {
 import { createGroundTruthClassifier } from "@pochimail/classification/testing/ground-truth-classifier";
 import { DiscoverTopics } from "@pochimail/classification/use-cases/discover-topics";
 import { AccountId, MessageId } from "@pochimail/kernel/ids";
-import { unwrap } from "@pochimail/kernel/result";
+import { ok, unwrap } from "@pochimail/kernel/result";
 import { createLogger } from "@pochimail/logger/logger";
 import { createFakeClock } from "@pochimail/testing/fake-clock";
 import { createFakeMailProvider } from "@pochimail/testing/fake-mail-provider";
@@ -67,6 +67,14 @@ const connect = async (options: { classifier?: Classifier; adapters?: WorkerAdap
 const FIRST_ACCOUNT = mailbox.accounts[0]?.id ?? "";
 const accountSize = (id: string) =>
   mailbox.labels.messages.filter((l) => l.accountId === id).length;
+
+/** The fake mailbox has no dates to choose: every choice reads it from the top. */
+const historyOver = ({ sync }: ReturnType<typeof createFakeMailProvider>) => ({
+  sinceOf: () => null,
+  readingFrom: () => ({ scope: "inbox", token: "0" }),
+  countSince: async () => ok({ depths: [], perMinute: null, next: null }),
+  sync,
+});
 
 describe("worker app over the real IPC layer", () => {
   it("a scan streams ScanProgressed, then ScanCompleted, then DigestReady (guards a renderer that never learns the scan ended)", async () => {
@@ -272,6 +280,7 @@ describe("worker app over the real IPC layer", () => {
         settings: createInMemorySettingsStore(),
         classifier: createFakeClassifier(),
         providerFor: () => provider,
+        historyFor: () => historyOver(provider),
         activity: ALWAYS_VISIBLE,
       },
     });
@@ -306,6 +315,7 @@ describe("worker app over the real IPC layer", () => {
         settings: createInMemorySettingsStore(),
         classifier: createFakeClassifier(),
         providerFor: () => provider,
+        historyFor: () => historyOver(provider),
         activity: ALWAYS_VISIBLE,
       },
     });

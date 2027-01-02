@@ -19,6 +19,7 @@ import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link, Outlet, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { carryAccount } from "#renderer/lib/nav-search.ts";
+import { PendingFirstRead } from "#renderer/lib/read-depth/pending-first-read.tsx";
 import { useBackNavigation } from "#renderer/lib/use-back-navigation.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useTopics } from "#renderer/lib/use-topics.ts";
@@ -131,6 +132,7 @@ export function AppFrame() {
         </SidebarInset>
       </SidebarLayout>
       <WhatsNewToast />
+      <PendingFirstRead />
     </SidebarProvider>
   );
 }

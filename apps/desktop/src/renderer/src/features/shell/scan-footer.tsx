@@ -9,6 +9,7 @@ import { useContext, useEffect } from "react";
 import { isMacDesktop } from "#renderer/lib/platform.ts";
 import type { ScanLineAction } from "#renderer/lib/scan-line-view.ts";
 import { readWords } from "#renderer/lib/scan-words.ts";
+import { useReadingAccounts } from "#renderer/lib/use-reading-accounts.ts";
 import { useScanLine } from "#renderer/lib/use-scan-line.ts";
 
 const ACTIONS: Record<
@@ -85,6 +86,12 @@ export function ScanFooter({ accountIds }: { accountIds: readonly string[] }) {
 
   const { view, words, scan } = line;
   const { action, count } = view;
+  const left = Math.max(
+    0,
+    ...(useReadingAccounts() ?? [])
+      .filter((entry) => accountIds.includes(entry.accountId))
+      .map((entry) => entry.minutesLeft ?? 0),
+  );
   const value = scan.total === null ? undefined : scan.percent;
   const Bar = scan.paused ? ScanProgressPaused : ScanProgress;
 
@@ -92,7 +99,14 @@ export function ScanFooter({ accountIds }: { accountIds: readonly string[] }) {
     <ScanStatusLine
       status={view.status}
       {...(rail ? { title: words } : {})}
-      count={count === null ? undefined : readWords(count, t)}
+      count={
+        count === null
+          ? undefined
+          : [
+              readWords(count, t),
+              ...(left > 0 ? [t("readDepth.left", { minutes: left })] : []),
+            ].join(t("list.separator"))
+      }
       progress={count === null ? null : <Bar value={value}>{words}</Bar>}
       action={
         action === null ? null : (

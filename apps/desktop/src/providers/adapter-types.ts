@@ -4,6 +4,7 @@ import type { OAuthTokenSource } from "@pochimail/accounts/ports/oauth";
 import type { AccountAttachments } from "@pochimail/documents/ports/attachment-source";
 import type { DomainError } from "@pochimail/kernel/errors";
 import type { DisplayFieldsReader } from "@pochimail/mailbox/ports/display-fields-reader";
+import type { MailHistory } from "@pochimail/mailbox/ports/mail-history";
 import type { Fetch } from "@pochimail/net/egress/http-client";
 import type { OneClickSender } from "@pochimail/net/egress/one-click-unsubscribe";
 import type { RateLimitedClient } from "@pochimail/net/egress/rate-limit";
@@ -16,6 +17,7 @@ import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 export interface AccountAdapter
   extends MailProvider,
     DisplayFieldsReader<DomainError>,
+    MailHistory<DomainError>,
     AccountAttachments {}
 
 export interface ProviderAdapter {
