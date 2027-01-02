@@ -6,6 +6,7 @@ import { attachmentSourceContract } from "@pochimail/documents/testing/attachmen
 import { AuthExpired, type ProviderError, RateLimited } from "@pochimail/kernel/errors";
 import { ok } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
+import { mailHistoryContract } from "@pochimail/mailbox/testing/mail-history-contract";
 import type { MailProvider } from "@pochimail/workflows/ports/mail-provider";
 import { ACCOUNT_1, makeIncomingMessage } from "../fixtures.ts";
 import { createInMemoryUnitOfWork } from "../in-memory-store.ts";
@@ -143,4 +144,11 @@ runSyncContract(() => {
     snapshot: store.snapshot,
     committedOutbox: store.committedOutbox,
   };
+});
+
+// Guards: Outlook reading older than the date chosen, or miscounting it.
+mailHistoryContract(() => {
+  const { provider, deliver } = createGraphHarness({ pageSize: 2 });
+  const token = JSON.stringify({ version: 2, links: {}, queue: [], next: null });
+  return { provider, deliver, legacyCursor: { scope: "inbox", token } };
 });

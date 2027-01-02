@@ -13,9 +13,16 @@ interface Listable {
   readonly seq: number;
 }
 
-// Only the queries the adapter sends: `{subject:"a" subject:"b"}` and `from:domain`.
-const matches = (q: string | null, { subject, from }: Listable["message"]): boolean => {
+// Only the queries the adapter sends: `{subject:"a" subject:"b"}`, `from:domain` and dates.
+const matches = (q: string | null, message: Listable["message"]): boolean => {
   if (q === null) return true;
+  const { subject, from } = message;
+  const dates = [...q.matchAll(/(after|before):(\d+)/g)];
+  const at = Date.parse(message.receivedAt) / 1000;
+  if (dates.length > 0)
+    return dates.every(([, side, second]) =>
+      side === "after" ? at > Number(second) : at < Number(second),
+    );
   if (q.startsWith("from:")) return from.toLowerCase().includes(q.slice("from:".length));
   return [...q.matchAll(/subject:"([^"]*)"/g)].some((m) =>
     subject.toLowerCase().includes(m[1] ?? ""),

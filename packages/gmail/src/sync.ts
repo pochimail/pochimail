@@ -4,12 +4,14 @@ import { ProviderFailed } from "@pochimail/kernel/errors";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import { messageIdSchema } from "@pochimail/kernel/schemas";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
+import { isWithin } from "@pochimail/mailbox/policies/read-depth";
 import {
   RefusedForGood,
   readFailed,
   ServerFailed,
   serverFailureHolds,
 } from "@pochimail/mailbox/policies/unreadable-mail";
+import type { ReadSince } from "@pochimail/mailbox/ports/mail-history";
 import type { MailMatches, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import {
   attachmentMessageSchema,
@@ -23,7 +25,7 @@ import {
 } from "./api.ts";
 import { nest } from "./attachments.ts";
 import type { GmailClient } from "./client.ts";
-import { decodeCursor, encodeCursor, type GmailPosition } from "./cursor.ts";
+import { dateQuery, decodeCursor, encodeCursor, type GmailPosition } from "./cursor.ts";
 import { listMessages } from "./listings.ts";
 import { type Identity, needsParts, SYNC_HEADERS, toIncoming } from "./mapping.ts";
 
@@ -64,9 +66,10 @@ export class GmailSync {
 
   execute(cursor: SyncCursor | null, signal: CancelSignal): Step {
     const position = decodeCursor(cursor);
-    if (position === null) return this.startBackfill(false, signal);
-    if (position.kind === "backfill") return this.backfillPage(position, false, signal);
-    return this.historyPage(position, signal);
+    if (position === null) return this.startBackfill(null, false, signal);
+    if (position.kind === "history") return this.historyPage(position, signal);
+    if (position.startHistoryId === "") return this.startBackfill(position.since, false, signal);
+    return this.backfillPage(position, false, signal);
   }
 
   search(terms: readonly string[], page: string | null, signal: CancelSignal) {
@@ -97,7 +100,7 @@ export class GmailSync {
     return ok({ messages: messages.value, next: listed.value.nextPageToken ?? null });
   }
 
-  private async startBackfill(restarted: boolean, signal: CancelSignal): Step {
+  private async startBackfill(since: ReadSince, restarted: boolean, signal: CancelSignal): Step {
     const profile = await this.client.call({
       path: "profile",
       cost: EXTRA_QUOTA_UNITS.profile,
@@ -107,7 +110,14 @@ export class GmailSync {
     const parsed = profileSchema.safeParse(profile.value.json);
     if (!parsed.success) return err(new ProviderFailed("Unexpected Gmail profile"));
     return this.backfillPage(
-      { kind: "backfill", startHistoryId: parsed.data.historyId, pageToken: "" },
+      {
+        kind: "backfill",
+        startHistoryId: parsed.data.historyId,
+        pageToken: "",
+        since,
+        after: since,
+        before: null,
+      },
       restarted,
       signal,
     );
@@ -120,6 +130,7 @@ export class GmailSync {
   ): Step {
     const listed = await listMessages(this.client, signal, {
       maxResults: this.pageSize,
+      ...dateQuery(position.after, position.before),
       ...(position.pageToken === "" ? {} : { pageToken: position.pageToken }),
     });
     if (!listed.ok) return listed;
@@ -129,15 +140,12 @@ export class GmailSync {
       position.pageToken !== "",
     );
     if (!messages.ok) return messages;
-    const next = listed.value.nextPageToken;
+    const next = afterPage(position, listed.value.nextPageToken);
     return ok({
       messages: messages.value,
-      nextCursor: encodeCursor(
-        next === undefined
-          ? { kind: "history", historyId: position.startHistoryId, pageToken: "" }
-          : { ...position, pageToken: next },
-      ),
-      hasMore: next !== undefined,
+      nextCursor: encodeCursor(next),
+      // After older mail, history follows at once, for what arrived meanwhile.
+      hasMore: next.kind === "backfill" || position.before !== null,
       restarted,
     });
   }
@@ -157,7 +165,7 @@ export class GmailSync {
       signal,
     });
     if (!listed.ok) return listed;
-    if (listed.value.status === 404) return this.startBackfill(true, signal);
+    if (listed.value.status === 404) return this.startBackfill(position.since, true, signal);
     const parsed = historySchema.safeParse(listed.value.json);
     if (!parsed.success) return err(new ProviderFailed("Unexpected Gmail history"));
     const deleted = new Set(
@@ -176,12 +184,13 @@ export class GmailSync {
     if (!messages.ok) return messages;
     const next = parsed.data.nextPageToken;
     return ok({
-      messages: messages.value,
+      messages: messages.value.filter((m) => isWithin(m.receivedAt, position.since)),
       removed: [...deleted].map((id) => messageIdSchema.parse(id)),
       nextCursor: encodeCursor({
         kind: "history",
         historyId: next === undefined ? parsed.data.historyId : position.historyId,
         pageToken: next ?? "",
+        since: position.since,
       }),
       hasMore: next !== undefined,
       restarted: false,
@@ -268,4 +277,15 @@ export class GmailSync {
     if (skipped > 0) this.onSkipped?.(skipped);
     return ok(out);
   }
+}
+
+/** The next page of the walk in hand, then the walk of what is older, then history. */
+function afterPage(
+  position: Extract<GmailPosition, { kind: "backfill" }>,
+  pageToken: string | undefined,
+): GmailPosition {
+  if (pageToken !== undefined) return { ...position, pageToken };
+  const { startHistoryId, since, after } = position;
+  if (after !== since) return { ...position, pageToken: "", after: since, before: after };
+  return { kind: "history", historyId: startHistoryId, pageToken: "", since };
 }

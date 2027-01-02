@@ -49,6 +49,8 @@ export interface RateLimitedRequest extends HttpRequest {
 }
 
 export interface RateLimitedClient {
+  /** The units a minute each account is paced to. */
+  readonly perMinute: number;
   request(
     request: RateLimitedRequest,
   ): Promise<Result<HttpResponse, HttpClientError | RateLimited>>;
@@ -148,6 +150,7 @@ export const createRateLimitedClient = (options: {
   };
 
   return {
+    perMinute: bucket.refillPerMinute,
     async request(request) {
       const { account } = request;
       const state = stateOf(account.id);

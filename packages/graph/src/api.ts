@@ -6,6 +6,10 @@ export const GRAPH_BASE = `${GRAPH_ROOT}/me`;
 // Immutable ids stay the same when a message moves between folders.
 export const IMMUTABLE_IDS = 'IdType="ImmutableId"';
 
+/** A folder's mail as ids and dates, newest first. Never filtered: Graph stops a filtered delta at 5,000. */
+export const deltaUrl = (folder: string): string =>
+  `${GRAPH_BASE}/mailFolders/${encodeURIComponent(folder)}/messages/delta?$select=id,receivedDateTime&$orderby=receivedDateTime+desc`;
+
 export const meSchema = z.object({
   mail: z.string().nullish(),
   userPrincipalName: z.string(),
@@ -14,7 +18,12 @@ export const meSchema = z.object({
 export const folderSchema = z.object({ id: z.string() });
 
 export const folderListSchema = z.object({
-  value: z.array(folderSchema.extend({ childFolderCount: z.number().default(0) })),
+  value: z.array(
+    folderSchema.extend({
+      childFolderCount: z.number().default(0),
+      totalItemCount: z.number().default(0),
+    }),
+  ),
   "@odata.nextLink": z.string().optional(),
 });
 
@@ -33,7 +42,14 @@ export const flagPageSchema = z.object({
 });
 
 export const deltaSchema = z.object({
-  value: z.array(z.object({ id: z.string(), "@removed": z.object({}).optional() })),
+  value: z.array(
+    z.object({
+      id: z.string(),
+      /** Left out of a change that did not touch it. */
+      receivedDateTime: z.string().optional(),
+      "@removed": z.object({}).optional(),
+    }),
+  ),
   "@odata.nextLink": z.string().optional(),
   "@odata.deltaLink": z.string().optional(),
 });

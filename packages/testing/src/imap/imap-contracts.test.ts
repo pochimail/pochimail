@@ -7,6 +7,7 @@ import { idIn } from "@pochimail/imap/mapping";
 import { AuthExpired, type ProviderError, RateLimited } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok } from "@pochimail/kernel/result";
+import { mailHistoryContract } from "@pochimail/mailbox/testing/mail-history-contract";
 import { createFakeClock } from "../fake-clock.ts";
 import { ACCOUNT_1, makeIncomingMessage } from "../fixtures.ts";
 import { createInMemoryUnitOfWork } from "../in-memory-store.ts";
@@ -167,4 +168,11 @@ runSyncContract(async () => {
     snapshot: store.snapshot,
     committedOutbox: store.committedOutbox,
   };
+});
+
+// Guards: IMAP reading older than the date chosen, or miscounting it.
+mailHistoryContract(async () => {
+  const harness = await makeProvider();
+  const token = JSON.stringify({ uidValidity: "1", queue: [] });
+  return { ...harness, legacyCursor: { scope: "inbox", token } };
 });

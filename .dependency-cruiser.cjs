@@ -161,6 +161,14 @@ module.exports = {
       to: { path: "^packages/(gmail|graph|imap)/" },
     },
     {
+      name: "measure-is-never-bundled",
+      severity: "error",
+      comment:
+        "providers/measure is a script run by hand against real accounts. Nothing imports it, so no build can include it.",
+      from: { path: "^(packages|apps)/", pathNot: ["^apps/desktop/src/providers/measure/"] },
+      to: { path: "^apps/desktop/src/providers/measure/" },
+    },
+    {
       name: "provider-adapters-only-in-worker",
       severity: "error",
       comment:
