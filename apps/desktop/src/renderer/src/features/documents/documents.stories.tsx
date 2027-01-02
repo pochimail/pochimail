@@ -1,4 +1,10 @@
 import { Button } from "@pochimail/ui/components/button";
+import {
+  Masthead,
+  MastheadActs,
+  MastheadHeader,
+  MastheadTitle,
+} from "@pochimail/ui/components/masthead";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -8,10 +14,10 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import type * as React from "react";
+import { PochiVoice } from "#renderer/lib/pochi-voice.tsx";
 import { WorkerClientProvider } from "#renderer/lib/worker-context.tsx";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import { actionText, saysText } from "./documents-copy.ts";
-import { DocumentsMasthead } from "./documents-masthead.tsx";
 import { DocumentsStates } from "./documents-states.tsx";
 import { type KindRow, type Kinds, pochiSays, type SaveAnswer, sheetOf } from "./documents-view.ts";
 import { Library } from "./library.tsx";
@@ -92,16 +98,19 @@ function Page({
   const sheet = sheetOf({ status, found });
   return (
     <main className="@container flex w-full flex-col bg-card">
-      <DocumentsMasthead
-        title={t("documents.title")}
-        note={undefined}
-        pose={pochi.state}
-        says={saysText(t, pochi.says)}
-      >
-        {pochi.action === "none" ? undefined : (
-          <Button onClick={noop}>{actionText(t, pochi.action, 1600)}</Button>
+      <Masthead universe="documents">
+        <MastheadHeader>
+          <MastheadTitle>{t("documents.title")}</MastheadTitle>
+        </MastheadHeader>
+        <PochiVoice role="status" pose={pochi.state}>
+          {saysText(t, pochi.says)}
+        </PochiVoice>
+        {pochi.action !== "none" && (
+          <MastheadActs>
+            <Button onClick={noop}>{actionText(t, pochi.action, 1600)}</Button>
+          </MastheadActs>
         )}
-      </DocumentsMasthead>
+      </Masthead>
       <div className="flex min-w-0 flex-col gap-6 px-5 pt-4 pb-16 @tablet:px-10">
         {sheet !== "library" ? (
           <DocumentsStates sheet={sheet} unread={found?.unread ?? 0} />

@@ -1,11 +1,18 @@
 import { Button } from "@pochimail/ui/components/button";
 import { Dialog, DialogContent } from "@pochimail/ui/components/dialog";
+import { MastheadTitle } from "@pochimail/ui/components/masthead";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { ConnectChoices } from "#renderer/lib/connect-choices.tsx";
-import { GateActs, GateMasthead, GateSteps } from "#renderer/lib/onboarding-gate.tsx";
+import {
+  GateActs,
+  GateHeading,
+  GateMasthead,
+  GateSays,
+  GateSteps,
+} from "#renderer/lib/onboarding-gate.tsx";
 import { PasswordSignIn } from "#renderer/lib/password-dialog.tsx";
 import type { PasswordChoice } from "#renderer/lib/password-form.tsx";
 import { appStateQuery } from "#renderer/lib/query/account-queries.ts";
@@ -30,20 +37,20 @@ export function ConnectPage() {
   const gate = gateOf(waiting, problem, connect.outcome !== undefined);
   return (
     <>
-      <GateMasthead
-        title={t(gate.title)}
-        step={<GateSteps current={1} />}
-        pose={gate.pose}
-        says={
-          gate.says === undefined ? (
+      <GateMasthead>
+        <GateHeading>
+          <MastheadTitle>{t(gate.title)}</MastheadTitle>
+          <GateSteps current={1} />
+        </GateHeading>
+        <GateSays pose={gate.pose}>
+          {gate.says === undefined ? (
             t(greeting, { device })
           ) : (
             <span role={gate.alert ? "alert" : undefined}>
               {t(gate.says, { vendor: vendorOf(connect.provider) })}
             </span>
-          )
-        }
-      >
+          )}
+        </GateSays>
         <GateActs>
           <div className="flex min-h-18 items-center">
             {waiting ? (

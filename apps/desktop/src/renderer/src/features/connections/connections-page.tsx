@@ -5,8 +5,7 @@ import {
   EmptyStateActions,
   EmptyStateTitle,
 } from "@pochimail/ui/components/empty-state";
-import { Masthead, MastheadSay, MastheadTitle } from "@pochimail/ui/components/masthead";
-import { PochiPresence } from "@pochimail/ui/components/pochi-presence";
+import { Masthead, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { TabsContent } from "@pochimail/ui/components/tabs";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -15,6 +14,7 @@ import { useState } from "react";
 import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
 import type { Reading } from "#renderer/lib/moves.ts";
 import { PageBody } from "#renderer/lib/page-body.tsx";
+import { PochiVoice } from "#renderer/lib/pochi-voice.tsx";
 import { connectionCountsQuery, connectionsQuery } from "#renderer/lib/query/overview-queries.ts";
 import { type PochiWords, readingWords } from "#renderer/lib/reading-copy.ts";
 import { useScanStatus } from "#renderer/lib/scan-status.tsx";
@@ -86,11 +86,9 @@ function ConnectionsMasthead({ words }: { readonly words: PochiWords | undefined
     <Masthead universe="linked">
       <MastheadTitle>{t("connections.title")}</MastheadTitle>
       {words !== undefined && (
-        <div role="status" aria-live="polite">
-          <MastheadSay size="sm" pochi={<PochiPresence state={words.pose} size="sm" />}>
-            {words.title}
-          </MastheadSay>
-        </div>
+        <PochiVoice role="status" pose={words.pose}>
+          {words.title}
+        </PochiVoice>
       )}
     </Masthead>
   );

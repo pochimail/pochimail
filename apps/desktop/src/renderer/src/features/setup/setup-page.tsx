@@ -1,7 +1,14 @@
 import { Button } from "@pochimail/ui/components/button";
+import { MastheadTitle } from "@pochimail/ui/components/masthead";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQuery } from "@tanstack/react-query";
-import { GateActs, GateMasthead, GateSteps } from "#renderer/lib/onboarding-gate.tsx";
+import {
+  GateActs,
+  GateHeading,
+  GateMasthead,
+  GateSays,
+  GateSteps,
+} from "#renderer/lib/onboarding-gate.tsx";
 import { accountsQuery } from "#renderer/lib/query/account-queries.ts";
 import { ResultsPreview } from "#renderer/lib/results-preview.tsx";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
@@ -17,12 +24,14 @@ export function SetupPage() {
   const restPose = accounts.isSuccess ? "celebrate" : "idle";
   return (
     <>
-      <GateMasthead
-        title={connected ? t("setup.connected") : t("setup.title")}
-        step={<GateSteps current={2} />}
-        pose={start.isPending ? "thinking" : restPose}
-        says={t("setup.useMeanwhile")}
-      >
+      <GateMasthead>
+        <GateHeading>
+          <MastheadTitle>{connected ? t("setup.connected") : t("setup.title")}</MastheadTitle>
+          <GateSteps current={2} />
+        </GateHeading>
+        <GateSays pose={start.isPending ? "thinking" : restPose}>
+          {t("setup.useMeanwhile")}
+        </GateSays>
         <GateActs>
           <Button size="lg" className="min-w-56" disabled={start.isPending} onClick={start.run}>
             {t("setup.start")}

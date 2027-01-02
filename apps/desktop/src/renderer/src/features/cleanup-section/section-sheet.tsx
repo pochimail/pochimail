@@ -46,7 +46,7 @@ function AllMoves({ onClose }: { readonly onClose: () => void }) {
     );
   return (
     <>
-      <PanelHead title={t("cleanup.moves.title")} />
+      <PanelHead>{t("cleanup.moves.title")}</PanelHead>
       <MoveList onPick={setPicked} />
     </>
   );
@@ -68,7 +68,7 @@ export function SectionSheet() {
     if (loaded && accountIds.length === 0)
       return (
         <>
-          <PanelHead title={move === "all" ? t("cleanup.moves.title") : t(TYPE_LABELS[move])} />
+          <PanelHead>{move === "all" ? t("cleanup.moves.title") : t(TYPE_LABELS[move])}</PanelHead>
           <EmptyCategoryState />
         </>
       );

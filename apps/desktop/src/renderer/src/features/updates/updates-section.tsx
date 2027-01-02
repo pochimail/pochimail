@@ -5,8 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import { updateStateQuery } from "#renderer/lib/query/desktop-queries.ts";
-import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
-import { SettingsSection } from "#renderer/lib/settings-section.tsx";
+import { SettingsLabel, SettingsRow, SettingsSection } from "#renderer/lib/settings-section.tsx";
 import type { CheckResult } from "#shared/update-calls.ts";
 import { useUpdates } from "./updates-context.tsx";
 
@@ -42,10 +41,8 @@ export function UpdatesSection() {
 
   return (
     <SettingsSection id="settings-updates" title={t("settings.updates")}>
-      <li className={SETTINGS_ROW}>
-        <span className="min-w-48 flex-1 text-body font-medium" aria-live="polite">
-          {statusText()}
-        </span>
+      <SettingsRow>
+        <SettingsLabel aria-live="polite">{statusText()}</SettingsLabel>
         {available === null ? (
           <Button variant="secondary" size="sm" onClick={() => void checkNow()}>
             {t("update.checkNow")}
@@ -60,11 +57,9 @@ export function UpdatesSection() {
             {t("update.download")}
           </Button>
         )}
-      </li>
-      <li className={SETTINGS_ROW}>
-        <span id="updates-auto-label" className="min-w-48 flex-1 text-body font-medium">
-          {t("update.auto")}
-        </span>
+      </SettingsRow>
+      <SettingsRow>
+        <SettingsLabel id="updates-auto-label">{t("update.auto")}</SettingsLabel>
         <Switch
           aria-labelledby="updates-auto-label"
           checked={state.autoCheck}
@@ -73,7 +68,7 @@ export function UpdatesSection() {
             void updates.setAutoCheck(autoCheck).catch((error) => logFailure("update.auto", error));
           }}
         />
-      </li>
+      </SettingsRow>
     </SettingsSection>
   );
 }

@@ -17,7 +17,7 @@ import {
   activityStartedQuery,
 } from "#renderer/lib/query/activity-query.ts";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
-import { useSenderNames } from "#renderer/lib/use-sender-names.ts";
+import { senderLabel, useSenderNames } from "#renderer/lib/use-sender-names.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { dayGroupHeading, groupByDay } from "./activity-days.ts";
 import { ActivityEmpty } from "./activity-empty.tsx";
@@ -48,15 +48,11 @@ function Loading({ label }: { readonly label: string }) {
 /** "First, Second +3": the biggest senders of a row. */
 function useRowSenders(entries: readonly ActivityEntry[]) {
   const t = useT();
-  const { nameOf, settled } = useSenderNames(entries.flatMap((entry) => entry.senders.first));
+  const names = useSenderNames(entries.flatMap((entry) => entry.senders.first));
   return ({ senders }: ActivityEntry): string => {
-    const names = senders.first.map(
-      (sender) =>
-        nameOf(sender.accountId, sender.messageId) ??
-        (settled ? (sender.domain ?? t("review.row.unknownSender")) : "…"),
-    );
-    const more = senders.total - names.length;
-    return `${names.join(t("list.separator"))}${more > 0 ? ` +${more}` : ""}`;
+    const shown = senders.first.map((sender) => senderLabel(sender, names, t));
+    const more = senders.total - shown.length;
+    return `${shown.join(t("list.separator"))}${more > 0 ? ` +${more}` : ""}`;
   };
 }
 

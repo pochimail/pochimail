@@ -1,13 +1,20 @@
 import type { DocumentKind } from "@pochimail/documents/model/document-kind";
 import { Button } from "@pochimail/ui/components/button";
+import {
+  Masthead,
+  MastheadActs,
+  MastheadDescription,
+  MastheadHeader,
+  MastheadTitle,
+} from "@pochimail/ui/components/masthead";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageBody } from "#renderer/lib/page-body.tsx";
+import { PochiVoice } from "#renderer/lib/pochi-voice.tsx";
 import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
 import { actionText, saysText } from "./documents-copy.ts";
 import { DocumentsFolders } from "./documents-folder.tsx";
-import { DocumentsMasthead } from "./documents-masthead.tsx";
 import { DocumentsStates } from "./documents-states.tsx";
 import {
   type Action,
@@ -47,9 +54,11 @@ function PochiAction({
   const action = pochi.action;
   if (action === "none") return null;
   return (
-    <Button disabled={busy} onClick={handlers[action]}>
-      {actionText(t, action, unsaved)}
-    </Button>
+    <MastheadActs>
+      <Button disabled={busy} onClick={handlers[action]}>
+        {actionText(t, action, unsaved)}
+      </Button>
+    </MastheadActs>
   );
 }
 
@@ -111,6 +120,7 @@ export function DocumentsPage() {
   const sheet = documents.otherTypes.isLoading
     ? "loading"
     : sheetOf({ status, found, readFailed: documents.reading.failed });
+  const note = noteOf(t, found);
   const pochi = pochiSays({
     status,
     found,
@@ -139,21 +149,21 @@ export function DocumentsPage() {
 
   return (
     <main className="@container flex w-full flex-col">
-      <DocumentsMasthead
-        title={t("documents.title")}
-        note={noteOf(t, found)}
-        pose={pochi.state}
-        says={saysText(t, pochi.says)}
-      >
-        {pochi.action === "none" ? undefined : (
-          <PochiAction
-            pochi={pochi}
-            unsaved={summary?.unsaved ?? 0}
-            busy={busy}
-            handlers={handlers}
-          />
-        )}
-      </DocumentsMasthead>
+      <Masthead universe="documents">
+        <MastheadHeader>
+          <MastheadTitle>{t("documents.title")}</MastheadTitle>
+          {note !== undefined && <MastheadDescription>{note}</MastheadDescription>}
+        </MastheadHeader>
+        <PochiVoice role="status" pose={pochi.state}>
+          {saysText(t, pochi.says)}
+        </PochiVoice>
+        <PochiAction
+          pochi={pochi}
+          unsaved={summary?.unsaved ?? 0}
+          busy={busy}
+          handlers={handlers}
+        />
+      </Masthead>
       <PageBody page="documents">
         {found !== undefined && (
           <DocumentsFolders

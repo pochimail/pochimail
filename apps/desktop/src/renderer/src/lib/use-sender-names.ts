@@ -1,3 +1,4 @@
+import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import type { OutputOf } from "#shared/ipc/contract.ts";
 import { SENDER_NAMES_MAX } from "#shared/ipc/review-contract.ts";
@@ -58,3 +59,12 @@ export function useSenderNames(rows: readonly SenderRef[]): {
     settled: results.every((result) => !result.isPending),
   };
 }
+
+/** A sender's name, its domain where it has none, and a wait mark while names are read. */
+export const senderLabel = (
+  sender: SenderRef & { readonly domain?: string | null | undefined },
+  { nameOf, settled }: ReturnType<typeof useSenderNames>,
+  t: T,
+): string =>
+  nameOf(sender.accountId, sender.messageId) ??
+  (settled ? (sender.domain ?? t("review.row.unknownSender")) : "…");

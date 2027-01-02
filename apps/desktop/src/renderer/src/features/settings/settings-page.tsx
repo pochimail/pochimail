@@ -3,8 +3,7 @@ import { Masthead, MastheadTitle } from "@pochimail/ui/components/masthead";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type { ReactNode } from "react";
 import { PageBody } from "#renderer/lib/page-body.tsx";
-import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
-import { SettingsSection } from "#renderer/lib/settings-section.tsx";
+import { SettingsLabel, SettingsRow, SettingsSection } from "#renderer/lib/settings-section.tsx";
 import { AccountsSection } from "./accounts-section.tsx";
 import { AiModelSection } from "./ai-model-section.tsx";
 import { LanguageDropdown, ThemeSegments } from "./appearance-controls.tsx";
@@ -68,18 +67,14 @@ export function SettingsPage({ children }: { children?: ReactNode }) {
             <NotificationsSection />
             <AiModelSection />
             <SettingsSection id="settings-appearance" title={t("settings.appearance")}>
-              <li className={SETTINGS_ROW}>
-                <span className="min-w-48 flex-1 text-body font-medium">
-                  {t("appearance.theme")}
-                </span>
+              <SettingsRow>
+                <SettingsLabel>{t("appearance.theme")}</SettingsLabel>
                 <ThemeSegments />
-              </li>
-              <li className={SETTINGS_ROW}>
-                <span className="min-w-48 flex-1 text-body font-medium">
-                  {t("appearance.language")}
-                </span>
+              </SettingsRow>
+              <SettingsRow>
+                <SettingsLabel>{t("appearance.language")}</SettingsLabel>
                 <LanguageDropdown />
-              </li>
+              </SettingsRow>
             </SettingsSection>
             <PrivacySection />
             {children}

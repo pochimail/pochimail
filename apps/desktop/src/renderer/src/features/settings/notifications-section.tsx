@@ -7,8 +7,7 @@ import { useRef } from "react";
 import { logFailure } from "#renderer/lib/log-failure.ts";
 import { queryKeys } from "#renderer/lib/query/keys.ts";
 import { settingsQuery } from "#renderer/lib/query/settings-queries.ts";
-import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
-import { SettingsSection } from "#renderer/lib/settings-section.tsx";
+import { SettingsRow, SettingsSection } from "#renderer/lib/settings-section.tsx";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
 import { type AppSettings, DEFAULT_APP_SETTINGS } from "#shared/settings.ts";
 
@@ -41,7 +40,7 @@ export function NotificationsSection() {
 
   return (
     <SettingsSection id="settings-notifications" title={t("settings.notifications")}>
-      <li className={SETTINGS_ROW}>
+      <SettingsRow>
         <Icon name="alert" className="size-4 text-muted-foreground" />
         <span title={t("settings.notifications.hint")} className="min-w-48 flex-1">
           <span id="settings-notifications-label" className="text-body font-medium">
@@ -58,7 +57,7 @@ export function NotificationsSection() {
           aria-describedby="settings-notifications-hint"
           onCheckedChange={(next) => void change(next)}
         />
-      </li>
+      </SettingsRow>
     </SettingsSection>
   );
 }

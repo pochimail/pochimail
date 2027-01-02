@@ -1,8 +1,7 @@
 import { Button } from "@pochimail/ui/components/button";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useState } from "react";
-import { SETTINGS_ROW } from "#renderer/lib/settings-row.ts";
-import { SettingsSection } from "#renderer/lib/settings-section.tsx";
+import { SettingsRow, SettingsSection } from "#renderer/lib/settings-section.tsx";
 import { sizeLabel } from "#renderer/lib/size-label.ts";
 import { useModelActions } from "#renderer/lib/use-model-actions.ts";
 import { useModelsStatus } from "#renderer/lib/use-models-status.ts";
@@ -17,7 +16,7 @@ function ModelRow({ model, status }: { model: ModelInfo; status: ModelsStatus })
   const [confirming, setConfirming] = useState(false);
   const mismatch = model.state === "failed" && status.failure === "hash-mismatch";
   return (
-    <li className={SETTINGS_ROW}>
+    <SettingsRow>
       <span
         className="flex min-w-48 flex-1 flex-col gap-0.5"
         title={[
@@ -67,7 +66,7 @@ function ModelRow({ model, status }: { model: ModelInfo; status: ModelsStatus })
           onClose={() => setConfirming(false)}
         />
       ) : null}
-    </li>
+    </SettingsRow>
   );
 }
 

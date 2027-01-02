@@ -2,6 +2,7 @@ import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
 import { SheetCloseButton, SheetHeader, SheetTitle } from "@pochimail/ui/components/sheet";
 import { useIsMutating } from "@tanstack/react-query";
+import type { ReactNode } from "react";
 import { PLAN_KEY } from "./query/review-queries.ts";
 
 // Only a step inside the open panel moves focus, so the panel still remembers what opened it.
@@ -11,10 +12,10 @@ const takeFocus = (node: HTMLButtonElement | null) => {
 
 /** The title of a row panel, with the way back when it is one level down. */
 export function PanelHead({
-  title,
+  children,
   back,
 }: {
-  readonly title: string;
+  readonly children: ReactNode;
   readonly back?: { readonly label: string; readonly onBack: () => void } | undefined;
 }) {
   const held = useIsMutating({ mutationKey: PLAN_KEY }) > 0;
@@ -32,7 +33,7 @@ export function PanelHead({
           <Icon name="back" />
         </Button>
       )}
-      <SheetTitle className="min-w-0 flex-1 wrap-anywhere">{title}</SheetTitle>
+      <SheetTitle className="min-w-0 flex-1 wrap-anywhere">{children}</SheetTitle>
       <SheetCloseButton disabled={held} />
     </SheetHeader>
   );
