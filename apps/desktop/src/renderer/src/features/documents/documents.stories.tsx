@@ -14,7 +14,7 @@ import {
   RouterProvider,
 } from "@tanstack/react-router";
 import type * as React from "react";
-import { PochiVoice } from "#renderer/lib/pochi-voice.tsx";
+import { PageSay } from "#renderer/lib/page-say.tsx";
 import { WorkerClientProvider } from "#renderer/lib/worker-context.tsx";
 import type { RpcClient } from "#shared/ipc/client.ts";
 import { actionText, saysText } from "./documents-copy.ts";
@@ -102,7 +102,7 @@ function Page({
         <MastheadHeader>
           <MastheadTitle>{t("documents.title")}</MastheadTitle>
         </MastheadHeader>
-        <PochiVoice pose={pochi.state} title={saysText(t, pochi.says)} />
+        <PageSay state={{ pose: pochi.state, title: saysText(t, pochi.says) }} />
         {pochi.action !== "none" && (
           <MastheadActs>
             <Button onClick={noop}>{actionText(t, pochi.action, 1600)}</Button>

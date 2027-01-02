@@ -1,5 +1,6 @@
 import type { T } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import type { Action, KindRow, Says } from "./documents-view.ts";
+import type { PageState } from "#renderer/lib/page-state.ts";
+import type { Action, KindRow, Pochi, Says } from "./documents-view.ts";
 
 export function saysText(t: T, says: Says): string {
   switch (says.kind) {
@@ -34,6 +35,31 @@ export function saysText(t: T, says: Says): string {
     case "folder-gone":
       return t("documents.says.folderGone");
   }
+}
+
+/** Pochi's words on the library as the banner's state. */
+export function pochiState(
+  pochi: Pochi,
+  acting: {
+    readonly unsaved: number;
+    readonly busy: boolean;
+    readonly handlers: Record<Exclude<Action, "none">, () => void>;
+  },
+  t: T,
+): PageState {
+  const { action } = pochi;
+  return {
+    pose: pochi.state,
+    title: saysText(t, pochi.says),
+    action:
+      action === "none"
+        ? undefined
+        : {
+            label: actionText(t, action, acting.unsaved),
+            run: acting.handlers[action],
+            disabled: acting.busy,
+          },
+  };
 }
 
 export function actionText(t: T, action: Exclude<Action, "none">, unsaved: number) {

@@ -3,16 +3,17 @@ import { LedgerCount, LedgerLabel, LedgerRow } from "@pochimail/ui/components/le
 import { Skeleton } from "@pochimail/ui/components/skeleton";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { cn, ROW_ACTION } from "@pochimail/ui/lib/utils";
-import { CleanupError } from "#renderer/lib/cleanup-error.tsx";
 import type { CleanupType } from "#renderer/lib/cleanup-types.ts";
-import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
+import { PanelState } from "#renderer/lib/panel-state.tsx";
 import { TYPE_LABELS } from "#renderer/lib/type-labels.ts";
 import { useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
 
 export function MoveList({ onPick }: { readonly onPick: (type: CleanupType) => void }) {
   const t = useT();
   const moves = useCleanupMoves();
-  if (moves.status === "error") return <CleanupError onRetry={moves.retry} />;
+  if (moves.status === "error") {
+    return <PanelState line={t("cleanup.error")} onRetry={moves.retry} />;
+  }
   if (moves.status === "pending") {
     return <Skeleton className="h-30" />;
   }
@@ -35,5 +36,5 @@ export function MoveList({ onPick }: { readonly onPick: (type: CleanupType) => v
       </ul>
     );
   }
-  return <EmptyCategoryState />;
+  return <PanelState line={t("state.emptyCategory.title")} />;
 }

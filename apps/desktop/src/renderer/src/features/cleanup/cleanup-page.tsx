@@ -6,8 +6,14 @@ import { useSearch } from "@tanstack/react-router";
 import { type Cleanup, holdsMoves, type Reading } from "#renderer/lib/moves.ts";
 import { useSignedOut } from "#renderer/lib/needs-reauth.tsx";
 import { PageBody } from "#renderer/lib/page-body.tsx";
-import { failedRead, type PageState, useInterruption } from "#renderer/lib/page-state.ts";
-import { PageSay } from "#renderer/lib/pochi-voice.tsx";
+import { PageSay } from "#renderer/lib/page-say.tsx";
+import {
+  failedRead,
+  heldBy,
+  type PageState,
+  useInterruption,
+  withInterruption,
+} from "#renderer/lib/page-state.ts";
 import { activityStartedQuery } from "#renderer/lib/query/activity-query.ts";
 import { type PochiWords, readingWords } from "#renderer/lib/reading-copy.ts";
 import { Still } from "#renderer/lib/still.tsx";
@@ -99,11 +105,14 @@ export function CleanupPage() {
   const { account } = useSearch({ strict: false });
   const client = useWorkerClient();
   const started = useQuery({ ...activityStartedQuery(client, account), enabled: done });
+  const stuck = heldBy(interrupted, held?.state);
   const says: PageState | undefined =
     moves.status === "error"
       ? failedRead(t("cleanup.error"), moves.retry, t)
-      : (interrupted ??
-        wordsOf(moves, reading, { done, started, signedOut: signedOut.length > 0 }, t));
+      : withInterruption(
+          wordsOf(moves, reading, { done, started, signedOut: signedOut.length > 0 }, t),
+          stuck,
+        );
   return (
     <Still when={held?.state === "paused"}>
       <main className="@container flex w-full flex-col">

@@ -1,9 +1,16 @@
 import { darkDecorator } from "@pochimail/ui/components/story-utils";
+import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type * as React from "react";
-import { EmptyCategoryState } from "#renderer/lib/empty-category-state.tsx";
-import { NeedsReconnectState } from "./required-states.tsx";
+import { PageSay } from "#renderer/lib/page-say.tsx";
+import { needsReconnectState } from "./required-states.ts";
 
 const noop = () => {};
+
+function NeedsReconnect() {
+  const t = useT();
+  const lost = { name: "me@example.com", provider: "gmail", onReconnect: noop, onRemove: noop };
+  return <PageSay state={needsReconnectState(lost, t)} />;
+}
 
 export default {
   title: "States/Required states",
@@ -16,18 +23,6 @@ export default {
   ],
 };
 
-export const NeedsReconnecting = {
-  render: () => (
-    <NeedsReconnectState
-      name="me@example.com"
-      provider="gmail"
-      onAction={noop}
-      onSecondary={noop}
-    />
-  ),
-};
-export const EmptyCategory = { render: () => <EmptyCategoryState /> };
+export const NeedsReconnecting = { render: () => <NeedsReconnect /> };
 
-const dark = [darkDecorator];
-export const NeedsReconnectingDark = { ...NeedsReconnecting, decorators: dark };
-export const EmptyCategoryDark = { ...EmptyCategory, decorators: dark };
+export const NeedsReconnectingDark = { ...NeedsReconnecting, decorators: [darkDecorator] };

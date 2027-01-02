@@ -826,7 +826,9 @@ describe("a check that failed", () => {
     const state = setup({ overviews: { all: quiet } });
     await screen.findByRole("heading", { name: "Your mailbox" });
     await failAll(state);
-    expect(await voice().findByText("I couldn’t check your mail.")).toBeTruthy();
+    // Only one of two accounts failed: the day's sentence stays, with a quiet line.
+    expect(await voice().findByText(/^I couldn’t check your mail\./)).toBeTruthy();
+    expect(voice().getByText("Nothing needs you today.")).toBeTruthy();
     expect(voice().getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 });
@@ -1148,19 +1150,17 @@ describe("the v5 Overview", () => {
   });
 
   // Guards: a signed-out account the Overview never mentions, or Reconnect for another account.
-  it("says which account signed out and signs that one in again", async () => {
+  it("keeps the day's move while one account is signed out, and signs that one in again", async () => {
     const user = userEvent.setup();
-    const state = setup({ overviews: { all: { ...sorted, waiting: 0 } } });
+    const state = setup({ overviews: { all: sorted } });
     state.needsReauth = [{ accountId: "a2", provider: "graph", reason: "auth-expired" }];
     await screen.findByRole("heading", { name: "Waiting on you" });
     expect(
       await voice().findByText("ann@work.example.test signed out, so I can’t read it."),
     ).toBeTruthy();
-    expect(
-      document
-        .querySelector('[data-slot="masthead"] [data-slot="pochi-presence"]')
-        ?.getAttribute("data-state"),
-    ).toBe("signedOut");
+    // The other account's day is still said, and still acts.
+    expect(document.querySelectorAll('[data-slot="masthead-say"]')).toHaveLength(1);
+    expect(voice().getByRole("button", { name: "See who" })).toBeTruthy();
     await user.click(voice().getByRole("button", { name: "Reconnect Outlook" }));
     await waitFor(() => expect(state.reconnected).toEqual(["a2"]));
   });

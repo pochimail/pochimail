@@ -8,7 +8,7 @@ import { darkDecorator } from "@pochimail/ui/components/story-utils";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import type * as React from "react";
 import type { Reading as Read } from "#renderer/lib/moves.ts";
-import { PochiVoice } from "#renderer/lib/pochi-voice.tsx";
+import { PageSay } from "#renderer/lib/page-say.tsx";
 import { type PochiWords, readingWords } from "#renderer/lib/reading-copy.ts";
 
 const NOTE = "104,882 emails · 3 accounts";
@@ -31,7 +31,7 @@ function Page({
           <MastheadTitle>{title}</MastheadTitle>
           {note !== undefined && <MastheadDescription>{note}</MastheadDescription>}
         </MastheadHeader>
-        {words !== undefined && <PochiVoice {...words(t)} />}
+        {words !== undefined && <PageSay state={words(t)} />}
       </Masthead>
     </div>
   );

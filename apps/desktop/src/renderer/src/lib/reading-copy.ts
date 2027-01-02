@@ -6,7 +6,7 @@ import type { Reading } from "./moves.ts";
 export interface PochiWords {
   readonly pose: Exclude<PochiState, "lookToward">;
   readonly title: string;
-  readonly detail?: string;
+  readonly detail?: string | undefined;
 }
 
 export function readingWords(reading: Reading, t: T): PochiWords {

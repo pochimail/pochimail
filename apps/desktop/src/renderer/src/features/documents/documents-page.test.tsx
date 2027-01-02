@@ -72,6 +72,8 @@ interface Setup {
   readonly hidden?: number;
   readonly provider?: "gmail" | "graph";
   readonly namesPending?: boolean;
+  /** A second account, signed out. */
+  readonly oneSignedOut?: boolean;
   readonly files?: (calls: number, offset: number) => OutputOf<"documents.files">;
   readonly index?: (calls: number) => Promise<OutputOf<"documents.index">>;
 }
@@ -110,7 +112,17 @@ const setup = (options: Setup = {}) => {
                 provider: options.provider ?? "gmail",
                 displayName: "owner@example.test",
               },
+              ...(options.oneSignedOut
+                ? [{ id: "a2", provider: "graph", displayName: "ann@work.example.test" }]
+                : []),
             ],
+      "app.state": () => ({
+        status: "ready" as const,
+        hasConnectedAccount: true,
+        needsReauth: options.oneSignedOut
+          ? [{ accountId: "a2", provider: "graph", reason: "auth-expired" }]
+          : [],
+      }),
       "mailbox.types": () => ({
         personal: 0,
         transactional: 0,
@@ -233,6 +245,14 @@ const harborRow = async () =>
   (await screen.findAllByRole("button", { name: saveOne }))[0] as HTMLElement;
 
 describe("documents screen", () => {
+  // Guards: one signed-out account taking the save button away from the accounts that still read.
+  it("keeps the save button while one account is signed out, and offers to reconnect it", async () => {
+    setup({ oneSignedOut: true });
+    await screen.findByRole("button", { name: "Reconnect Outlook" });
+    expect(await screen.findByRole("button", { name: "Save 4 documents" })).toBeTruthy();
+    expect(page().textContent).toContain("ann@work.example.test signed out");
+  });
+
   // Guards: a second Pochi, a line without its number, or more than one filled button.
   it("says how many documents are not saved, with one button to save them", async () => {
     setup();

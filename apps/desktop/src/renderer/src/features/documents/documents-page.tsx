@@ -9,17 +9,16 @@ import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageBody } from "#renderer/lib/page-body.tsx";
-import { type PageState, useInterruption } from "#renderer/lib/page-state.ts";
-import { PageSay } from "#renderer/lib/pochi-voice.tsx";
+import { PageSay } from "#renderer/lib/page-say.tsx";
+import { useInterruption, withInterruption } from "#renderer/lib/page-state.ts";
 import { useDeviceLabel } from "#renderer/lib/use-device-label.ts";
-import { actionText, saysText } from "./documents-copy.ts";
+import { pochiState, saysText } from "./documents-copy.ts";
 import { DocumentsFolders } from "./documents-folder.tsx";
 import { DocumentsStates } from "./documents-states.tsx";
 import {
   type Action,
   type Kinds,
   loadStatus,
-  type Pochi,
   pochiSays,
   saveGroups,
   sheetOf,
@@ -81,34 +80,6 @@ function DocumentsDialogs({
   return null;
 }
 
-/** The banner: a failed read first, then what stops the mail, then what Pochi says of the library. */
-function useDocumentsSay(
-  accountIds: readonly string[],
-  pochi: Pochi,
-  acting: {
-    readonly unsaved: number;
-    readonly busy: boolean;
-    readonly handlers: Record<Exclude<Action, "none">, () => void>;
-  },
-): PageState {
-  const t = useT();
-  const interrupted = useInterruption(accountIds);
-  if (interrupted !== undefined && pochi.says.kind !== "error") return interrupted;
-  const { action } = pochi;
-  return {
-    pose: pochi.state,
-    title: saysText(t, pochi.says),
-    action:
-      action === "none"
-        ? undefined
-        : {
-            label: actionText(t, action, acting.unsaved),
-            run: acting.handlers[action],
-            disabled: acting.busy,
-          },
-  };
-}
-
 export function DocumentsPage() {
   const t = useT();
   const navigate = useNavigate();
@@ -145,11 +116,9 @@ export function DocumentsPage() {
     },
     "retry-save": documents.retrySave,
   };
-  const says = useDocumentsSay(documents.accountIds, pochi, {
-    unsaved: summary?.unsaved ?? 0,
-    busy,
-    handlers,
-  });
+  const own = pochiState(pochi, { unsaved: summary?.unsaved ?? 0, busy, handlers }, t);
+  const interrupted = useInterruption(documents.accountIds);
+  const says = pochi.says.kind === "error" ? own : (withInterruption(own, interrupted) ?? own);
   const show = (kind: DocumentKind) => {
     documents.save.reset();
     if (!documents.chooseFolder.isPending) documents.chooseFolder.reset();

@@ -1,10 +1,11 @@
 import { darkDecorator } from "@pochimail/ui/components/story-utils";
 import { t } from "@pochimail/ui/i18n/format.ts";
 import type * as React from "react";
-import { type Causes, interruptionOf, type PageState } from "#renderer/lib/page-state.ts";
+import { type Causes, interruptionOf } from "#renderer/lib/page-state.ts";
 import { GlanceCaption, GlanceItem, GlanceLine, GlanceValue } from "./glance-line.tsx";
 import { type MastheadView, mastheadView } from "./masthead-view.ts";
 import { OverviewMasthead } from "./overview-masthead.tsx";
+import { type OverviewSays, overviewSays } from "./overview-says.ts";
 import type { PlanItem, Today } from "./plan-view.ts";
 
 const waiting: PlanItem = { kind: "attention", id: "waiting", count: 2, oldestDays: 2 };
@@ -21,39 +22,43 @@ const promotions: PlanItem = {
   },
 };
 type Context = Causes & Parameters<typeof mastheadView>[1];
-const calm: Context = { offline: false, alongside: undefined, check: undefined };
+const calm: Context = { alongside: undefined, check: undefined };
 const today = (line: Today["line"], lead?: PlanItem): Today => ({ line, lead, items: [] });
 const noop = () => {};
 
-function Page({
-  state,
-  view,
-}: {
-  readonly state?: PageState | undefined;
-  readonly view?: MastheadView | undefined;
-}) {
+function Page({ says }: { readonly says: OverviewSays }) {
   return (
     <div className="bg-card">
-      <OverviewMasthead
-        state={state}
-        view={view}
-        question={undefined}
-        followed={undefined}
-        onAct={noop}
-      />
+      <OverviewMasthead says={says} result={undefined} />
     </div>
   );
 }
 
 const acts = { resume: noop, signIn: noop, retry: noop };
 
+const saysOf = (
+  view: MastheadView | undefined,
+  context: Context,
+  waiting?: "loading",
+): OverviewSays => {
+  const state = interruptionOf(context, t, acts);
+  return overviewSays(
+    {
+      failed: undefined,
+      waiting,
+      // One account in the way of another: the day's sentence stays, with a quiet line.
+      interruption: state && { state, blocks: context.paused !== undefined },
+      view,
+      question: undefined,
+      followed: undefined,
+      onOpen: noop,
+    },
+    t,
+  );
+};
+
 const of = (line: Today["line"], lead?: PlanItem, context: Context = calm) => ({
-  render: () => (
-    <Page
-      state={interruptionOf(context, t, acts)}
-      view={mastheadView(today(line, lead), context)}
-    />
-  ),
+  render: () => <Page says={saysOf(mastheadView(today(line, lead), context), context)} />,
 });
 
 export default {
@@ -67,9 +72,7 @@ export default {
   ],
 };
 
-export const Loading = {
-  render: () => <Page state={{ pose: "thinking", title: t("overview.loading") }} />,
-};
+export const Loading = { render: () => <Page says={saysOf(undefined, calm, "loading")} /> };
 export const FirstRun = of({ kind: "first", emails: 190 }, promotions);
 export const Reading = of({ kind: "reading", read: 112, found: 2 });
 export const ReadingHuge = of({ kind: "reading", read: 41_200, found: 31 });
@@ -111,7 +114,10 @@ export const AlongsideLongAddress = of({ kind: "lead", item: waiting }, waiting,
     address: "accounts-payable-department-and-receipts@long-company-name.example",
   },
 });
-export const Offline = of({ kind: "lead", item: waiting }, waiting, { ...calm, offline: true });
+export const Offline = of({ kind: "lead", item: waiting }, waiting, {
+  ...calm,
+  stopped: { view: { status: "offline", action: "retry" }, words: "" },
+});
 export const Narrow = {
   ...Ready,
   decorators: [

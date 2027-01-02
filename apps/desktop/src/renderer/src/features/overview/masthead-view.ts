@@ -70,7 +70,7 @@ export const pochiOf = (view: MastheadView): Exclude<PochiState, "lookToward"> =
   return kind === "quiet" ? "sleepy" : "idle";
 };
 
-export type MastheadAction = { readonly label: string; readonly target: PlanItem };
+type MastheadAction = { readonly label: string; readonly target: PlanItem };
 
 export type MastheadCopy = {
   readonly title: string;

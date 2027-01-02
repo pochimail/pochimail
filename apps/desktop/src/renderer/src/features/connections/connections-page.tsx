@@ -7,8 +7,14 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { Reading } from "#renderer/lib/moves.ts";
 import { PageBody } from "#renderer/lib/page-body.tsx";
-import { failedRead, type PageState, useInterruption } from "#renderer/lib/page-state.ts";
-import { PageSay } from "#renderer/lib/pochi-voice.tsx";
+import { PageSay } from "#renderer/lib/page-say.tsx";
+import {
+  failedRead,
+  heldBy,
+  type PageState,
+  useInterruption,
+  withInterruption,
+} from "#renderer/lib/page-state.ts";
 import { connectionCountsQuery, connectionsQuery } from "#renderer/lib/query/overview-queries.ts";
 import { type PochiWords, readingWords } from "#renderer/lib/reading-copy.ts";
 import { useScanStatus } from "#renderer/lib/scan-status.tsx";
@@ -77,18 +83,18 @@ function useCompanyCounts(
   return { companies, unopened, loading };
 }
 
-/** The banner: a failed read first, then what stops the mail, then what is listed. */
 function useConnectionsSay(
   accountIds: readonly string[],
-  pages: Pick<Parameters<typeof ConnectionsContent>[0]["pages"], "isError" | "refetch" | "data">,
-  listed: ConnectionKind | undefined,
-  reading: Reading | null,
-): PageState | undefined {
+  own: PageState | undefined,
+  read: {
+    readonly reading: Reading | null;
+    readonly retry: (() => void) | undefined;
+  },
+) {
   const t = useT();
   const interrupted = useInterruption(accountIds);
-  if (pages.isError) return failedRead(t("connections.error"), () => void pages.refetch(), t);
-  if (interrupted !== undefined) return interrupted;
-  return listed === undefined ? undefined : wordsOf(listed, pages.data?.pages[0], reading, t);
+  if (read.retry !== undefined) return failedRead(t("connections.error"), read.retry, t);
+  return withInterruption(own, heldBy(interrupted, read.reading?.state));
 }
 
 function ConnectionsMasthead({ says }: { readonly says: PageState | undefined }) {
@@ -112,6 +118,7 @@ export function ConnectionsPage({
   readonly mark: MarkFilter | undefined;
   readonly find: string;
 }) {
+  const t = useT();
   const navigate = useNavigate();
   const client = useWorkerClient();
   const { accountIds, selected, loaded } = useSelectedAccounts();
@@ -135,7 +142,14 @@ export function ConnectionsPage({
   const listed = pages.data?.pages.flatMap((page) => page.connections);
   const nothing = first !== undefined && isEmpty(first);
   const listing = !noAccount && !pages.isError;
-  const says = useConnectionsSay(accountIds, pages, listing ? kind : undefined, reading);
+  const says = useConnectionsSay(
+    accountIds,
+    listing ? wordsOf(kind, first, reading, t) : undefined,
+    {
+      reading,
+      retry: pages.isError ? () => void pages.refetch() : undefined,
+    },
+  );
   const show = (search: ConnectionsSearch) =>
     void navigate({ to: ".", search: (prev) => ({ ...prev, ...search }), replace: true });
   const detail = useDetail(listed);

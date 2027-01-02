@@ -11,8 +11,13 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { LoadMore } from "#renderer/lib/load-more.tsx";
 import { PageBody } from "#renderer/lib/page-body.tsx";
-import { failedRead, type PageState, useInterruption } from "#renderer/lib/page-state.ts";
-import { PageSay } from "#renderer/lib/pochi-voice.tsx";
+import { PageSay } from "#renderer/lib/page-say.tsx";
+import {
+  failedRead,
+  type PageState,
+  useInterruption,
+  withInterruption,
+} from "#renderer/lib/page-state.ts";
 import {
   type ActivityShow,
   activityQuery,
@@ -60,20 +65,21 @@ function useRowSenders(entries: readonly ActivityEntry[]) {
   };
 }
 
-/** The banner: a failed read first, then what stops the mail, then the log's own state. */
+/** The banner: a failed read first, else the log's own state. The log is local: nothing blocks it. */
 function useActivitySay(log: Log, retry: () => void): PageState | undefined {
   const t = useT();
   const navigate = useNavigate();
   const interrupted = useInterruption(useSelectedAccounts().accountIds);
   if (log === "failed") return failedRead(t("activity.error.title"), retry, t);
-  if (interrupted !== undefined) return interrupted;
-  if (log === "loading") return { pose: "thinking", title: t("activity.loading") };
-  if (log === "listed") return undefined;
-  return {
-    pose: "sleepy",
-    title: t("state.emptyActivity.title"),
-    action: { label: t("activity.empty.plan"), run: () => void navigate({ to: "/overview" }) },
+  const own: Partial<Record<Log, PageState>> = {
+    loading: { pose: "thinking", title: t("activity.loading") },
+    empty: {
+      pose: "sleepy",
+      title: t("state.emptyActivity.title"),
+      action: { label: t("activity.empty.plan"), run: () => void navigate({ to: "/overview" }) },
+    },
   };
+  return withInterruption(own[log], interrupted && { ...interrupted, blocks: false });
 }
 
 export function ActivityPage() {
