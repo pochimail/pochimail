@@ -50,10 +50,19 @@ describe.each(Object.entries(PROVIDERS))("%s", (_name, make) => {
     expect(box.skipped()).toBe(0);
   });
 
-  it("never leaves out a message that fails for now: it stays put and reads it later", async () => {
+  it("leaves out a message the server keeps failing on while it reads the rest of the page", async () => {
+    const { box, at } = await six();
+    box.stumble(at(3));
+    const read = await walk(box.provider);
+    expect(read.failed).toBeUndefined();
+    expect(read.messages).toHaveLength(5);
+    expect(box.skipped()).toBe(1);
+  }, 30_000);
+
+  it("leaves nothing out when the server fails on a whole page: it reads it later", async () => {
     const { box, at } = await six();
     const start = await walk(box.provider, null, 1);
-    box.stumble(at(3));
+    box.stumble(at(4), at(3));
     const stopped = await walk(box.provider, start.cursor);
     expect(stopped.failed).toBeDefined();
     expect(stopped.cursor).toEqual(start.cursor);
@@ -61,7 +70,7 @@ describe.each(Object.entries(PROVIDERS))("%s", (_name, make) => {
     box.restore();
     const rest = await walk(box.provider, stopped.cursor);
     expect([...start.messages, ...rest.messages]).toHaveLength(6);
-  });
+  }, 30_000);
 
   it("keeps its place through a dropped connection", async () => {
     const { box } = await six();
@@ -120,6 +129,18 @@ describe("what only one provider answers", () => {
     expect(await syncCode(h.provider)).toBe("provider.rate_limited");
   });
 
+  it("stops asking an IMAP server that fails on every message", async () => {
+    const { server, deps } = await createImapHarness();
+    opened.push({ close: server.close } as ProviderBox);
+    for (const message of mailbox(40)) {
+      server.add(message);
+      server.refuseMessage(message.id, "SERVERBUG");
+    }
+    expect(await syncCode(await connectImap(deps))).toBe("provider.failed");
+    // Each of the first three alone, three times, and the halves above them: not all forty.
+    expect(server.commands.filter((c) => c.startsWith("UID FETCH")).length).toBeLessThan(20);
+  }, 30_000);
+
   // Microsoft documents neither the status nor the code of a mailbox its API cannot reach.
   it("fails, without asking to sign in, on an Outlook mailbox the API cannot reach", async () => {
     const h = createGraphHarness();
@@ -136,7 +157,7 @@ describe("what only one provider answers", () => {
     expect(await syncCode(provider)).toBe("provider.auth_expired");
   });
 
-  it.each(["UNAVAILABLE", "SERVERBUG", "INUSE", "LIMIT"])(
+  it.each(["UNAVAILABLE", "INUSE", "LIMIT"])(
     "keeps its place when an IMAP server refuses a message with %s",
     async (code) => {
       const { server, deps } = await createImapHarness();

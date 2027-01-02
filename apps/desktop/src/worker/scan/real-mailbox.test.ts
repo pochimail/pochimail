@@ -37,7 +37,7 @@ const variedMailbox = (server: ReturnType<Awaited<ReturnType<typeof start>>["mai
 const one = (id: string) => `messages/${id}`;
 
 it(
-  "reads a large mailbox through broken messages, passing server errors and throttles",
+  "reads a large mailbox through broken messages, server errors and throttles",
   async () => {
     const h = await start();
     const server = h.mailbox(ADDRESS);
@@ -46,7 +46,7 @@ it(
     server.refuseWhen(({ path }) => {
       const seen = (attempts.get(path) ?? 0) + 1;
       attempts.set(path, seen);
-      if (path === one("m11") || path === one("m150")) return { status: 403 };
+      if (path === one("m11") || path === one("m150")) return { status: 500 };
       if (path === one("m77")) return { status: 400, reason: "failedPrecondition" };
       if (path === one("m33") && seen === 1) return { status: 502 };
       if (path === one("m90") && seen === 1) return { status: 403, reason: "rateLimitExceeded" };
@@ -58,7 +58,7 @@ it(
 
     await eventually(() => expect(h.events.some((e) => e.type === "ScanCompleted")).toBe(true));
     await h.idle();
-    // Left out: four messages with no sender and three Gmail refused for good.
+    // Left out: four messages with no sender and three Gmail would not hand over.
     expect(await h.client.call("overview.get", { accountId })).toMatchObject({ scanned: 233 });
     expect(h.events.some((e) => e.type === "ScanFailed")).toBe(false);
   },

@@ -9,7 +9,7 @@ Outlook and Microsoft 365 through Microsoft Graph, behind the accounts, mailbox,
 - Actions via `$batch`: archive, trash, undo to origin, categories, one-click unsubscribe.
 - Sync asks for all headers (Graph has no subset), reads the unsubscribe ones.
 - Attachments, live only: list and download. Only real files count; attached items and links leave the count unknown. Inline-only mail counts none.
-- Only mail refused for good is skipped.
+- A lone failing or refused mail is skipped.
 - Size is MAPI `PidTagMessageSize`; a mailbox refusing it syncs without sizes.
 
 ## May import

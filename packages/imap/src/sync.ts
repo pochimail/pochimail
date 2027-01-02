@@ -3,7 +3,7 @@ import { ProviderFailed } from "@pochimail/kernel/errors";
 import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
-import { readFailed } from "@pochimail/mailbox/policies/unreadable-mail";
+import { readFailed, serverFailureHolds } from "@pochimail/mailbox/policies/unreadable-mail";
 import type { SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import type { ImapConnection } from "@pochimail/net/egress/imap-connection";
 import { changed, countsOf, folderStatuses, mailLeft } from "./counts.ts";
@@ -81,7 +81,7 @@ export async function read(
   seen?: (id: MessageId, uid: number) => void,
 ): Promise<IncomingMessage[]> {
   if (uids.length === 0) return [];
-  const { fetched, refused } = await fetchReadable(connection, uids, {
+  const { fetched, refused, failing } = await fetchReadable(connection, uids, {
     uid: true,
     flags: true,
     internalDate: true,
@@ -90,7 +90,9 @@ export async function read(
     bodyStructure: true,
     headers: SYNC_HEADERS,
   });
-  if (!options.pastFirstPage && readFailed(fetched.length, refused.length)) throw refused[0];
+  if (serverFailureHolds(fetched.length, failing.length)) throw failing[0];
+  const left = [...refused, ...failing];
+  if (!options.pastFirstPage && readFailed(fetched.length, left.length)) throw left[0];
   const messages: IncomingMessage[] = [];
   for (const raw of fetched.sort((a, b) => b.uid - a.uid)) {
     const message = toIncoming(raw, identity);
@@ -98,7 +100,7 @@ export async function read(
     messages.push(message);
     seen?.(message.id, raw.uid);
   }
-  const skipped = fetched.length - messages.length + refused.length;
+  const skipped = fetched.length - messages.length + left.length;
   if (skipped > 0) options.onSkipped?.(skipped);
   return messages;
 }

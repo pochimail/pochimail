@@ -4,7 +4,12 @@ import { ProviderFailed } from "@pochimail/kernel/errors";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import { messageIdSchema } from "@pochimail/kernel/schemas";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
-import { RefusedForGood, readFailed } from "@pochimail/mailbox/policies/unreadable-mail";
+import {
+  RefusedForGood,
+  readFailed,
+  ServerFailed,
+  serverFailureHolds,
+} from "@pochimail/mailbox/policies/unreadable-mail";
 import type { MailMatches, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import {
   attachmentMessageSchema,
@@ -234,7 +239,9 @@ export class GmailSync {
     for (let i = 0; i < ids.length; i += this.concurrency) {
       const chunk = ids.slice(i, i + this.concurrency);
       const messages = await Promise.all(chunk.map((id) => this.message(id, signal)));
-      const stopped = messages.find((m) => !m.ok && !(m.error instanceof RefusedForGood));
+      const stopped = messages.find(
+        (m) => !m.ok && !(m.error instanceof RefusedForGood || m.error instanceof ServerFailed),
+      );
       if (stopped?.ok === false) return stopped;
       replies.push(...messages);
     }
@@ -249,6 +256,10 @@ export class GmailSync {
       r.ok && r.value !== null && r.value !== "gone" ? [r.value] : [],
     );
     const refused = replies.flatMap((r) => (r.ok ? [] : [r.error]));
+    const failing = refused.filter((error) => error instanceof ServerFailed);
+    const [failure] = failing;
+    if (failure && serverFailureHolds(replies.length - refused.length, failing.length))
+      return err(failure);
     const [first] = refused;
     if (first !== undefined && !pastFirstPage && readFailed(out.length, refused.length))
       return err(first);

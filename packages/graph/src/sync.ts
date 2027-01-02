@@ -5,7 +5,12 @@ import type { MessageId } from "@pochimail/kernel/ids";
 import { err, ok, type Result } from "@pochimail/kernel/result";
 import { messageIdSchema } from "@pochimail/kernel/schemas";
 import type { IncomingMessage } from "@pochimail/mailbox/model/message";
-import { RefusedForGood, readFailed } from "@pochimail/mailbox/policies/unreadable-mail";
+import {
+  RefusedForGood,
+  readFailed,
+  ServerFailed,
+  serverFailureHolds,
+} from "@pochimail/mailbox/policies/unreadable-mail";
 import type { FlaggedIds, SyncBatch, SyncCursor } from "@pochimail/mailbox/ports/mail-reader";
 import {
   deltaSchema,
@@ -214,7 +219,9 @@ function readable(
   replies: Awaited<ReturnType<ReturnType<typeof createMessageReader>>>,
   pastFirstPage: boolean,
 ): Result<{ read: GraphMessage[]; skipped: number }, MailProviderError> {
-  const stopped = replies.find((r) => !r.ok && !(r.error instanceof RefusedForGood));
+  const stopped = replies.find(
+    (r) => !r.ok && !(r.error instanceof RefusedForGood || r.error instanceof ServerFailed),
+  );
   if (stopped?.ok === false) return stopped;
   const read: GraphMessage[] = [];
   const refused: MailProviderError[] = [];
@@ -227,6 +234,10 @@ function readable(
       else skipped += 1;
     }
   }
+  const failing = refused.filter((error) => error instanceof ServerFailed);
+  const [failure] = failing;
+  if (failure && serverFailureHolds(replies.length - refused.length, failing.length))
+    return err(failure);
   const [first] = refused;
   if (first !== undefined && !pastFirstPage && readFailed(read.length, refused.length))
     return err(first);

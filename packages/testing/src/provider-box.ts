@@ -13,8 +13,8 @@ export interface ProviderBox {
   deliver(messages: readonly IncomingMessage[]): void;
   /** The server will never hand these messages over. */
   refuse(...messages: IncomingMessage[]): void;
-  /** Reading this message fails for now: a server error, or the server saying it is unavailable. */
-  stumble(message: IncomingMessage): void;
+  /** The server fails on these messages, every time, until `restore`. */
+  stumble(...messages: IncomingMessage[]): void;
   dropConnection(): void;
   restore(): void;
   revokeAccess(): void;
@@ -49,9 +49,9 @@ const gmail = async (pageSize?: number) => {
           ? { status: 403, reason: "forbidden" }
           : undefined,
       ),
-    stumble: (message: IncomingMessage) =>
+    stumble: (...messages: IncomingMessage[]) =>
       h.server.refuseWhen(({ path }) =>
-        path === `messages/${message.id}` ? { status: 500 } : undefined,
+        messages.some((m) => path === `messages/${m.id}`) ? { status: 500 } : undefined,
       ),
     dropConnection: h.unplug,
     restore: () => {
@@ -75,9 +75,11 @@ const graph = async (pageSize?: number) => {
     refuse: (...messages: IncomingMessage[]) => {
       for (const { id } of messages) h.server.refuseMessage(id, 403);
     },
-    stumble: (message: IncomingMessage) => {
-      stumbled.push(message.id);
-      h.server.refuseMessage(message.id, 500);
+    stumble: (...messages: IncomingMessage[]) => {
+      for (const { id } of messages) {
+        stumbled.push(id);
+        h.server.refuseMessage(id, 500);
+      }
     },
     dropConnection: h.unplug,
     restore: () => {
@@ -106,7 +108,9 @@ const imap = async (pageSize?: number) => {
     refuse: (...messages: IncomingMessage[]) => {
       for (const { id } of messages) server.refuseMessage(id);
     },
-    stumble: (message: IncomingMessage) => server.refuseMessage(message.id, "UNAVAILABLE"),
+    stumble: (...messages: IncomingMessage[]) => {
+      for (const { id } of messages) server.refuseMessage(id, "SERVERBUG");
+    },
     dropConnection: () => server.failNext("FETCH", "drop"),
     restore: server.forgive,
     revokeAccess: server.changePassword,

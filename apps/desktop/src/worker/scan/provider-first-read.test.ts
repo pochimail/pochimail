@@ -157,18 +157,20 @@ it(
   TIMEOUT_MS,
 );
 
-describe("a server error in the middle of the first read", () => {
+describe("a server that fails on every message", () => {
   it(
-    "holds the read without skipping, and finishes it in the background once the server answers",
+    "holds the read without skipping, and finishes it in the background once it answers",
     async () => {
       const kit = await createSyncKit();
       try {
         const server = kit.gmails[0] as ReturnType<typeof createFakeGmailServer>;
         for (let n = 1; n <= 120; n += 1) server.add(mail(n));
-        server.refuseWhen(({ path }) => (path === "messages/a-m10" ? { status: 500 } : undefined));
+        server.refuseWhen(({ path }) =>
+          path.startsWith("messages/") ? { status: 500 } : undefined,
+        );
         await kit.connect("person@example.test", { waitForScan: false });
         await kit.idle();
-        expect(await kit.scanned()).toBeLessThan(120);
+        expect(await kit.scanned()).toBe(0);
         expect(kit.events.some((e) => e.type === "ScanCompleted")).toBe(false);
 
         server.refuseWhen(undefined);
