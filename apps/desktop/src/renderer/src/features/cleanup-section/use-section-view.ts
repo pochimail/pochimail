@@ -91,5 +91,7 @@ export function useSectionView(
       close();
     },
   };
-  return { controls, unfolded, setUnfolded, openedNow, close, senders, moving, locked };
+  const working =
+    (moving && ("moving" as const)) || (senders.preparing && ("preparing" as const)) || undefined;
+  return { controls, unfolded, setUnfolded, openedNow, close, working, locked };
 }

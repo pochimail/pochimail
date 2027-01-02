@@ -2,7 +2,7 @@ import { Button } from "@pochimail/ui/components/button";
 import { Icon } from "@pochimail/ui/components/icon";
 import { useToastLift } from "@pochimail/ui/components/sonner";
 import { type T, useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { PANEL_FOOT } from "#renderer/lib/panel-parts.tsx";
 import { EmailsMoveToo, UnsubscribeConfirm } from "#renderer/lib/unsubscribe-confirm.tsx";
 import { actOf, type PlanAct } from "./plan-act.ts";
@@ -47,95 +47,107 @@ function UndoLine() {
   );
 }
 
-// Module level, so it takes focus once, when the question appears.
-export function PlanFailed({ onRetry }: { readonly onRetry: () => void }) {
+/** The foot of a move's panel, where what is about to happen is said and confirmed. */
+export function PlanFoot({ children }: { readonly children: ReactNode }) {
   const t = useT();
   const lift = useToastLift();
   return (
     <section ref={lift} aria-label={t("section.plan.label")} className={PANEL_FOOT}>
+      {children}
+    </section>
+  );
+}
+
+// Module level, so it takes focus once, when the question appears.
+export function PlanFailed({ onRetry }: { readonly onRetry: () => void }) {
+  const t = useT();
+  return (
+    <PlanFoot>
       <p role="alert" className="m-0 text-body">
         {t("section.plan.failed")}
       </p>
       <Button variant="secondary" className="self-end" onClick={onRetry}>
         {t("overview.retry")}
       </Button>
-    </section>
+    </PlanFoot>
   );
 }
 
-export function PlanBar({
+export function PlanProgress({
   summary,
-  busy,
-  ready,
   moved,
+}: {
+  readonly summary: PlanSummary;
+  readonly moved: number;
+}) {
+  const t = useT();
+  const total = emailsOf(summary);
+  return (
+    <>
+      <h3 className="m-0 text-section font-semibold text-balance" aria-live="polite">
+        {t("section.plan.moving", { moved, total })}
+      </h3>
+      <progress
+        className="h-1 w-full accent-foreground"
+        max={Math.max(total, 1)}
+        value={Math.min(moved, total)}
+        aria-label={t("section.plan.progress")}
+      />
+    </>
+  );
+}
+
+export function PlanActions({
+  summary,
+  ready,
   onCancel,
   onConfirm,
 }: {
   readonly summary: PlanSummary;
-  readonly busy: boolean;
   readonly ready: boolean;
-  readonly moved: number;
   readonly onCancel: () => void;
   readonly onConfirm: () => void;
 }) {
   const t = useT();
-  const lift = useToastLift();
   const total = emailsOf(summary);
   const act = actOf(summary);
   const [confirming, setConfirming] = useState(false);
   const final = summary.unsubscribe.senders > 0;
-  if (summary.senders === 0 && !busy) return null;
+  if (confirming && final)
+    return (
+      <UnsubscribeConfirm
+        title={actTitle(act, t)}
+        action={actText(act, t)}
+        senders={summary.unsubscribe.senders}
+        ready={ready}
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => {
+          setConfirming(false);
+          onConfirm();
+        }}
+      >
+        {total > 0 && <EmailsMoveToo />}
+      </UnsubscribeConfirm>
+    );
   return (
-    <section ref={lift} aria-label={t("section.plan.label")} className={PANEL_FOOT}>
-      {busy && (
-        <>
-          <h3 className="m-0 text-section font-semibold text-balance" aria-live="polite">
-            {t("section.plan.moving", { moved, total })}
-          </h3>
-          <progress
-            className="h-1 w-full accent-foreground"
-            max={Math.max(total, 1)}
-            value={Math.min(moved, total)}
-            aria-label={t("section.plan.progress")}
-          />
-        </>
-      )}
-      {!busy && confirming && final && (
-        <UnsubscribeConfirm
-          title={actTitle(act, t)}
-          action={actText(act, t)}
-          senders={summary.unsubscribe.senders}
-          ready={ready}
-          onCancel={() => setConfirming(false)}
-          onConfirm={() => {
-            setConfirming(false);
-            onConfirm();
+    <>
+      {!final && total > 0 && <UndoLine />}
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button variant="ghost" onClick={onCancel}>
+          {t("review.confirm.cancel")}
+        </Button>
+        <Button
+          disabled={!ready}
+          onClick={(event) => {
+            if (event.detail >= 2) return;
+            if (final) setConfirming(true);
+            else onConfirm();
           }}
         >
-          {total > 0 && <EmailsMoveToo />}
-        </UnsubscribeConfirm>
-      )}
-      {!busy && !(confirming && final) && (
-        <>
-          {!final && total > 0 && <UndoLine />}
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="ghost" onClick={onCancel}>
-              {t("review.confirm.cancel")}
-            </Button>
-            <Button
-              disabled={!ready}
-              onClick={(event) => {
-                if (event.detail >= 2) return;
-                if (final) setConfirming(true);
-                else onConfirm();
-              }}
-            >
-              {actText(act, t)}
-              {final && "…"}
-            </Button>
-          </div>
-        </>
-      )}
-    </section>
+          {actText(act, t)}
+          {final && "…"}
+        </Button>
+      </div>
+    </>
   );
 }

@@ -2,6 +2,7 @@ import { buttonVariants } from "@pochimail/ui/components/button";
 import { EmptyState, EmptyStateTitle } from "@pochimail/ui/components/empty-state";
 import { useT } from "@pochimail/ui/i18n/i18n-provider.tsx";
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import type { Cleanup } from "#renderer/lib/moves.ts";
 import { carryAccount, withMove, YOUR_CALL } from "#renderer/lib/nav-search.ts";
 import { SectionTitle } from "#renderer/lib/screen-heading.tsx";
@@ -12,21 +13,25 @@ export const isDone = (cleanup: Cleanup) => cleanup.moves.length === 0 && cleanu
 /** Mail that stays, or waits on a call, once nothing is left to clear. */
 export const holdsMail = (cleanup: Cleanup) => cleanup.emails > 0 || cleanup.yourCalls.length > 0;
 
-export function CleanupDone({
+export function NothingLeft() {
+  const t = useT();
+  return (
+    <EmptyState object="pigeonholes">
+      <EmptyStateTitle>{t("cleanup.done.empty")}</EmptyStateTitle>
+    </EmptyState>
+  );
+}
+
+export function MailStays({
   cleanup,
-  moved,
+  children,
 }: {
   readonly cleanup: Cleanup;
-  readonly moved: boolean;
+  /** More ways on, after the one to the waiting calls. */
+  readonly children: ReactNode;
 }) {
   const t = useT();
   const [call] = cleanup.yourCalls;
-  if (!(holdsMail(cleanup) || moved))
-    return (
-      <EmptyState object="pigeonholes">
-        <EmptyStateTitle>{t("cleanup.done.empty")}</EmptyStateTitle>
-      </EmptyState>
-    );
   return (
     <section aria-labelledby="stays-title" className="flex flex-col gap-4">
       <SectionTitle id="stays-title">{t("cleanup.done.stays")}</SectionTitle>
@@ -42,16 +47,17 @@ export function CleanupDone({
             {t("cleanup.done.call")}
           </Link>
         )}
-        {moved && (
-          <Link
-            to="/activity"
-            search={carryAccount}
-            className={buttonVariants({ variant: "ghost" })}
-          >
-            {t("cleanup.done.activity")}
-          </Link>
-        )}
+        {children}
       </div>
     </section>
+  );
+}
+
+export function ActivityLink() {
+  const t = useT();
+  return (
+    <Link to="/activity" search={carryAccount} className={buttonVariants({ variant: "ghost" })}>
+      {t("cleanup.done.activity")}
+    </Link>
   );
 }

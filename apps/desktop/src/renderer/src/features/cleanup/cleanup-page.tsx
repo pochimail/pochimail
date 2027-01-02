@@ -21,34 +21,21 @@ import { UnreadState } from "#renderer/lib/unread-state.tsx";
 import { type CleanupMoves, useCleanupMoves } from "#renderer/lib/use-cleanup-moves.ts";
 import { useSelectedAccounts } from "#renderer/lib/use-selected-accounts.ts";
 import { useWorkerClient } from "#renderer/lib/worker-context.tsx";
-import { CleanupDone, holdsMail, isDone } from "./cleanup-done.tsx";
+import { ActivityLink, holdsMail, isDone, MailStays, NothingLeft } from "./cleanup-done.tsx";
 import { moveSkeletons, ReadyMoves, WaitingMoves } from "./cleanup-moves.tsx";
 import { MailBar } from "./mail-bar.tsx";
 
-function Ready({
-  cleanup,
-  reading,
-  done,
-  moved,
-}: {
-  readonly cleanup: Cleanup;
-  readonly reading: Reading | null;
-  readonly done: boolean;
-  readonly moved: boolean;
-}) {
-  if (holdsMoves(reading)) {
-    return (
-      <>
-        {(cleanup.emails > 0 || reading.toGo !== 0) && (
-          <MailBar cleanup={cleanup} toGo={reading.toGo} />
-        )}
-        <WaitingMoves cleanup={cleanup} />
-      </>
-    );
-  }
-  if (done) {
-    return <CleanupDone cleanup={cleanup} moved={moved} />;
-  }
+/** The moves while the mail is still being read: what is counted so far, and nothing to press. */
+function Held({ cleanup, toGo }: { readonly cleanup: Cleanup; readonly toGo: number | null }) {
+  return (
+    <>
+      {(cleanup.emails > 0 || toGo !== 0) && <MailBar cleanup={cleanup} toGo={toGo} />}
+      <WaitingMoves cleanup={cleanup} />
+    </>
+  );
+}
+
+function Ready({ cleanup }: { readonly cleanup: Cleanup }) {
   return (
     <>
       {cleanup.emails > 0 && <MailBar cleanup={cleanup} toGo={0} />}
@@ -105,6 +92,9 @@ export function CleanupPage() {
   const { account } = useSearch({ strict: false });
   const client = useWorkerClient();
   const started = useQuery({ ...activityStartedQuery(client, account), enabled: done });
+  const moved = started.data === true;
+  // Something to show once all is cleared: mail that stays, or what was moved.
+  const stays = moved || (moves.status === "ready" && holdsMail(moves.cleanup));
   const stuck = heldBy(interrupted, held?.state);
   const says: PageState | undefined =
     moves.status === "error"
@@ -133,13 +123,13 @@ export function CleanupPage() {
               </div>
             </div>
           )}
-          {moves.status === "ready" && (
-            <Ready
-              cleanup={moves.cleanup}
-              reading={reading}
-              done={done}
-              moved={started.data === true}
-            />
+          {moves.status === "ready" && held !== null && (
+            <Held cleanup={moves.cleanup} toGo={held.toGo} />
+          )}
+          {moves.status === "ready" && held === null && !done && <Ready cleanup={moves.cleanup} />}
+          {moves.status === "ready" && done && !stays && <NothingLeft />}
+          {moves.status === "ready" && done && stays && (
+            <MailStays cleanup={moves.cleanup}>{moved && <ActivityLink />}</MailStays>
           )}
         </PageBody>
       </main>
